@@ -98,7 +98,11 @@ function clearAnyTimer(timer: ReturnType<typeof setTimeout> | ReturnType<typeof 
   if (timer) clearTimeout(timer)
 }
 
-export function createEpisodePlayer(getProps: () => EpisodePlayerProps, onNavigate: (url: string) => void) {
+export function createEpisodePlayer(
+  getProps: () => EpisodePlayerProps,
+  onNavigate: (url: string) => void,
+  onReplaceUrl: (url: string) => void,
+) {
   let episode = $state<EpisodeMeta>({ ...getProps().episode })
   let currentEpisodeNum = $state(getProps().episodeNumber)
   let directUrl = $state<string | null>(null)
@@ -1188,7 +1192,7 @@ export function createEpisodePlayer(getProps: () => EpisodePlayerProps, onNaviga
     episode.thumbnail = data.episode.thumbnail
     episode.sources = data.episode.sources
     currentEpisodeNum = data.episodeNumber
-    window.history.replaceState(null, '', `/anime/${getProps().malId}/${data.episodeNumber}`)
+    onReplaceUrl(`/anime/${getProps().malId}/${data.episodeNumber}`)
     document.title = `${data.episode.title} - Nimeplay`
     loadEpisodeSource()
   }

@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { AnimeDetail } from '#lib/shared/types'
   import { getAnimeDetail } from '#lib/remote/detail.remote'
-  import { animeSheet, dropFakeEntry, hasFakeEntry, markAnimeSheetClosed } from '#lib/anime-sheet.svelte'
+  import { animeSheet, markAnimeSheetClosed } from '#lib/anime-sheet.svelte'
   import AnimeDetailContent from './AnimeDetailContent.svelte'
   import AnimeDetailSheet from './AnimeDetailSheet.svelte'
 
@@ -25,7 +25,7 @@
         if (cancelled) return
         anime = null
         markAnimeSheetClosed()
-        dropFakeEntry()
+        history.back()
       })
     return () => {
       cancelled = true
@@ -39,12 +39,9 @@
   })
 
   function onClosed() {
-    const goBack = !fromPopstate && hasFakeEntry()
+    const goBack = !fromPopstate && animeSheet.open
     markAnimeSheetClosed()
-    if (goBack) {
-      dropFakeEntry()
-      history.back()
-    }
+    if (goBack) history.back()
     fromPopstate = false
   }
 </script>

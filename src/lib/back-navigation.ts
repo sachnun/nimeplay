@@ -1,13 +1,12 @@
 import { afterNavigate } from '$app/navigation'
+import { recordNavigation } from '#lib/history-navigation'
 
-let previous: string | null = null
+export { canGoBack, previousPath } from '#lib/history-navigation'
 
 export function trackNavigation(): void {
   afterNavigate(navigation => {
-    previous = navigation.from?.url.pathname ?? null
+    const pathname = navigation.to?.url.pathname
+    if (!pathname) return
+    recordNavigation(window.history.state, pathname)
   })
-}
-
-export function previousPath(): string | null {
-  return previous
 }

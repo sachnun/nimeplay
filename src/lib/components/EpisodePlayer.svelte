@@ -26,7 +26,8 @@
 
   const player = createEpisodePlayer(
     () => ({ malId, episodeNumber, episode, episodes, animeTitle, animeThumbnail }),
-    url => void goto(url, { replaceState: true }),
+    url => void goto(url, { replace: true }),
+    url => void goto(url, { shallow: true, replace: true }),
   )
 
   let containerEl: HTMLDivElement | null = $state(null)

@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { AnimeCharacter, OtakudesuInfo } from '#lib/types'
   import { goto } from '$app/navigation'
-  import { previousPath } from '#lib/back-navigation'
+  import { canGoBack } from '#lib/back-navigation'
   import CharacterList from './CharacterList.svelte'
   import EpisodeList from './EpisodeList.svelte'
   import SynopsisSection from './SynopsisSection.svelte'
@@ -48,8 +48,8 @@
   }
 
   function goBack() {
-    if (previousPath()) history.back()
-    else void goto('/')
+    if (canGoBack()) history.back()
+    else void goto('/', { replace: true })
   }
 
   $effect(() => {

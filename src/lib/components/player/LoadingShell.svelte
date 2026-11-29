@@ -1,6 +1,6 @@
 <script lang="ts">
   import { goto } from '$app/navigation'
-  import { previousPath } from '#lib/back-navigation'
+  import { canGoBack } from '#lib/back-navigation'
   import { SvelteSet } from 'svelte/reactivity'
   import { onMount } from 'svelte'
 
@@ -21,12 +21,12 @@
   } = $props()
 
   function goBack() {
-    if (previousPath()) {
+    if (canGoBack()) {
       history.back()
       return
     }
-    if (malId) void goto(`/anime/${malId}`)
-    else void goto('/')
+    if (malId) void goto(`/anime/${malId}`, { replace: true })
+    else void goto('/', { replace: true })
   }
 
   type Block = [number, number]

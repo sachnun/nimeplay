@@ -1,6 +1,6 @@
 <script lang="ts">
   import { goto } from '$app/navigation'
-  import { previousPath } from '#lib/back-navigation'
+  import { canGoBack, previousPath } from '#lib/back-navigation'
 
   let {
     title,
@@ -22,8 +22,8 @@
 
   function goBack() {
     const detailPath = `/anime/${malId}`
-    if (previousPath() === detailPath) history.back()
-    else void goto(detailPath, { replaceState: true })
+    if (canGoBack() && previousPath() === detailPath) history.back()
+    else void goto(detailPath, { replace: true })
   }
 </script>
 

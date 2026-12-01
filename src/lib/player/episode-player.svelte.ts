@@ -142,6 +142,7 @@ export function createEpisodePlayer(
 
   let hls: Hls | null = null
   let resumeTime = 0
+  let lastRecoveryAt = 0
   let autoPlayOnLoad = true
   let playbackSession = 0
   let fallbackFn: (() => void) | null = null
@@ -493,7 +494,16 @@ export function createEpisodePlayer(
     }
   }
 
+  function canRecoverNow() {
+    const now = Date.now()
+    if (now - lastRecoveryAt < 5000) return false
+    lastRecoveryAt = now
+    return true
+  }
+
   function triggerFallback() {
+    const video = videoRef
+    if (video && video.currentTime > 0) return
     fallbackFn?.()
   }
 
@@ -551,8 +561,17 @@ export function createEpisodePlayer(
       hls = instance
       instance.loadSource(url)
       instance.attachMedia(video)
-      instance.on(HlsModule.Events.ERROR, (_: unknown, data: { fatal?: boolean }) => {
-        if (data.fatal) triggerFallback()
+      instance.on(HlsModule.Events.ERROR, (_: unknown, data: { fatal?: boolean; type?: string }) => {
+        if (!data.fatal) return
+        if (data.type === 'mediaError' && canRecoverNow()) {
+          instance.recoverMediaError()
+          return
+        }
+        if (data.type === 'networkError' && videoRef && videoRef.currentTime > 0 && canRecoverNow()) {
+          instance.startLoad()
+          return
+        }
+        triggerFallback()
       })
       return
     }
@@ -565,7 +584,14 @@ export function createEpisodePlayer(
     return attachNativeSource(video, url, handleError)
   }
 
-  const onVideoError = () => triggerFallback()
+  const onVideoError = () => {
+    const mediaError = videoRef?.error
+    if (hls && mediaError && mediaError.code === MediaError.MEDIA_ERR_DECODE) {
+      if (canRecoverNow()) hls.recoverMediaError()
+      return
+    }
+    triggerFallback()
+  }
 
   function detachVideoSource() {
     videoCleanup?.()

@@ -23,31 +23,31 @@
     "workerd"
   ],
   "dependencies": {
-    "@effect/platform-bun": "^4.1.5",
+    "@effect/platform-bun": "^4.2.0",
     "@fontsource/geist-mono": "^5.3.0",
     "@fontsource/geist-sans": "^5.3.0",
-    "@neondatabase/serverless": "^1.2.1",
+    "@neondatabase/serverless": "^1.2.2",
     "aws4fetch": "^1.0.20",
     "cheerio": "^1.2.0",
     "drizzle-orm": "^0.45.4",
-    "effect": "^4.1.5",
+    "effect": "^4.2.0",
     "google-translate-api-x": "10.7.3",
     "hls.js": "^1.7.4",
     "idb": "^8.0.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@sveltejs/adapter-cloudflare": "^9.0.0",
-    "@sveltejs/kit": "^3.4.0",
-    "@sveltejs/vite-plugin-svelte": "^7.3.1",
+    "@sveltejs/adapter-cloudflare": "^9.0.1",
+    "@sveltejs/kit": "^3.4.1",
+    "@sveltejs/vite-plugin-svelte": "^7.3.2",
     "@tailwindcss/vite": "^4.3.5",
     "@types/bun": "^1.4.5",
     "drizzle-kit": "^0.31.11",
-    "oxlint": "^1.94.0",
-    "svelte": "^5.59.1",
-    "svelte-check": "^4.7.8",
+    "oxlint": "^1.96.0",
+    "svelte": "^5.60.0",
+    "svelte-check": "^4.7.9",
     "typescript": "^6.0.3",
-    "vite": "^8.3.8",
-    "wrangler": "^4.166.0"
+    "vite": "^8.4.1",
+    "wrangler": "^4.170.0"
   }
 }

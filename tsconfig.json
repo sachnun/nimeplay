@@ -1,28 +1,60 @@
 {
-  "extends": "$app/tsconfig",
   "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
     "allowJs": true,
-    "checkJs": true,
-    "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true,
-    "resolveJsonModule": true,
     "skipLibCheck": true,
-    "sourceMap": true,
     "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
     "moduleResolution": "bundler",
-    "types": ["bun", "$app/types"],
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "forceConsistentCasingInFileNames": true,
+    "sourceMap": true,
     "paths": {
-      "#lib": ["./src/lib/index.ts"],
-      "#lib/*": ["./src/lib/*"]
-    }
+      "@/*": [
+        "./src/*"
+      ],
+      "#lib": [
+        "./src/lib/index.ts"
+      ],
+      "#lib/*": [
+        "./src/lib/*"
+      ]
+    },
+    "types": [
+      "bun",
+      "node"
+    ]
   },
   "include": [
-    "src",
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
     "scripts",
     "drizzle.config.ts",
-    "vite.config.ts",
-    ".svelte-kit/ambient.d.ts",
-    ".svelte-kit/non-ambient.d.ts",
-    ".svelte-kit/types/**/$types.d.ts"
+    "next.config.ts",
+    "open-next.config.ts",
+    ".next/dev/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "drizzle",
+    ".next",
+    ".open-next"
   ]
 }

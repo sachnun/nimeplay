@@ -164,3 +164,14 @@ summary::-webkit-details-marker {
 .vol-slider::-moz-range-track {
   background: transparent;
 }
+
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

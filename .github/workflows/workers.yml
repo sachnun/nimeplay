@@ -6,8 +6,10 @@ on:
     paths:
       - src/**
       - scripts/**
-      - static/**
-      - vite.config.ts
+      - public/**
+      - next.config.ts
+      - open-next.config.ts
+      - postcss.config.mjs
       - wrangler.jsonc
       - tsconfig.json
       - package.json
@@ -33,9 +35,12 @@ jobs:
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bun run check
       - run: bun test
-      - run: bun run build
+      - run: bunx opennextjs-cloudflare build
       - run: bunx wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NEXT_TELEMETRY_DISABLED: '1'

@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Genre } from '#lib/shared/types'
 import { getContinueWatching } from '#lib/storage'
 
@@ -23,28 +23,28 @@ export function GenreFilter({ genres, selectedGenre, onsearch, onsignin }: Genre
   const [hasHistory, setHasHistory] = useState(false)
   const dragRef = useRef({ dragging: false, moved: false, startX: 0, startScroll: 0 })
 
-  function positionMenu() {
+  const positionMenu = useCallback(() => {
     const button = menuButtonRef.current
     if (!button) return
     const rect = button.getBoundingClientRect()
     setMenuStyle({ top: `${rect.bottom + 8}px`, left: `${rect.left}px` })
-  }
+  }, [])
 
-  function toggleMenu() {
+  const toggleMenu = useCallback(() => {
     setMenuOpen(current => {
       if (!current) requestAnimationFrame(positionMenu)
       return !current
     })
-  }
+  }, [positionMenu])
 
-  function updateOverflow() {
+  const updateOverflow = useCallback(() => {
     const el = scrollRef.current
     if (!el) return
     setHasMoreLeft(el.scrollLeft > 1)
     setHasMoreRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1)
-  }
+  }, [])
 
-  function centerSelected(behavior: ScrollBehavior = 'smooth') {
+  const centerSelected = useCallback((behavior: ScrollBehavior = 'smooth') => {
     const el = scrollRef.current
     if (!el) return
     const active = el.querySelector<HTMLElement>('[data-active="true"]')
@@ -54,17 +54,19 @@ export function GenreFilter({ genres, selectedGenre, onsearch, onsignin }: Genre
     const left = el.scrollLeft + (activeRect.left - elRect.left) - (el.clientWidth - activeRect.width) / 2
     const max = el.scrollWidth - el.clientWidth
     el.scrollTo({ left: Math.max(0, Math.min(max, left)), behavior })
-  }
+  }, [])
 
   useEffect(() => {
+    if (!selectedGenre) return
     const frame = requestAnimationFrame(() => centerSelected())
     return () => cancelAnimationFrame(frame)
-  }, [selectedGenre?.slug])
+  }, [centerSelected, selectedGenre])
 
   useEffect(() => {
+    if (genres.length === 0) return
     const frame = requestAnimationFrame(updateOverflow)
     return () => cancelAnimationFrame(frame)
-  }, [genres.length])
+  }, [genres.length, updateOverflow])
 
   useEffect(() => {
     const el = scrollRef.current
@@ -124,7 +126,7 @@ export function GenreFilter({ genres, selectedGenre, onsearch, onsignin }: Genre
       window.removeEventListener('resize', onResize)
       observer.disconnect()
     }
-  }, [menuOpen])
+  }, [centerSelected, menuOpen, positionMenu, updateOverflow])
 
   function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
     if (event.pointerType !== 'mouse' || event.button !== 0) return

@@ -57,6 +57,7 @@ export function AnimeDetailView({
   }
 
   useEffect(() => {
+    if (episodes.length === 0) return
     const frame = requestAnimationFrame(updateEpisodesOverflow)
     return () => cancelAnimationFrame(frame)
   }, [episodes.length, updateEpisodesOverflow])

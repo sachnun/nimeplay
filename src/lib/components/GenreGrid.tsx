@@ -58,8 +58,7 @@ export function GenreGrid({ genreSlug, initialData }: { genreSlug: string; initi
     if (sentinelRef.current) observer.observe(sentinelRef.current)
     if (cards.length === 0) loadMoreRef.current()
     return () => observer.disconnect()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [cards.length])
 
   const animeCards = cards.map(anime => {
     const progress = progressMap.get(anime.malId)

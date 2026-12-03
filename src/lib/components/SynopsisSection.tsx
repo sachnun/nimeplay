@@ -9,7 +9,7 @@ export function SynopsisSection({ synopsis }: { synopsis?: string }) {
   const text = synopsis ?? ''
 
   useEffect(() => {
-    if (expanded || typeof window === 'undefined') return
+    if (expanded || !text || typeof window === 'undefined') return
     const frame = requestAnimationFrame(() => {
       const el = textRef.current
       if (el) setClamped(el.scrollHeight > el.clientHeight)

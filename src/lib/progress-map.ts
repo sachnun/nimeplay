@@ -1,7 +1,9 @@
-import { SvelteMap } from 'svelte/reactivity'
-import { getContinueWatching } from '#lib/storage'
+'use client'
 
-interface ProgressEntry {
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { getContinueWatching, getEpisodeProgressMap } from '#lib/storage'
+
+export interface ProgressEntry {
   malId: number
   episodeNumber: number
   currentTime: number
@@ -9,11 +11,69 @@ interface ProgressEntry {
   latestEpisode?: number
 }
 
-export const progressMap = new SvelteMap<number, ProgressEntry>()
+const EMPTY: ReadonlyMap<number, ProgressEntry> = new Map()
+const listeners = new Set<() => void>()
+let entries = new Map<number, ProgressEntry>()
+let snapshot: ReadonlyMap<number, ProgressEntry> = EMPTY
+
+function emit(): void {
+  snapshot = entries.size === 0 ? EMPTY : new Map(entries)
+  for (const listener of listeners) listener()
+}
+
+export function subscribeProgressMap(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+export function getProgressMapSnapshot(): ReadonlyMap<number, ProgressEntry> {
+  return snapshot
+}
+
+export function getProgressMapServerSnapshot(): ReadonlyMap<number, ProgressEntry> {
+  return EMPTY
+}
 
 export async function syncProgressMap(fallback: ProgressEntry[] = []): Promise<void> {
-  const all = await getContinueWatching()
-  const next = all.length > 0 ? all : fallback
-  progressMap.clear()
-  for (const item of next) progressMap.set(item.malId, item)
+  try {
+    const all = await getContinueWatching()
+    const next = all.length > 0 ? all : fallback
+    entries = new Map(next.map(item => [item.malId, item]))
+    emit()
+  } catch {
+    entries = new Map(fallback.map(item => [item.malId, item]))
+    emit()
+  }
+}
+
+export function useProgressMap(): ReadonlyMap<number, ProgressEntry> {
+  return useSyncExternalStore(subscribeProgressMap, getProgressMapSnapshot, getProgressMapServerSnapshot)
+}
+
+export function useEpisodeProgress(malId: number): Record<string, number> {
+  const [episodeProgress, setEpisodeProgress] = useState<Record<string, number>>({})
+
+  useEffect(() => {
+    let cancelled = false
+    const refresh = () => {
+      void getEpisodeProgressMap(malId)
+        .then(progress => {
+          if (!cancelled) setEpisodeProgress(progress)
+        })
+        .catch(() => {
+          if (!cancelled) setEpisodeProgress({})
+        })
+    }
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') refresh()
+    }
+    refresh()
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      cancelled = true
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [malId])
+
+  return episodeProgress
 }

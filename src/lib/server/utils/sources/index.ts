@@ -8,7 +8,7 @@ import { sokuja } from './sokuja'
 import type { AnimeSource, EpisodeData, SourceEffect } from './types'
 import { ylnime } from './ylnime'
 
-const sources: Record<string, AnimeSource> = {
+const SOURCES: Record<string, AnimeSource> = {
   animein,
   animexnonton,
   astronime,
@@ -20,32 +20,64 @@ const sources: Record<string, AnimeSource> = {
 
 const SOURCE_ORDER = ['otakudesu', 'ylnime', 'sokuja', 'animein', 'animexnonton', 'nakanime', 'astronime']
 
+export class SourceRegistry {
+  private readonly sources: Record<string, AnimeSource>
+  private readonly order: readonly string[]
+
+  constructor(sources: Record<string, AnimeSource> = SOURCES, order: readonly string[] = SOURCE_ORDER) {
+    this.sources = sources
+    this.order = order
+  }
+
+  rank(id: string): number {
+    const index = this.order.indexOf(id)
+    return index === -1 ? this.order.length : index
+  }
+
+  list(): AnimeSource[] {
+    return Object.values(this.sources)
+  }
+
+  split(slug: string): { source: AnimeSource; rest: string } | null {
+    const index = slug.indexOf(':')
+    if (index <= 0) return null
+    const source = this.sources[slug.slice(0, index)]
+    const rest = slug.slice(index + 1)
+    if (!source || !rest) return null
+    return { source, rest }
+  }
+
+  scrapeEpisode(slug: string): SourceEffect<EpisodeData | null> {
+    const split = this.split(slug)
+    if (!split) return Effect.succeed(null)
+    return split.source.episodeFresh(split.rest)
+  }
+
+  resolveMirror(dataContent: string): SourceEffect<string | null> {
+    const split = this.split(dataContent)
+    if (!split) return Effect.succeed(null)
+    return split.source.resolveMirror(split.rest)
+  }
+}
+
+export const sourceRegistry = new SourceRegistry()
+
 export function sourceRank(id: string): number {
-  const index = SOURCE_ORDER.indexOf(id)
-  return index === -1 ? SOURCE_ORDER.length : index
+  return sourceRegistry.rank(id)
 }
 
 export function getSources(): AnimeSource[] {
-  return Object.values(sources)
+  return sourceRegistry.list()
 }
 
 export function splitSource(slug: string): { source: AnimeSource; rest: string } | null {
-  const index = slug.indexOf(':')
-  if (index <= 0) return null
-  const source = sources[slug.slice(0, index)]
-  const rest = slug.slice(index + 1)
-  if (!source || !rest) return null
-  return { source, rest }
+  return sourceRegistry.split(slug)
 }
 
 export function scrapeEpisode(slug: string): SourceEffect<EpisodeData | null> {
-  const split = splitSource(slug)
-  if (!split) return Effect.succeed(null)
-  return split.source.episodeFresh(split.rest)
+  return sourceRegistry.scrapeEpisode(slug)
 }
 
 export function resolvemirror(dataContent: string): SourceEffect<string | null> {
-  const split = splitSource(dataContent)
-  if (!split) return Effect.succeed(null)
-  return split.source.resolveMirror(split.rest)
+  return sourceRegistry.resolveMirror(dataContent)
 }

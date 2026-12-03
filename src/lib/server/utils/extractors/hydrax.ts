@@ -1,3 +1,4 @@
+import { createCtrCipher } from '../crypto/cipher'
 import { md5Hex } from '../crypto/md5'
 import { asHttpUrl, isPlaceholderStreamUrl, VIDEO_UA } from './hosts'
 
@@ -56,13 +57,9 @@ function hexKey(input: Uint8Array): Uint8Array {
 }
 
 async function aesCtr(key: Uint8Array, data: Uint8Array, mode: 'encrypt' | 'decrypt'): Promise<Uint8Array> {
-  const cryptoKey = await crypto.subtle.importKey('raw', key as BufferSource, 'AES-CTR', false, [mode])
-  const algorithm: AesCtrParams = { name: 'AES-CTR', counter: key.slice(0, 16) as BufferSource, length: 128 }
-  const result =
-    mode === 'encrypt'
-      ? await crypto.subtle.encrypt(algorithm, cryptoKey, data as BufferSource)
-      : await crypto.subtle.decrypt(algorithm, cryptoKey, data as BufferSource)
-  return new Uint8Array(result)
+  const cipher = createCtrCipher(key)
+  const iv = key.slice(0, 16)
+  return mode === 'encrypt' ? cipher.encrypt(iv, data) : cipher.decrypt(iv, data)
 }
 
 function toBinary(value: Uint8Array): string {
@@ -85,7 +82,7 @@ function qualityRank(source: HydraxSource): number {
 function pickSource(sources: HydraxSource[]): HydraxSource | null {
   return (
     [...sources]
-      .filter(source => typeof source.res_id === 'number' && typeof source.size === 'number' && source.sub)
+      .filter((source) => typeof source.res_id === 'number' && typeof source.size === 'number' && source.sub)
       .toSorted((a, b) => qualityRank(b) - qualityRank(a) || (b.size ?? 0) - (a.size ?? 0))[0] ?? null
   )
 }
@@ -93,7 +90,7 @@ function pickSource(sources: HydraxSource[]): HydraxSource | null {
 function hostFor(media: HydraxMedia, sub: string): string {
   const domains = media.mp4?.domains
   if (Array.isArray(domains)) {
-    const match = domains.find(domain => domain.includes(sub))
+    const match = domains.find((domain) => domain.includes(sub))
     if (match) return match
   }
   return `${sub}.sssrr.org`

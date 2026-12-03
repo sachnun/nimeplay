@@ -1,3 +1,4 @@
+import { createCtrCipher } from '../crypto/cipher'
 import { upstreamHeadersFor } from '../extractors/hosts'
 import { fromBase64Url } from './stream'
 
@@ -108,19 +109,14 @@ export async function streamMega(target: string, megaKey: string, range?: string
   const total = Number(contentRange?.split('/')[1]) || Number(upstream.headers.get('content-length')) || 0
   const outEnd = end !== null ? Math.min(end, total - 1) : total - 1
 
-  const cipher = await crypto.subtle.importKey('raw', aesKey, 'AES-CTR', false, ['decrypt'])
+  const cipher = createCtrCipher(aesKey)
   const reader = upstream.body.getReader()
   let cipherOffset = alignedStart
   let pending = new Uint8Array(0)
   let skipLeft = start - alignedStart
   let remaining = outEnd - start + 1
 
-  const decrypt = (block: Uint8Array) =>
-    crypto.subtle.decrypt(
-      { name: 'AES-CTR', counter: ctrCounter(key, cipherOffset / BLOCK) as Uint8Array<ArrayBuffer>, length: 128 },
-      cipher,
-      block as Uint8Array<ArrayBuffer>,
-    )
+  const decrypt = (block: Uint8Array) => cipher.decrypt(ctrCounter(key, cipherOffset / BLOCK), block)
 
   const trim = (plain: Uint8Array): Uint8Array => {
     let chunk = plain

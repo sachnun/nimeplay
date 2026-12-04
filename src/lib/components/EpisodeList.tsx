@@ -1,27 +1,16 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { useRef } from 'react'
-import { fetchEpisodeInfo } from '#lib/api'
 import { useEpisodeProgress } from '#lib/progress-map'
 import { episodeOpacity, progressKey, statusFromRatio } from '#lib/storage'
 
-export function EpisodeList({ episodes, malId }: { episodes: number[]; malId: number }) {
-  const router = useRouter()
-  const episodeProgress = useEpisodeProgress(malId)
-  const prefetchedRef = useRef(new Set<number>())
-  const reversed = episodes.toReversed()
+function loadPlayerChunk() {
+  void import('#lib/components/EpisodePlayer').catch(() => {})
+}
 
-  function prefetchEpisode(number: number) {
-    if (prefetchedRef.current.has(number)) return
-    prefetchedRef.current.add(number)
-    router.prefetch(`/anime/${malId}/${number}`, { kind: 'full' })
-    void import('#lib/components/EpisodePlayer').catch(() => {})
-    void fetchEpisodeInfo(malId, number).catch(() => {
-      prefetchedRef.current.delete(number)
-    })
-  }
+export function EpisodeList({ episodes, malId }: { episodes: number[]; malId: number }) {
+  const episodeProgress = useEpisodeProgress(malId)
+  const reversed = episodes.toReversed()
 
   function ratio(number: number): number {
     return episodeProgress[progressKey(malId, number)] ?? 0
@@ -46,11 +35,12 @@ export function EpisodeList({ episodes, malId }: { episodes: number[]; malId: nu
           <Link
             key={number}
             href={`/anime/${malId}/${number}`}
+            prefetch={false}
             className={`episode-cell ${episodeClass(number)}`}
             style={{ opacity: episodeOpacity(ratio(number)) }}
-            onPointerEnter={() => prefetchEpisode(number)}
-            onFocus={() => prefetchEpisode(number)}
-            onTouchStart={() => prefetchEpisode(number)}
+            onPointerEnter={loadPlayerChunk}
+            onFocus={loadPlayerChunk}
+            onTouchStart={loadPlayerChunk}
           >
             {number}
           </Link>

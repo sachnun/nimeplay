@@ -84,6 +84,7 @@ export function HistoryView() {
       <div className="flex items-center gap-2 mb-6">
         <Link
           href="/"
+          prefetch={false}
           title="Kembali"
           aria-label="Kembali"
           className="px-3 py-1.5 rounded-full bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100 transition-colors shrink-0 flex items-center"

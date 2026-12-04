@@ -109,6 +109,7 @@ export function SearchBar({ open, onclose, onopen, genreSlug }: SearchBarProps) 
                 <Link
                   key={result.malId}
                   href={`/anime/${result.malId}`}
+                  prefetch={false}
                   className="flex items-center gap-3 px-2 py-2.5 hover:bg-zinc-800/50 rounded-lg transition-colors"
                   onClick={onclose}
                 >

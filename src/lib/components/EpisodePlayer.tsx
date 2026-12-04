@@ -2,8 +2,7 @@
 
 import { ChevronsLeft, ChevronsRight, FastForward, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import type { PointerEvent as ReactPointerEvent } from 'react'
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 import type { EpisodeMeta } from '#lib/types'
 import { EpisodePlayer as EpisodePlayerStore } from '#lib/player/episode-player'
 import { BottomControls } from './player/BottomControls'
@@ -35,17 +34,6 @@ export function EpisodePlayer({ malId, episodeNumber, episode, episodes, animeTi
   const state = useSyncExternalStore(player.subscribe, player.getSnapshot, player.getSnapshot)
   const setContainer = useCallback((el: HTMLDivElement | null) => player.setContainer(el), [player])
   const setVideo = useCallback((el: HTMLVideoElement | null) => player.setVideo(el), [player])
-  const [centerHover, setCenterHover] = useState(false)
-  const trackCenterHover = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.pointerType !== 'mouse') return
-    const rect = event.currentTarget.getBoundingClientRect()
-    const inCenter =
-      Math.abs(event.clientX - (rect.left + rect.width / 2)) < rect.width * 0.25 &&
-      Math.abs(event.clientY - (rect.top + rect.height / 2)) < rect.height * 0.25
-    setCenterHover(inCenter)
-  }, [])
-  const clearCenterHover = useCallback(() => setCenterHover(false), [])
-
   useEffect(() => {
     player.mount()
     return () => player.unmount()
@@ -55,8 +43,6 @@ export function EpisodePlayer({ malId, episodeNumber, episode, episodes, animeTi
     <div
       ref={setContainer}
       className={`player-shell fixed inset-0 bg-black z-50 ${state.controlsVisible ? 'cursor-default' : 'cursor-none'}`}
-      onPointerMove={trackCenterHover}
-      onPointerLeave={clearCenterHover}
     >
       <video
         ref={setVideo}
@@ -182,15 +168,10 @@ export function EpisodePlayer({ malId, episodeNumber, episode, episodes, animeTi
         </div>
       ) : null}
 
-      {state.showNative &&
-      state.isPlaying &&
-      state.controlsVisible &&
-      !state.showLoading &&
-      state.autoNextCountdown === null &&
-      centerHover ? (
+      {state.showNative && state.isPlaying && state.controlsVisible && !state.showLoading && state.autoNextCountdown === null ? (
         <div className="absolute inset-0 z-[11] flex items-center justify-center pointer-events-none">
           <button
-            className="relative w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/15 flex items-center justify-center pointer-events-auto hover:bg-white/25 transition-colors cursor-pointer before:absolute before:-inset-8 before:content-['']"
+            className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/15 flex items-center justify-center pointer-events-auto opacity-0 hover:opacity-100 hover:bg-white/25 transition duration-150 cursor-pointer"
             aria-label="Pause"
             onClick={player.togglePlay}
           >

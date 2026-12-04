@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 export function SynopsisSection({ synopsis }: { synopsis?: string }) {
   const [expanded, setExpanded] = useState(false)
   const [clamped, setClamped] = useState(false)
-  const textRef = useRef<HTMLButtonElement | null>(null)
+  const textRef = useRef<HTMLDivElement | null>(null)
   const text = synopsis ?? ''
 
   useEffect(() => {
@@ -27,16 +27,15 @@ export function SynopsisSection({ synopsis }: { synopsis?: string }) {
         </h2>
       </div>
       <div>
-        <button
+        <div
           ref={textRef}
-          type="button"
           className={`block w-full text-left text-sm text-zinc-300 leading-relaxed whitespace-pre-line [text-shadow:0_1px_4px_rgba(0,0,0,0.6)] ${
             !expanded ? 'line-clamp-4 lg:line-clamp-none' : ''
           } ${clamped && !expanded ? 'cursor-pointer' : 'cursor-default'}`}
           onClick={() => clamped && !expanded && setExpanded(true)}
         >
           {text}
-        </button>
+        </div>
         {clamped && !expanded ? (
           <button
             type="button"

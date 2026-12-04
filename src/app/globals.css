@@ -103,33 +103,12 @@ body {
   border-radius: 3px;
 }
 
-@keyframes seekPulse {
-  0% {
-    opacity: 0;
-    transform: scale(0.8);
-  }
-  30% {
-    opacity: 1;
+@keyframes seekBump {
+  from {
     transform: scale(1);
   }
-  100% {
-    opacity: 0;
-    transform: scale(1.1);
-  }
-}
-
-@keyframes seekBarFade {
-  0% {
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-  75% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
+  to {
+    transform: scale(1.08);
   }
 }
 

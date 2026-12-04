@@ -91,12 +91,14 @@ export function EpisodePlayer({ malId, episodeNumber, episode, episodes, animeTi
 
       {state.seekIndicator ? (
         <div
-          key={state.seekIndicatorKey}
           className={`absolute top-0 bottom-0 z-[15] flex items-center justify-center pointer-events-none w-[30%] ${
             state.seekIndicator.side === 'left' ? 'left-0' : 'right-0'
           }`}
         >
-          <div className="flex flex-col items-center gap-1 animate-[seekPulse_0.6s_ease-out_forwards]">
+          <div
+            key={state.seekIndicatorKey}
+            className="flex flex-col items-center gap-1 animate-[seekBump_0.15s_ease-out]"
+          >
             {state.seekIndicator.side === 'left' ? (
               <ChevronsLeft className="w-8 h-8 text-white" />
             ) : (
@@ -107,10 +109,11 @@ export function EpisodePlayer({ malId, episodeNumber, episode, episodes, animeTi
         </div>
       ) : null}
 
-      {state.seekIndicator && !state.controlsVisible ? (
+      {state.showNative ? (
         <div
-          key={`seek-bar-${state.seekIndicatorKey}`}
-          className="absolute inset-x-4 md:inset-x-8 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[16] h-1 pointer-events-none animate-[seekBarFade_0.8s_ease-out_forwards]"
+          className={`absolute inset-x-4 md:inset-x-8 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[16] h-1 pointer-events-none transition-opacity duration-200 ${
+            state.seekIndicator && !state.controlsVisible ? 'opacity-100' : 'opacity-0'
+          }`}
           aria-hidden
         >
           <div className="relative w-full h-full">

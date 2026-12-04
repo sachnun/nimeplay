@@ -47,7 +47,7 @@ body {
   }
 }
 
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+:where(a, button, summary, [tabindex]):focus-visible {
   outline: 2px solid #fafafa;
   outline-offset: 2px;
   scroll-margin: 1rem;

@@ -185,7 +185,7 @@ export function GenreFilter({ genres, selectedGenre, onsearch, onsignin }: Genre
         <button
           ref={menuButtonRef}
           type="button"
-          className={`chip shrink-0 cursor-pointer ${
+          className={`chip gloss shrink-0 cursor-pointer ${
             menuOpen ? 'bg-white text-black' : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100'
           }`}
           title="Menu"
@@ -204,7 +204,7 @@ export function GenreFilter({ genres, selectedGenre, onsearch, onsignin }: Genre
             title="History"
             aria-label="History"
             draggable="false"
-            className="px-3 py-1.5 rounded-full bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100 transition-colors shrink-0 flex items-center [-webkit-user-drag:none] animate-[fadeSlideIn_250ms_ease-out]"
+            className="gloss px-3 py-1.5 rounded-full bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100 transition-colors shrink-0 flex items-center [-webkit-user-drag:none] animate-[fadeSlideIn_250ms_ease-out]"
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
@@ -224,7 +224,7 @@ export function GenreFilter({ genres, selectedGenre, onsearch, onsignin }: Genre
               draggable="false"
               data-active={active ? 'true' : undefined}
               aria-current={active ? 'true' : undefined}
-              className={`chip whitespace-nowrap shrink-0 cursor-pointer [-webkit-user-drag:none] ${
+              className={`chip gloss whitespace-nowrap shrink-0 cursor-pointer [-webkit-user-drag:none] ${
                 active ? 'bg-white text-black' : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100'
               }`}
             >

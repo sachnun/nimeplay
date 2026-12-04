@@ -159,7 +159,7 @@ export function EpisodePlayer({ malId, episodeNumber, episode, episodes, animeTi
           }`}
         >
           <button
-            className="relative w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/15 flex items-center justify-center pointer-events-auto hover:bg-white/25 transition-colors cursor-pointer before:absolute before:-inset-8 before:content-['']"
+            className="gloss relative w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/15 flex items-center justify-center pointer-events-auto hover:bg-white/25 transition-colors cursor-pointer after:absolute after:-inset-8 after:content-['']"
             aria-label="Play"
             onClick={player.togglePlay}
           >
@@ -171,7 +171,7 @@ export function EpisodePlayer({ malId, episodeNumber, episode, episodes, animeTi
       {state.showNative && state.isPlaying && state.controlsVisible && !state.showLoading && state.autoNextCountdown === null ? (
         <div className="absolute inset-0 z-[11] flex items-center justify-center pointer-events-none">
           <button
-            className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/15 flex items-center justify-center pointer-events-auto opacity-0 hover:opacity-100 hover:bg-white/25 transition duration-150 cursor-pointer"
+            className="gloss w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/15 flex items-center justify-center pointer-events-auto opacity-0 hover:opacity-100 hover:bg-white/25 transition duration-150 cursor-pointer"
             aria-label="Pause"
             onClick={player.togglePlay}
           >
@@ -198,14 +198,14 @@ export function EpisodePlayer({ malId, episodeNumber, episode, episodes, animeTi
           <div className="flex gap-3">
             <button
               type="button"
-              className="px-5 py-2 bg-zinc-100 hover:bg-white text-zinc-900 text-sm font-medium rounded-md transition-colors cursor-pointer"
+              className="gloss px-5 py-2 bg-zinc-100 hover:bg-white text-zinc-900 text-sm font-medium rounded-md transition-colors cursor-pointer"
               onClick={player.goNextNow}
             >
               Putar Sekarang
             </button>
             <button
               type="button"
-              className="px-5 py-2 bg-zinc-700 hover:bg-zinc-600 text-zinc-200 text-sm font-medium rounded-md transition-colors cursor-pointer"
+              className="gloss px-5 py-2 bg-zinc-700 hover:bg-zinc-600 text-zinc-200 text-sm font-medium rounded-md transition-colors cursor-pointer"
               onClick={player.cancelAutoNext}
             >
               Batal

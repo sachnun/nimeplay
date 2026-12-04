@@ -59,12 +59,33 @@ body {
   @apply px-3 py-1.5 rounded-full text-xs font-medium transition-colors;
 }
 
+@utility gloss {
+  position: relative;
+  isolation: isolate;
+  background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 55%);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 0.5px;
+    background: linear-gradient(rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0) 70%);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+}
+
 @utility menu-item {
   @apply w-full flex items-center gap-3 px-3 py-2 text-sm text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800 rounded-lg transition-colors;
 }
 
 @utility player-btn {
-  @apply flex items-center justify-center transition-colors cursor-pointer;
+  @apply relative flex items-center justify-center rounded-full transition-colors cursor-pointer;
 }
 
 @utility player-toggle {

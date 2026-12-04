@@ -39,7 +39,7 @@ export function TopBar({
     >
       <div className={`flex items-center gap-3 ${controlsVisible ? 'pointer-events-auto' : 'pointer-events-none'}`}>
         <button type="button" className="group/back flex items-center gap-3 min-w-0 cursor-pointer text-left" onClick={goBack}>
-          <div className="gloss flex items-center justify-center w-9 h-9 shrink-0 rounded-full bg-white/15 group-hover/back:bg-white/25 transition-colors">
+          <div className="flex items-center justify-center w-9 h-9 shrink-0 rounded-full bg-white/15 group-hover/back:bg-white/25 transition-colors">
             <ChevronLeft className="w-5 h-5 text-white" />
           </div>
           <h1 className="text-sm md:text-base font-semibold tracking-[-0.006em] text-white/90 truncate">{title}</h1>
@@ -47,7 +47,7 @@ export function TopBar({
         <div className="flex-1" />
         {episodeCount > 1 ? (
           <button
-            className={`gloss hidden [@media_(hover:none)_and_(pointer:coarse)_and_(max-width:767px)_and_(orientation:portrait)]:flex player-toggle ${
+            className={`hidden [@media_(hover:none)_and_(pointer:coarse)_and_(max-width:767px)_and_(orientation:portrait)]:flex player-toggle ${
               showEpisodes ? 'bg-white/20 text-white' : 'text-white/70 hover:text-white hover:bg-white/10'
             }`}
             onClick={ontoggleEpisodes}

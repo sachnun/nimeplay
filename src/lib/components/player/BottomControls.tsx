@@ -203,7 +203,7 @@ export function BottomControls({
           <div className="flex-1" />
           {episodeCount > 1 ? (
             <button
-              className={`gloss hidden md:flex player-toggle ${
+              className={`hidden md:flex player-toggle ${
                 showEpisodes ? 'bg-white/20 text-white' : 'text-white/70 hover:text-white hover:bg-white/10'
               }`}
               onClick={ontoggleEpisodes}
@@ -213,7 +213,7 @@ export function BottomControls({
           ) : null}
           {skipTimes.length > 0 ? (
             <button
-              className={`gloss flex items-center gap-1 text-xs px-2.5 py-1.5 rounded transition-colors cursor-pointer ${
+              className={`flex items-center gap-1 text-xs px-2.5 py-1.5 rounded transition-colors cursor-pointer ${
                 autoSkip ? 'bg-white/20 text-white' : 'text-white/70 hover:text-white hover:bg-white/10'
               }`}
               onClick={ontoggleAutoSkip}

@@ -185,8 +185,10 @@ export function GenreFilter({ genres, selectedGenre, onsearch, onsignin }: Genre
         <button
           ref={menuButtonRef}
           type="button"
-          className={`chip gloss shrink-0 cursor-pointer ${
-            menuOpen ? 'bg-white text-black' : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100'
+          className={`chip shrink-0 cursor-pointer ${
+            menuOpen
+              ? 'gloss-light bg-white text-black'
+              : 'gloss bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100'
           }`}
           title="Menu"
           aria-label="Menu"
@@ -224,8 +226,10 @@ export function GenreFilter({ genres, selectedGenre, onsearch, onsignin }: Genre
               draggable="false"
               data-active={active ? 'true' : undefined}
               aria-current={active ? 'true' : undefined}
-              className={`chip gloss whitespace-nowrap shrink-0 cursor-pointer [-webkit-user-drag:none] ${
-                active ? 'bg-white text-black' : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100'
+              className={`chip whitespace-nowrap shrink-0 cursor-pointer [-webkit-user-drag:none] ${
+                active
+                  ? 'gloss-light bg-white text-black'
+                  : 'gloss bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100'
               }`}
             >
               {genre.name}

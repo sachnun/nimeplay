@@ -1,5 +1,5 @@
 import { Effect } from 'effect'
-import { sealStreamToken } from '../media/stream'
+import { encodeSourceRef } from './ref'
 import { Http } from '../net/http'
 import { keepSeriesEpisodes } from './shared'
 import type { AnimeSource, EpisodeData, ListResult, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from './types'
@@ -150,7 +150,7 @@ function scrapeEpisodeFresh(slug: string): SourceEffect<EpisodeData | null> {
       Effect.gen(function* () {
         if (!url.startsWith('http') || seen.has(url)) return
         seen.add(url)
-        const dataContent = yield* Effect.promise(() => sealStreamToken(`nakanime:${url}`))
+        const dataContent = yield* Effect.promise(() => encodeSourceRef(`nakanime:${url}`))
         const list = groups.get(quality) ?? []
         list.push({ name: 'Blogger', dataContent })
         groups.set(quality, list)

@@ -1,6 +1,6 @@
 import * as cheerio from 'cheerio/slim'
 import { Effect } from 'effect'
-import { sealStreamToken } from '../media/stream'
+import { encodeSourceRef } from './ref'
 import { Http } from '../net/http'
 import type { AnimeSource, EpisodeData, ListResult, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from './types'
 
@@ -178,7 +178,7 @@ function scrapeEpisodeFresh(slug: string): SourceEffect<EpisodeData | null> {
             source =>
               Effect.promise(async () => ({
                 name: source.name,
-                dataContent: await sealStreamToken(`ylnime:${source.dataContent}`),
+                dataContent: await encodeSourceRef(`ylnime:${source.dataContent}`),
               })),
             { concurrency: 'unbounded' },
           )

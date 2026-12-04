@@ -2,7 +2,7 @@ import { Effect } from 'effect'
 import { eq } from 'drizzle-orm'
 import { episodes } from '../../database/schema'
 import { db } from '../db'
-import { openStreamToken } from '../media/stream'
+import { decodeSourceRef } from '../sources/ref'
 import type { Http } from '../net/http'
 import { scrapeEpisode } from '../sources'
 import type { EpisodeData } from '../sources/types'
@@ -10,7 +10,7 @@ import type { EpisodeData } from '../sources/types'
 export async function mirrorsArePlayable(mirrors: EpisodeData['mirrors']): Promise<boolean> {
   for (const mirror of mirrors) {
     for (const source of mirror.sources) {
-      if (await openStreamToken(source.dataContent)) return true
+      if (await decodeSourceRef(source.dataContent)) return true
     }
   }
   return false

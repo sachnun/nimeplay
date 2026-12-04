@@ -1,6 +1,6 @@
 import * as cheerio from 'cheerio/slim'
 import { Effect, Result } from 'effect'
-import { sealStreamToken } from '../media/stream'
+import { encodeSourceRef } from './ref'
 import { Http } from '../net/http'
 import { cleanTitleWithRules, type TitleCleanupRule } from './shared'
 import type { AnimeSource, EpisodeData, ListResult, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from './types'
@@ -144,7 +144,7 @@ function parseMirrorSources($: cheerio.CheerioAPI, $ul: ReturnType<cheerio.Cheer
     source =>
       Effect.promise(async () => ({
         ...source,
-        dataContent: await sealStreamToken(`otakudesu:${source.dataContent}`),
+        dataContent: await encodeSourceRef(`otakudesu:${source.dataContent}`),
       })),
     { concurrency: 'unbounded' },
   )

@@ -1,5 +1,5 @@
 import { Clock, Effect } from 'effect'
-import { sealStreamToken } from '../media/stream'
+import { encodeSourceRef } from './ref'
 import { Http } from '../net/http'
 import type { AnimeSource, EpisodeData, ListResult, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from './types'
 
@@ -200,7 +200,7 @@ function scrapeEpisodeFresh(slug: string): SourceEffect<EpisodeData | null> {
     const grouped = new Map<string, { name: string; dataContent: string }[]>()
     for (const server of servers) {
       const quality = server.quality || 'HD'
-      const sealed = yield* Effect.promise(() => sealStreamToken(`animein:${server.link}`))
+      const sealed = yield* Effect.promise(() => encodeSourceRef(`animein:${server.link}`))
       const list = grouped.get(quality) ?? []
       list.push({ name: server.name || 'Server', dataContent: sealed })
       grouped.set(quality, list)

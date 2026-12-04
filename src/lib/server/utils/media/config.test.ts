@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { mediaConfig, readStreamSecret } from './config'
+import { mediaConfig } from './config'
 
 describe('mediaConfig', () => {
   test('falls back to defaults for optional values', () => {
@@ -28,17 +28,6 @@ describe('mediaConfig', () => {
       delete process.env.AWS_ENDPOINT_URL_S3
       delete process.env.AWS_REGION
       delete process.env.MEDIA_BUCKET
-    }
-  })
-})
-
-describe('readStreamSecret', () => {
-  test('reads the stream secret', () => {
-    process.env.STREAM_SECRET = 'secret-value'
-    try {
-      expect(readStreamSecret()).toBe('secret-value')
-    } finally {
-      delete process.env.STREAM_SECRET
     }
   })
 })

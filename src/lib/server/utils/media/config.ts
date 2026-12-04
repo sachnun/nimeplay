@@ -22,7 +22,3 @@ export function mediaConfig(): MediaConfig {
     bucket: value('MEDIA_BUCKET', 'nimeplay'),
   }
 }
-
-export function readStreamSecret(): string {
-  return value('STREAM_SECRET')
-}

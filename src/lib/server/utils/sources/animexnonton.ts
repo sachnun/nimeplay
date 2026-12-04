@@ -1,6 +1,6 @@
 import { Clock, Effect, Ref } from 'effect'
 import { proxyUrl } from '../media/proxy'
-import { sealStreamToken } from '../media/stream'
+import { encodeSourceRef } from './ref'
 import type { Http } from '../net/http'
 import { keepSeriesEpisodes } from './shared'
 import type { AnimeSource, EpisodeData, ListResult, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from './types'
@@ -259,7 +259,7 @@ function scrapeEpisodeFresh(slug: string): SourceEffect<EpisodeData | null> {
         if (typeof value !== 'string' || value.length === 0) continue
         const url = yield* decrypt(data.secretKey, value)
         if (!url || !/^https?:\/\//.test(url)) continue
-        const dataContent = yield* Effect.promise(() => sealStreamToken(`animexnonton:${channelId}|${field}`))
+        const dataContent = yield* Effect.promise(() => encodeSourceRef(`animexnonton:${channelId}|${field}`))
         const list = grouped.get(quality) ?? []
         list.push({ name, dataContent })
         grouped.set(quality, list)

@@ -130,7 +130,7 @@ const components = {
       type: 'object',
       required: ['playUrl', 'kind', 'quality', 'server'],
       properties: {
-        playUrl: { type: 'string', format: 'uri-reference', example: '/api/stream?t=abc123' },
+        playUrl: { type: 'string', format: 'uri-reference', example: '/api/stream/abc123/index.m3u8' },
         kind: { type: 'string', enum: ['hls', 'file'], example: 'hls' },
         quality: { type: 'string', example: '720p' },
         server: { type: 'string', example: 'blogger' },

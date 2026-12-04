@@ -1,6 +1,6 @@
 import { createCtrCipher } from '../crypto/cipher'
 import { upstreamHeadersFor } from '../extractors/hosts'
-import { fromBase64Url } from './stream'
+import { fromBase64Url } from '../base64url'
 
 const API_HOST = 'g.api.mega.co.nz'
 const CDN_SUFFIX = 'userstorage.mega.co.nz'

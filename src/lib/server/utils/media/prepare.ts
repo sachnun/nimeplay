@@ -3,7 +3,8 @@ import { qualityRank, sourcePriority } from '#lib/shared/utils/mirror'
 import { extractStreamUrl, probeStream } from '../extractors'
 import { isPlaceholderStreamUrl } from '../extractors/hosts'
 import { megaKeyFromUrl } from './mega'
-import { openStreamToken, proxiedStreamPath, sealStreamToken } from './stream'
+import { decodeSourceRef } from '../sources/ref'
+import { streamPlayPath } from './stream'
 import { splitSource, resolvemirror } from '../sources'
 import type { Http } from '../net/http'
 import type { NetError } from '../net/rate'
@@ -47,7 +48,7 @@ export function selectDefaultCandidate(mirrors: MirrorGroup[]): DefaultMirrorCan
 
 export function prepareMirror(dataContent: string): Effect.Effect<PrepareResult, NetError, Http> {
   return Effect.gen(function* () {
-    const mirrorId = yield* Effect.promise(() => openStreamToken(dataContent))
+    const mirrorId = yield* Effect.promise(() => decodeSourceRef(dataContent))
     if (!mirrorId || isPlaceholderStreamUrl(mirrorId)) return emptyPrepareResult()
     const embedUrl = yield* resolvemirror(mirrorId)
     if (!embedUrl || isPlaceholderStreamUrl(embedUrl)) return emptyPrepareResult()
@@ -58,13 +59,13 @@ export function prepareMirror(dataContent: string): Effect.Effect<PrepareResult,
     const hintHeaders = hint?.headers && Object.keys(hint.headers).length > 0 ? hint.headers : undefined
     const megaKey = megaKeyFromUrl(directUrl)
     if (megaKey) {
-      const token = yield* Effect.promise(() =>
-        sealStreamToken(directUrl.slice(0, directUrl.indexOf('#')), undefined, hintHeaders, megaKey),
+      const playUrl = yield* Effect.promise(() =>
+        streamPlayPath(directUrl.slice(0, directUrl.indexOf('#')), hintHeaders, megaKey),
       )
-      return { playUrl: proxiedStreamPath(token), kind: 'file', ok: true }
+      return { playUrl, kind: 'file', ok: true }
     }
     const probe = yield* Effect.promise(() => probeStream(directUrl, hintHeaders))
-    const token = yield* Effect.promise(() => sealStreamToken(directUrl, undefined, hintHeaders))
-    return { playUrl: proxiedStreamPath(token), kind: probe.kind, ok: true }
+    const playUrl = yield* Effect.promise(() => streamPlayPath(directUrl, hintHeaders))
+    return { playUrl, kind: probe.kind, ok: true }
   })
 }

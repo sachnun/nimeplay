@@ -1,6 +1,6 @@
 import * as cheerio from 'cheerio/slim'
 import { Effect } from 'effect'
-import { sealStreamToken } from '../media/stream'
+import { encodeSourceRef } from './ref'
 import { Http, type PlainOptions } from '../net/http'
 import { cleanTitleWithRules, type TitleCleanupRule } from './shared'
 import type { AnimeSource, EpisodeData, ListResult, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from './types'
@@ -164,7 +164,7 @@ function scrapeEpisodeFresh(slug: string): SourceEffect<EpisodeData | null> {
     const sources: { name: string; dataContent: string }[] = []
     for (const { option, embedUrl } of resolved) {
       if (!embedUrl) continue
-      sources.push({ name: option.name, dataContent: yield* Effect.promise(() => sealStreamToken(`astronime:${embedUrl}`)) })
+      sources.push({ name: option.name, dataContent: yield* Effect.promise(() => encodeSourceRef(`astronime:${embedUrl}`)) })
     }
 
     return {

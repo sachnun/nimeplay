@@ -1,7 +1,7 @@
 import * as cheerio from 'cheerio/slim'
 import { Effect, Ref } from 'effect'
 import { proxyUrl } from '../media/proxy'
-import { sealStreamToken } from '../media/stream'
+import { encodeSourceRef } from './ref'
 import { Http } from '../net/http'
 import { getSpoofHeaders } from '../net/spoof'
 import { cleanTitleWithRules, type TitleCleanupRule } from './shared'
@@ -195,7 +195,7 @@ function fetchMirrors(episodeId: number): SourceEffect<EpisodeData['mirrors']> {
     for (const mirror of parsed?.mirrors ?? []) {
       if (!mirror.embedUrl) continue
       const quality = mirror.quality || 'default'
-      const dataContent = yield* Effect.promise(() => sealStreamToken(`sokuja:${mirror.embedUrl}`))
+      const dataContent = yield* Effect.promise(() => encodeSourceRef(`sokuja:${mirror.embedUrl}`))
       const list = grouped.get(quality) ?? []
       list.push({ name: mirror.serverName || 'SOKUJA', dataContent })
       grouped.set(quality, list)

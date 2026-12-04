@@ -29,7 +29,6 @@ function needsCors(pathname: string): boolean {
 }
 
 function cacheHeader(pathname: string): string | null {
-  if (pathname.startsWith('/api/stream')) return 'no-store'
   return CACHE_RULES.find(rule => rule.test(pathname))?.header ?? null
 }
 
@@ -53,5 +52,5 @@ export function proxy(request: NextRequest): NextResponse {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|favicon.svg).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|favicon.svg|api/stream).*)'],
 }

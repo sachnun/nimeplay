@@ -7,6 +7,7 @@ import { runApp } from '#lib/server/utils/runtime'
 import { jsonError } from '#lib/server/http'
 
 const EPISODE_CACHE = 'public, max-age=60, s-maxage=300'
+const EPISODE_STREAM_CACHE = 'public, max-age=30, s-maxage=60'
 
 
 export async function GET(
@@ -58,11 +59,5 @@ export async function GET(
     })
   }
 
-  if (resolveStream) {
-    const response = await produce()
-    response.headers.set('cache-control', 'no-store')
-    return response
-  }
-
-  return withEdgeCache(request, EPISODE_CACHE, produce)
+  return withEdgeCache(request, resolveStream ? EPISODE_STREAM_CACHE : EPISODE_CACHE, produce)
 }

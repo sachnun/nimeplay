@@ -89,29 +89,41 @@ async function sendPlaylist(res: Response, target: URL, contentType: string | nu
   })
 }
 
+function finalize(response: Response, cacheControl: string, cors: boolean): Response {
+  const headers = new Headers(response.headers)
+  headers.set('Cache-Control', cacheControl)
+  if (cors) headers.set('Access-Control-Allow-Origin', '*')
+  return new Response(response.body, { status: response.status, headers })
+}
+
 export async function streamResponse(request: Request, token: string): Promise<Response> {
-  if (!token) return jsonError(400, 'Missing stream token')
+  if (!token) return finalize(jsonError(400, 'Missing stream token'), 'no-store', true)
 
   const streamRequest = await openStreamRequest(token)
-  if (!streamRequest) return jsonError(403, 'Invalid or expired stream token')
+  if (!streamRequest) return finalize(jsonError(403, 'Invalid or expired stream token'), 'no-store', true)
 
   const target = parseTarget(streamRequest.url)
-  if (!target) return jsonError(400, 'Invalid stream URL')
+  if (!target) return finalize(jsonError(400, 'Invalid stream URL'), 'no-store', true)
 
   const range = request.headers.get('range') || undefined
 
-  if (streamRequest.megaKey) return respondMega(streamRequest.megaKey, target, range)
+  if (streamRequest.megaKey) {
+    return finalize(await respondMega(streamRequest.megaKey, target, range), 'public, max-age=600', true)
+  }
 
   const res = await fetchWithRetry(target, buildHeaders(target, range, streamRequest.headers))
   if (!res || (!res.ok && res.status !== 206)) {
     await res?.body?.cancel().catch(() => {})
-    return new Response(null, {
-      status: 302,
-      headers: { Location: target.toString(), 'Referrer-Policy': 'no-referrer' },
-    })
+    return finalize(
+      new Response(null, { status: 302, headers: { Location: target.toString(), 'Referrer-Policy': 'no-referrer' } }),
+      'no-store',
+      false,
+    )
   }
 
   const contentType = mediaContentType(res.headers.get('content-type'), target)
-  if (isPlaylistUrl(target) || isPlaylistResponse(contentType)) return sendPlaylist(res, target, contentType)
-  return sendFile(res, contentType)
+  if (isPlaylistUrl(target) || isPlaylistResponse(contentType)) {
+    return finalize(await sendPlaylist(res, target, contentType), 'public, max-age=15', true)
+  }
+  return finalize(sendFile(res, contentType), 'public, max-age=600', true)
 }

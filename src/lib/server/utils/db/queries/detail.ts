@@ -1,44 +1,13 @@
-import { and, asc, eq, inArray, sql } from 'drizzle-orm'
+import { and, inArray, sql } from 'drizzle-orm'
 import type { AnimeCharacter, AnimeDetail, Genre } from '#lib/shared/types'
-import { anime, animeGenres, animeSources, characters, episodes, genres, media } from '../../../database/schema'
-import { db } from '../../db'
+import { anime, animeGenres, animeSources, characters, episodes, genres } from '../../../database/schema'
+import { db, resultRows } from '../../db'
 import { posterSrc } from '../../media'
 import { cleanSynopsis } from '../../mal/synopsis'
 import { sourceRank } from '../../sources'
 import { CATALOG_READY, formatSeason } from './shared'
 
-async function getGenresForAnime(animeId: number): Promise<Genre[]> {
-  return db()
-    .select({ name: genres.name, slug: genres.slug })
-    .from(animeGenres)
-    .innerJoin(genres, eq(genres.id, animeGenres.genreId))
-    .where(eq(animeGenres.animeId, animeId))
-}
-
-async function getCharactersForAnime(animeId: number): Promise<AnimeCharacter[]> {
-  const rows = await db()
-    .select({
-      name: characters.name,
-      role: characters.role,
-      imageKey: characters.imageKey,
-      voiceActorName: characters.voiceActorName,
-      voiceActorKey: characters.voiceActorKey,
-    })
-    .from(characters)
-    .leftJoin(media, eq(media.key, characters.imageKey))
-    .where(eq(characters.animeId, animeId))
-    .orderBy(asc(characters.sortOrder))
-
-  return rows.map(row => ({
-    name: row.name,
-    imageUrl: posterSrc(row.imageKey),
-    role: row.role === 'Main' ? 'Main' : 'Supporting',
-    voiceActor: row.voiceActorName ? { name: row.voiceActorName, imageUrl: posterSrc(row.voiceActorKey) } : undefined,
-  }))
-}
-
 interface AnimeRecord {
-  id: number
   malId: number
   title: string
   posterKey: string | null
@@ -49,27 +18,72 @@ interface AnimeRecord {
   status: string | null
   type: string | null
   studio: string | null
+  genres: Genre[]
+  characters: RawCharacter[]
+  episodes: RawEpisode[]
+}
+
+interface RawCharacter {
+  name: string
+  role: string | null
+  imageKey: string | null
+  voiceActorName: string | null
+  voiceActorKey: string | null
+}
+
+interface RawEpisode {
+  number: number
+  releaseDate: string | null
+  source: string
 }
 
 async function getAnimeByMalId(malId: number): Promise<AnimeRecord | null> {
-  const [row] = await db()
-    .select({
-      id: anime.id,
-      malId: anime.malId,
-      title: sql<string>`coalesce(${anime.title}, '')`,
-      posterKey: anime.posterKey,
-      synopsis: anime.synopsis,
-      rating: anime.rating,
-      season: anime.season,
-      year: anime.year,
-      status: anime.status,
-      type: anime.type,
-      studio: anime.studio,
-    })
-    .from(anime)
-    .where(and(eq(anime.malId, malId), CATALOG_READY))
-    .limit(1)
-  return row ? { ...row, malId: row.malId } : null
+  const rows = resultRows<AnimeRecord>(
+    await db().execute(sql`
+      select
+        ${anime.malId} as "malId",
+        coalesce(${anime.title}, '') as title,
+        ${anime.posterKey} as "posterKey",
+        ${anime.synopsis} as synopsis,
+        ${anime.rating} as rating,
+        ${anime.season} as season,
+        ${anime.year} as year,
+        ${anime.status} as status,
+        ${anime.type} as type,
+        ${anime.studio} as studio,
+        coalesce((
+          select json_agg(json_build_object('name', ${genres.name}, 'slug', ${genres.slug}))
+          from ${animeGenres}
+          inner join ${genres} on ${genres.id} = ${animeGenres.genreId}
+          where ${animeGenres.animeId} = ${anime.id}
+        ), '[]'::json) as genres,
+        coalesce((
+          select json_agg(json_build_object(
+            'name', ${characters.name},
+            'role', ${characters.role},
+            'imageKey', ${characters.imageKey},
+            'voiceActorName', ${characters.voiceActorName},
+            'voiceActorKey', ${characters.voiceActorKey}
+          ) order by ${characters.sortOrder})
+          from ${characters}
+          where ${characters.animeId} = ${anime.id}
+        ), '[]'::json) as characters,
+        coalesce((
+          select json_agg(json_build_object(
+            'number', ${episodes.number},
+            'releaseDate', ${episodes.releaseDate},
+            'source', ${animeSources.source}
+          ))
+          from ${episodes}
+          inner join ${animeSources} on ${animeSources.id} = ${episodes.sourceId}
+          where ${animeSources.animeId} = ${anime.id}
+        ), '[]'::json) as episodes
+      from ${anime}
+      where ${anime.malId} = ${malId} and ${CATALOG_READY}
+      limit 1
+    `),
+  )
+  return rows[0] ?? null
 }
 
 export interface AnimeSummary {
@@ -96,19 +110,9 @@ export async function getAnimeDetail(malId: number): Promise<AnimeDetail | null>
   const row = await getAnimeByMalId(malId)
   if (!row) return null
 
-  const [sourceEpisodeRows, genreRows, characterRows] = await Promise.all([
-    db()
-      .select({ number: episodes.number, releaseDate: episodes.releaseDate, source: animeSources.source })
-      .from(episodes)
-      .innerJoin(animeSources, eq(animeSources.id, episodes.sourceId))
-      .where(eq(animeSources.animeId, row.id)),
-    getGenresForAnime(row.id),
-    getCharactersForAnime(row.id),
-  ])
-
   const episodeByNumber = new Map<number, { number: number; date: string }>()
   const chosenPriority = new Map<number, number>()
-  for (const entry of sourceEpisodeRows) {
+  for (const entry of row.episodes) {
     const priority = sourceRank(entry.source)
     const current = chosenPriority.get(entry.number)
     if (current === undefined || priority < current) {
@@ -117,6 +121,14 @@ export async function getAnimeDetail(malId: number): Promise<AnimeDetail | null>
     }
   }
   const episodeRows = [...episodeByNumber.values()].toSorted((a, b) => a.number - b.number)
+  const characterRows: AnimeCharacter[] = row.characters.map(entry => ({
+    name: entry.name,
+    imageUrl: posterSrc(entry.imageKey),
+    role: entry.role === 'Main' ? 'Main' : 'Supporting',
+    voiceActor: entry.voiceActorName
+      ? { name: entry.voiceActorName, imageUrl: posterSrc(entry.voiceActorKey) }
+      : undefined,
+  }))
 
   return {
     malId: row.malId,
@@ -130,7 +142,7 @@ export async function getAnimeDetail(malId: number): Promise<AnimeDetail | null>
     duration: '',
     releaseDate: '',
     studio: row.studio ?? '',
-    genres: genreRows,
+    genres: row.genres,
     thumbnail: posterSrc(row.posterKey),
     synopsis: cleanSynopsis(row.synopsis ?? ''),
     season: formatSeason(row.season, row.year),

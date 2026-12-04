@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
-import { AnimeDetailSheet } from '#lib/components/AnimeDetailSheet'
-import { AnimeDetailContent } from '#lib/components/AnimeDetailContent'
+import { AnimeDetailModal } from '#lib/components/AnimeDetailModal'
 import { animeDetail } from '#lib/server/data'
 
 export async function generateMetadata({ params }: PageProps<'/anime/[malId]'>): Promise<Metadata> {
@@ -23,9 +22,5 @@ async function ModalAnimePageContent({ params }: { params: PageProps<'/anime/[ma
   const detail = malId > 0 ? await animeDetail(malId).catch(() => null) : null
   if (!detail) return null
 
-  return (
-    <AnimeDetailSheet malId={detail.malId} thumbnail={detail.thumbnail} title={detail.title}>
-      <AnimeDetailContent anime={detail} hideBack />
-    </AnimeDetailSheet>
-  )
+  return <AnimeDetailModal anime={detail} />
 }

@@ -2,18 +2,31 @@
 
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Drawer } from 'vaul'
+import { forgetScroll } from '#lib/scroll-memory'
+import { useScrollMemory } from '#lib/use-scroll-memory'
 
 interface AnimeDetailSheetProps {
+  malId: number
   thumbnail?: string
   title?: string
   onclose?: () => void
   children: ReactNode
 }
 
-export function AnimeDetailSheet({ thumbnail, title, onclose, children }: AnimeDetailSheetProps) {
+export function AnimeDetailSheet({ malId, thumbnail, title, onclose, children }: AnimeDetailSheetProps) {
   const router = useRouter()
+  const scrollKey = `sheet:${malId}`
+  const setContentScroll = useScrollMemory<HTMLDivElement>(scrollKey)
+
+  useEffect(() => {
+    const detailPath = `/anime/${malId}`
+    return () => {
+      const path = window.location.pathname
+      if (path !== detailPath && !path.startsWith(`${detailPath}/`)) forgetScroll(scrollKey)
+    }
+  }, [malId, scrollKey])
 
   function close() {
     if (onclose) onclose()
@@ -42,7 +55,10 @@ export function AnimeDetailSheet({ thumbnail, title, onclose, children }: AnimeD
             ) : null}
             <div className="relative w-10 h-1.5 rounded-full bg-zinc-600" />
           </div>
-          <div className="flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div
+            ref={setContentScroll}
+            className="flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
             {children}
           </div>
         </Drawer.Content>

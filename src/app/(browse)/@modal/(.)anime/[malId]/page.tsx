@@ -24,7 +24,7 @@ async function ModalAnimePageContent({ params }: { params: PageProps<'/anime/[ma
   if (!detail) return null
 
   return (
-    <AnimeDetailSheet thumbnail={detail.thumbnail} title={detail.title}>
+    <AnimeDetailSheet malId={detail.malId} thumbnail={detail.thumbnail} title={detail.title}>
       <AnimeDetailContent anime={detail} hideBack />
     </AnimeDetailSheet>
   )

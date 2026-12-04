@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { AnimeCharacter, OtakudesuInfo } from '#lib/types'
 import { canGoBack } from '#lib/navigation'
+import { useScrollMemory } from '#lib/use-scroll-memory'
 import { CharacterList } from './CharacterList'
 import { EpisodeList } from './EpisodeList'
 import { SynopsisSection } from './SynopsisSection'
@@ -36,8 +37,17 @@ export function AnimeDetailView({
 }: AnimeDetailViewProps) {
   const router = useRouter()
   const episodesScrollRef = useRef<HTMLDivElement | null>(null)
+  const setEpisodesScrollMemory = useScrollMemory<HTMLDivElement>(`episodes:${malId}`)
   const [hasMoreTop, setHasMoreTop] = useState(false)
   const [hasMoreBottom, setHasMoreBottom] = useState(false)
+
+  const setEpisodesScroll = useCallback(
+    (element: HTMLDivElement | null) => {
+      episodesScrollRef.current = element
+      setEpisodesScrollMemory(element)
+    },
+    [setEpisodesScrollMemory],
+  )
 
   const infoItems = [
     { label: 'Status', value: otakudesu.status },
@@ -162,7 +172,7 @@ export function AnimeDetailView({
                 <h2 className="section-heading mb-3 shrink-0">Episodes</h2>
                 <div className="relative flex min-h-0 flex-1 flex-col">
                   <div
-                    ref={episodesScrollRef}
+                    ref={setEpisodesScroll}
                     className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [-webkit-overflow-scrolling:touch]"
                     onScroll={updateEpisodesOverflow}
                   >

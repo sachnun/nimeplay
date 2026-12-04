@@ -1,9 +1,11 @@
 'use client'
 
 import Image from 'next/image'
-import Link from 'next/link'
+import Link, { type LinkProps } from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
+
+const intentPrefetch = { unstable_dynamicOnHover: true } as Partial<LinkProps>
 
 interface AnimePosterCardProps {
   to: string
@@ -33,7 +35,6 @@ export function AnimePosterCard({
   overlay,
 }: AnimePosterCardProps) {
   const router = useRouter()
-  const [intent, setIntent] = useState(false)
 
   function openResume(event: React.MouseEvent) {
     event.stopPropagation()
@@ -44,10 +45,7 @@ export function AnimePosterCard({
   return (
     <Link
       href={to}
-      prefetch={intent ? true : 'auto'}
-      onMouseEnter={() => setIntent(true)}
-      onFocus={() => setIntent(true)}
-      onTouchStart={() => setIntent(true)}
+      {...intentPrefetch}
       className={`block w-full max-w-[200px] overflow-hidden bg-card relative outline-none group hover:border-accent focus:border-accent hover:z-10 focus:z-10 [@media(max-height:600px)]:max-w-[150px] ${
         fullRounded ? 'rounded-lg' : 'rounded-t-lg'
       }`}

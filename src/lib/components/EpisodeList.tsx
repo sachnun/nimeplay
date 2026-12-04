@@ -1,15 +1,16 @@
 'use client'
 
-import Link from 'next/link'
-import { useRef, useState } from 'react'
+import Link, { type LinkProps } from 'next/link'
+import { useRef } from 'react'
 import { fetchEpisodeInfo } from '#lib/api'
 import { useEpisodeProgress } from '#lib/progress-map'
 import { episodeOpacity, progressKey, statusFromRatio } from '#lib/storage'
 
+const intentPrefetch = { unstable_dynamicOnHover: true } as Partial<LinkProps>
+
 export function EpisodeList({ episodes, malId }: { episodes: number[]; malId: number }) {
   const episodeProgress = useEpisodeProgress(malId)
   const prefetchedRef = useRef(new Set<number>())
-  const [intentEpisode, setIntentEpisode] = useState<number | null>(null)
   const reversed = episodes.toReversed()
 
   function prefetchEpisode(number: number) {
@@ -18,11 +19,6 @@ export function EpisodeList({ episodes, malId }: { episodes: number[]; malId: nu
     void fetchEpisodeInfo(malId, number).catch(() => {
       prefetchedRef.current.delete(number)
     })
-  }
-
-  function showIntent(number: number) {
-    setIntentEpisode(number)
-    prefetchEpisode(number)
   }
 
   function ratio(number: number): number {
@@ -48,12 +44,12 @@ export function EpisodeList({ episodes, malId }: { episodes: number[]; malId: nu
           <Link
             key={number}
             href={`/anime/${malId}/${number}`}
-            prefetch={intentEpisode === number ? true : 'auto'}
+            {...intentPrefetch}
             className={`episode-cell ${episodeClass(number)}`}
             style={{ opacity: episodeOpacity(ratio(number)) }}
-            onMouseEnter={() => showIntent(number)}
-            onFocus={() => showIntent(number)}
-            onTouchStart={() => showIntent(number)}
+            onMouseEnter={() => prefetchEpisode(number)}
+            onFocus={() => prefetchEpisode(number)}
+            onTouchStart={() => prefetchEpisode(number)}
           >
             {number}
           </Link>

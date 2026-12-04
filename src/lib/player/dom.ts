@@ -6,14 +6,19 @@ export const CENTER_MARGIN_PX = 32
 export const CENTER_HIT_PX = CENTER_ICON_PX + CENTER_MARGIN_PX * 2
 export const CENTER_BAND_RATIO = 0.3
 export const RECOVERY_COOLDOWN_MS = 5000
+export const SWIPE_THRESHOLD_PX = 48
 
 export type SeekIndicator = { side: 'left' | 'right'; seconds: number } | null
 export type TapZone = 'left' | 'center' | 'right'
+export type SwipeDirection = 'up' | 'down' | 'left' | 'right'
 
-export function isInteractiveTarget(target: HTMLElement | null): boolean {
+export function isInteractiveTarget(target: EventTarget | null): boolean {
   if (!target) return false
-  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return true
-  return Boolean(target.closest('a, button, [role="button"], [role="slider"]'))
+  const element = target as Partial<HTMLElement>
+  if (!element.tagName) return false
+  if (element.isContentEditable) return true
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(element.tagName)) return true
+  return Boolean(element.closest?.('a, button, [role="button"], [role="slider"]'))
 }
 
 export function controlsIdleMs(): number {
@@ -50,6 +55,18 @@ export function getZone(clientX: number, el: HTMLElement): TapZone {
   if (ratio < CENTER_BAND_RATIO) return 'left'
   if (ratio < 1 - CENTER_BAND_RATIO) return 'center'
   return 'right'
+}
+
+export function getSwipeDirection(
+  dx: number,
+  dy: number,
+  threshold = SWIPE_THRESHOLD_PX,
+): SwipeDirection | null {
+  const absX = Math.abs(dx)
+  const absY = Math.abs(dy)
+  if (absX < threshold && absY < threshold) return null
+  if (absY >= absX) return dy < 0 ? 'up' : 'down'
+  return dx < 0 ? 'left' : 'right'
 }
 
 export function isInCenterHitbox(clientX: number, clientY: number, el: HTMLElement): boolean {

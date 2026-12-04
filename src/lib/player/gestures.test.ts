@@ -37,9 +37,10 @@ function touchMove(x: number, y: number): ReactTouchEvent<HTMLElement> {
   } as unknown as ReactTouchEvent<HTMLElement>
 }
 
-function touchEnd(): ReactTouchEvent<HTMLElement> {
+function touchEnd(x?: number, y?: number): ReactTouchEvent<HTMLElement> {
   return {
     touches: [],
+    changedTouches: x === undefined || y === undefined ? [] : [{ clientX: x, clientY: y }],
     currentTarget: mediaElement(),
     cancelable: true,
     preventDefault: () => {},
@@ -96,8 +97,10 @@ function setup() {
     seekTo: [] as number[],
     seekRelative: [] as number[],
     fullscreen: 0,
+    exitFullscreen: 0,
     buffers: [] as number[],
   }
+  const state = { isFullscreen: false }
   const host: GestureHost = {
     video: () => video as unknown as HTMLVideoElement,
     duration: () => 100,
@@ -123,9 +126,15 @@ function setup() {
     },
     toggleFullscreen: async () => {
       calls.fullscreen += 1
+      state.isFullscreen = true
     },
+    exitFullscreen: async () => {
+      calls.exitFullscreen += 1
+      state.isFullscreen = false
+    },
+    isFullscreen: () => state.isFullscreen,
   }
-  return { calls, controls, gestures: new GestureController(host), logical, video }
+  return { calls, controls, gestures: new GestureController(host), logical, state, video }
 }
 
 beforeEach(() => {
@@ -273,6 +282,42 @@ describe('GestureController taps and long press', () => {
     jest.advanceTimersByTime(400)
 
     expect(gestures.speedBoost).toBe(false)
+  })
+
+  test('enters fullscreen on an upward swipe', () => {
+    const { calls, gestures, state } = setup()
+
+    gestures.handleVideoTouchStart(touchStart(50, 80))
+    gestures.handleVideoTouchMove(touchMove(52, 20))
+    gestures.handleVideoTouchEnd(touchEnd(52, 20))
+
+    expect(calls.fullscreen).toBe(1)
+    expect(state.isFullscreen).toBe(true)
+  })
+
+  test('leaves fullscreen for portrait on a downward swipe', () => {
+    const { calls, gestures, state } = setup()
+    state.isFullscreen = true
+
+    gestures.handleVideoTouchStart(touchStart(50, 20))
+    gestures.handleVideoTouchMove(touchMove(50, 90))
+    gestures.handleVideoTouchEnd(touchEnd(50, 90))
+
+    expect(calls.exitFullscreen).toBe(1)
+    expect(state.isFullscreen).toBe(false)
+  })
+
+  test('ignores short drags and taps after a swipe', () => {
+    const { calls, controls, gestures } = setup()
+
+    gestures.handleVideoTouchStart(touchStart(50, 50))
+    gestures.handleVideoTouchMove(touchMove(50, 80))
+    gestures.handleVideoTouchEnd(touchEnd(50, 80))
+
+    jest.advanceTimersByTime(300)
+    expect(calls.fullscreen).toBe(0)
+    expect(calls.togglePlay).toBe(0)
+    expect(controls.toggle).not.toHaveBeenCalled()
   })
 
   test('treats a mouse double click on the right band as a seek', () => {

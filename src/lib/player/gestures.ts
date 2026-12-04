@@ -1,6 +1,6 @@
 import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from 'react'
 import type { ControlsVisibility } from './controls'
-import { getZone, isInCenterHitbox, type SeekIndicator, type TapZone } from './dom'
+import { getSwipeDirection, getZone, isInCenterHitbox, type SeekIndicator, type TapZone } from './dom'
 
 export interface GestureHost {
   readonly video: () => HTMLVideoElement | null
@@ -14,6 +14,8 @@ export interface GestureHost {
   readonly seekTo: (time: number) => void
   readonly seekRelative: (delta: number) => void
   readonly toggleFullscreen: () => Promise<void>
+  readonly exitFullscreen: () => Promise<void>
+  readonly isFullscreen: () => boolean
 }
 
 export class GestureController {
@@ -40,6 +42,8 @@ export class GestureController {
   private touchInCenterHitbox = false
   private touchStartX = 0
   private touchStartY = 0
+  private touchLastX = 0
+  private touchLastY = 0
   private touchMoved = false
   private mouseDown = false
   private mouseDownZone: TapZone = 'center'
@@ -125,6 +129,8 @@ export class GestureController {
     this.touchInCenterHitbox = el ? isInCenterHitbox(touch.clientX, touch.clientY, el) : false
     this.touchStartX = touch.clientX
     this.touchStartY = touch.clientY
+    this.touchLastX = touch.clientX
+    this.touchLastY = touch.clientY
     this.touchMoved = false
     this.touchTracking = true
     if (this.touchDownZone === 'right' && this.speedCanStart()) this.speedStartTimer()
@@ -134,6 +140,8 @@ export class GestureController {
     if (!this.touchTracking || event.touches.length !== 1) return
     const touch = event.touches[0]
     if (!touch) return
+    this.touchLastX = touch.clientX
+    this.touchLastY = touch.clientY
     if (Math.hypot(touch.clientX - this.touchStartX, touch.clientY - this.touchStartY) > 12) {
       this.speedCancelTimer()
       this.touchMoved = true
@@ -153,7 +161,14 @@ export class GestureController {
       return
     }
     this.speedCancelTimer()
-    if (this.touchMoved) return
+    if (this.touchMoved) {
+      const touch = event.changedTouches[0]
+      const endX = touch ? touch.clientX : this.touchLastX
+      const endY = touch ? touch.clientY : this.touchLastY
+      if (this.handleVerticalSwipe(endX - this.touchStartX, endY - this.touchStartY) && event.cancelable)
+        event.preventDefault()
+      return
+    }
     if (event.cancelable) event.preventDefault()
     this.handleZoneTap(this.touchDownZone, this.touchInCenterHitbox)
   }
@@ -291,6 +306,19 @@ export class GestureController {
     const delta = zone === 'left' ? -10 : 10
     this.host.seekRelative(delta)
     this.showSeekFeedback(zone, Math.abs(delta))
+  }
+
+  private handleVerticalSwipe(dx: number, dy: number): boolean {
+    const direction = getSwipeDirection(dx, dy)
+    if (direction === 'up') {
+      if (!this.host.isFullscreen()) void this.host.toggleFullscreen()
+      return true
+    }
+    if (direction === 'down') {
+      if (this.host.isFullscreen()) void this.host.exitFullscreen()
+      return true
+    }
+    return false
   }
 
   private speedCanStart(): boolean {

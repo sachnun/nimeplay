@@ -5,6 +5,7 @@ import {
   attachNativeSource,
   clearAnyTimer,
   controlsIdleMs,
+  getSwipeDirection,
   getZone,
   isInCenterHitbox,
   isInteractiveTarget,
@@ -51,6 +52,7 @@ describe('isInteractiveTarget', () => {
     expect(isInteractiveTarget(element({ tagName: 'TEXTAREA' }))).toBe(true)
     expect(isInteractiveTarget(element({ tagName: 'SELECT' }))).toBe(true)
     expect(isInteractiveTarget(element({ closest: {} }))).toBe(true)
+    expect(isInteractiveTarget({ tagName: 'DIV', isContentEditable: true } as unknown as HTMLElement)).toBe(true)
   })
 
   test('ignores plain elements and null', () => {
@@ -109,6 +111,21 @@ describe('clearAnyTimer', () => {
     jest.advanceTimersByTime(1000)
     expect(fired).toBe(0)
     expect(() => clearAnyTimer(null)).not.toThrow()
+  })
+})
+
+describe('getSwipeDirection', () => {
+  test('detects the dominant axis past the threshold', () => {
+    expect(getSwipeDirection(10, -60)).toBe('up')
+    expect(getSwipeDirection(-10, 60)).toBe('down')
+    expect(getSwipeDirection(-70, 15)).toBe('left')
+    expect(getSwipeDirection(70, -15)).toBe('right')
+  })
+
+  test('ignores short or equally diagonal drags', () => {
+    expect(getSwipeDirection(20, -20)).toBeNull()
+    expect(getSwipeDirection(0, 40)).toBeNull()
+    expect(getSwipeDirection(0, 40, 20)).toBe('down')
   })
 })
 

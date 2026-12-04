@@ -4,7 +4,6 @@ import type { EpisodeInfo, EpisodeMeta, EpisodeStream, MirrorCandidate, SkipTime
 import {
   RECOVERY_COOLDOWN_MS,
   attachNativeSource,
-  isInteractiveTarget,
   lockPlayerOrientation,
   shouldSkipSegment,
   type SeekIndicator,
@@ -12,6 +11,7 @@ import {
 import { bufferedEndAt, buildFallbackOrder, findDefaultMirror, hasFiniteDuration, listQualityLevels } from './media'
 import { ControlsVisibility } from './controls'
 import { GestureController } from './gestures'
+import { createPlayerKeyHandler } from './keys'
 import { HlsAttachment } from './hls-player'
 import { AutoNextCountdown } from './countdown'
 import { ProgressTracker } from './progress'
@@ -95,6 +95,7 @@ export class EpisodePlayer {
 
   private readonly hlsAttachment: HlsAttachment
   private readonly gestures: GestureController
+  private readonly keys: (event: KeyboardEvent) => void
   private lastRecoveryAt = 0
   private autoPlayOnLoad = true
   private playbackSession = 0
@@ -139,6 +140,25 @@ export class EpisodePlayer {
       seekTo: time => this.seekTo(time),
       seekRelative: delta => this.seekRelative(delta),
       toggleFullscreen: () => this.toggleFullscreen(),
+      exitFullscreen: () => this.exitPlayerFullscreen(),
+      isFullscreen: () => this.isFullscreen || Boolean(document.fullscreenElement),
+    })
+    this.keys = createPlayerKeyHandler({
+      togglePlay: () => this.togglePlay(),
+      seekBackward: () => {
+        this.seekRelative(-5)
+        this.gestures.showSeekFeedback('left', 5)
+      },
+      seekForward: () => {
+        this.seekRelative(5)
+        this.gestures.showSeekFeedback('right', 5)
+      },
+      volumeUp: () => this.gestures.changeVolume((this.videoRef?.volume ?? 1) + 0.1),
+      volumeDown: () => this.gestures.changeVolume((this.videoRef?.volume ?? 1) - 0.1),
+      toggleMute: () => this.gestures.toggleMute(),
+      toggleFullscreen: () => {
+        void this.toggleFullscreen()
+      },
     })
     this.progressTracker = new ProgressTracker({
       malId: props.malId,
@@ -571,6 +591,7 @@ export class EpisodePlayer {
     return true
   }
 
+
   private artwork(): MediaImage[] {
     return mediaArtwork(this.episode.thumbnail, this.props.animeThumbnail)
   }
@@ -815,10 +836,7 @@ export class EpisodePlayer {
   }
 
   private onKey = (event: KeyboardEvent): void => {
-    if (!this.showNative) return
-    const target = event.target instanceof HTMLElement ? event.target : null
-    if (isInteractiveTarget(target)) return
-    this.handleKeyboardShortcut(event)
+    if (this.showNative) this.keys(event)
   }
 
   private onPointerActivity = (): void => {

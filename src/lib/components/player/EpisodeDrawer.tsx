@@ -47,7 +47,7 @@ export function EpisodeDrawer({ malId, episodes, currentEpisodeNumber, onclose, 
       />
       <div className="absolute top-0 right-0 bottom-0 z-30 w-64 md:w-72 backdrop-blur-2xl bg-black/50 border-l border-white/10 flex flex-col">
         <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
-          <h2 className="text-sm font-semibold text-white">Episodes</h2>
+          <h2 className="text-sm font-semibold tracking-[-0.006em] text-white">Episodes</h2>
           <button
             type="button"
             aria-label="Tutup"
@@ -67,7 +67,7 @@ export function EpisodeDrawer({ malId, episodes, currentEpisodeNumber, onclose, 
                   key={number}
                   type="button"
                   data-current={current ? 'true' : undefined}
-                  className={`relative flex items-center justify-center text-sm py-2.5 rounded-lg transition-all cursor-pointer ${
+                  className={`relative flex items-center justify-center text-sm font-medium tabular-nums py-2.5 rounded-lg transition-all cursor-pointer ${
                     current
                       ? 'bg-white/25 text-white font-semibold'
                       : episodeStatus === 'completed'

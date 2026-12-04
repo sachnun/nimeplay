@@ -22,7 +22,7 @@ export function SynopsisSection({ synopsis }: { synopsis?: string }) {
   return (
     <section>
       <div className="flex items-center gap-3 mb-3">
-        <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wider [text-shadow:0_1px_4px_rgba(0,0,0,0.8)]">
+        <h2 className="section-heading [text-shadow:0_1px_4px_rgba(0,0,0,0.8)]">
           Sinopsis
         </h2>
       </div>

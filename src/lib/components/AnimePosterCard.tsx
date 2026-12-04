@@ -60,7 +60,7 @@ export function AnimePosterCard({
         />
         {badge ? (
           <div
-            className={`absolute top-2 right-2 text-xs px-2 py-0.5 rounded font-medium short-landscape:top-1.5 short-landscape:right-1.5 short-landscape:text-[10px] short-landscape:px-1.5 ${
+            className={`absolute top-2 right-2 text-xs px-2 py-0.5 rounded font-medium short-landscape:top-1.5 short-landscape:right-1.5 short-landscape:text-[11px] short-landscape:px-1.5 ${
               newEpisode ? 'bg-teal-500 text-white' : 'bg-zinc-700 text-zinc-200'
             }`}
           >
@@ -72,17 +72,19 @@ export function AnimePosterCard({
         <div
           className={`absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 to-transparent p-3 short-landscape:px-2 ${resumeTo ? 'pb-5 short-landscape:pb-4 !pt-12' : 'pt-8 short-landscape:pt-6'}`}
         >
-          <p className="text-sm font-semibold text-white leading-tight line-clamp-2 short-landscape:text-xs">{title}</p>
+          <p className="text-sm font-medium text-white leading-snug tracking-[-0.006em] line-clamp-2 short-landscape:text-xs">
+            {title}
+          </p>
           {resumeTo ? (
             <button
               type="button"
-              className="text-xs text-zinc-400 mt-1 cursor-pointer short-landscape:text-[10px] short-landscape:mt-0"
+              className="text-xs text-zinc-400 mt-1 cursor-pointer short-landscape:text-[11px] short-landscape:mt-0"
               onClick={openResume}
             >
               {subtitle}
             </button>
           ) : subtitle ? (
-            <p className="text-xs text-zinc-400 mt-1 short-landscape:text-[10px] short-landscape:mt-0">{subtitle}</p>
+            <p className="text-xs text-zinc-400 mt-1 short-landscape:text-[11px] short-landscape:mt-0">{subtitle}</p>
           ) : null}
         </div>
         {resumeTo && progressPct !== undefined ? (

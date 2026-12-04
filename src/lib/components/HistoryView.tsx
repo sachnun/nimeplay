@@ -93,7 +93,7 @@ export function HistoryView() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 19l-7-7 7-7" />
           </svg>
         </Link>
-        <h1 className="text-lg font-semibold text-zinc-100">History</h1>
+        <h1 className="text-lg font-semibold tracking-[-0.01em] text-zinc-100">History</h1>
         <div className="flex-1" />
         <button
           type="button"

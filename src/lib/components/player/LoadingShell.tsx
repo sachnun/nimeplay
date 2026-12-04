@@ -245,7 +245,7 @@ export function LoadingShell({
               <div className="w-9 h-9 rounded-full bg-white/15 animate-pulse" />
             )}
             {title ? (
-              <h1 className="min-w-0 flex-1 text-sm md:text-base font-semibold text-white/90 truncate">{title}</h1>
+              <h1 className="min-w-0 flex-1 text-sm md:text-base font-semibold tracking-[-0.006em] text-white/90 truncate">{title}</h1>
             ) : (
               <div className="h-4 w-48 bg-white/10 rounded animate-pulse" />
             )}
@@ -279,7 +279,7 @@ export function LoadingShell({
             />
           ))}
         </div>
-        <span className="text-xs text-white/40 font-medium tracking-wide">{message}</span>
+        <span className="text-xs text-white/40 font-medium tracking-[0.08em]">{message}</span>
       </div>
 
       {controlsSkeleton ? (

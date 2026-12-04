@@ -163,7 +163,7 @@ export function BottomControls({
           />
           {dragging ? (
             <div
-              className="absolute bottom-full -translate-x-1/2 mb-1 px-2 py-0.5 rounded bg-black/80 text-white text-xs font-mono tabular-nums pointer-events-none"
+              className="absolute bottom-full -translate-x-1/2 mb-1 px-2 py-0.5 rounded bg-black/80 text-white text-xs font-mono font-medium tabular-nums pointer-events-none"
               style={{ left: `${Math.min(96, Math.max(4, progress))}%` }}
             >
               {formatTime(currentTime)}
@@ -197,7 +197,7 @@ export function BottomControls({
               </svg>
             </button>
           ) : null}
-          <span className="text-xs text-white/70 font-mono tabular-nums select-none whitespace-nowrap">
+          <span className="text-xs text-white/70 font-mono font-medium tabular-nums select-none whitespace-nowrap">
             {formatTime(currentTime)} / {formatTime(duration)}
           </span>
           <div className="flex-1" />

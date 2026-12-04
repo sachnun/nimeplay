@@ -193,19 +193,19 @@ export function EpisodePlayer({ malId, episodeNumber, episode, episodes, animeTi
       {state.autoNextCountdown !== null ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 z-30">
           <p className="text-zinc-200 text-lg mb-4">
-            Episode selanjutnya dalam <span className="font-bold text-white">{state.autoNextCountdown}</span> detik
+            Episode selanjutnya dalam <span className="font-semibold text-white">{state.autoNextCountdown}</span> detik
           </p>
           <div className="flex gap-3">
             <button
               type="button"
-              className="px-5 py-2 bg-zinc-100 hover:bg-white text-zinc-900 text-sm font-semibold rounded-md transition-colors cursor-pointer"
+              className="px-5 py-2 bg-zinc-100 hover:bg-white text-zinc-900 text-sm font-medium rounded-md transition-colors cursor-pointer"
               onClick={player.goNextNow}
             >
               Putar Sekarang
             </button>
             <button
               type="button"
-              className="px-5 py-2 bg-zinc-700 hover:bg-zinc-600 text-zinc-200 text-sm font-semibold rounded-md transition-colors cursor-pointer"
+              className="px-5 py-2 bg-zinc-700 hover:bg-zinc-600 text-zinc-200 text-sm font-medium rounded-md transition-colors cursor-pointer"
               onClick={player.cancelAutoNext}
             >
               Batal

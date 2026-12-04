@@ -123,7 +123,9 @@ export function AnimeDetailView({
                 className="flex-shrink-0 w-32 sm:w-40 lg:w-48 xl:w-56 rounded-lg shadow-2xl shadow-black/50 h-auto [filter:brightness(0.9)]"
               />
               <div className="flex-1 min-w-0">
-                <h1 className="text-xl sm:text-2xl lg:text-3xl xl:text-4xl font-bold text-zinc-100 leading-tight">{title}</h1>
+                <h1 className="text-xl sm:text-2xl lg:text-3xl xl:text-4xl font-semibold tracking-[-0.015em] text-zinc-100 leading-tight">
+                  {title}
+                </h1>
                 <div className="flex flex-wrap gap-1.5 mt-3">
                   {genres.map(genre => (
                     <Link
@@ -149,7 +151,7 @@ export function AnimeDetailView({
                     <div className="flex flex-wrap gap-x-8 gap-y-3 text-sm">
                       {infoItems.map(item => (
                         <div key={item.label} className="flex justify-between gap-2 sm:block">
-                          <span className="text-zinc-400 text-xs uppercase tracking-wide [text-shadow:0_1px_4px_rgba(0,0,0,0.8)]">
+                          <span className="text-zinc-400 text-[11px] font-medium uppercase tracking-[0.1em] [text-shadow:0_1px_4px_rgba(0,0,0,0.8)]">
                             {item.label}
                           </span>
                           <span className="sm:ml-0 sm:block text-zinc-100 text-sm [text-shadow:0_1px_4px_rgba(0,0,0,0.8)]">

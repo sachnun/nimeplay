@@ -172,7 +172,7 @@ export function BottomControls({
         </div>
 
         <div className="flex items-center gap-1 md:gap-2">
-          <button className="gloss w-9 h-9 player-btn text-white hover:text-white/80" aria-label={isPlaying ? 'Pause' : 'Play'} onClick={ontogglePlay}>
+          <button className="w-9 h-9 player-btn text-white hover:text-white/80" aria-label={isPlaying ? 'Pause' : 'Play'} onClick={ontogglePlay}>
             {isPlaying ? (
               <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z" />
@@ -184,14 +184,14 @@ export function BottomControls({
             )}
           </button>
           {prevEpisode ? (
-            <button className="gloss w-8 h-8 player-btn text-white/70 hover:text-white" aria-label="Episode sebelumnya" onClick={() => onnavigate(prevEpisode.num)}>
+            <button className="w-8 h-8 player-btn text-white/70 hover:text-white" aria-label="Episode sebelumnya" onClick={() => onnavigate(prevEpisode.num)}>
               <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M6 6h2v12H6V6zm3.5 6l8.5 6V6l-8.5 6z" />
               </svg>
             </button>
           ) : null}
           {nextEpisode ? (
-            <button className="gloss w-8 h-8 player-btn text-white/70 hover:text-white" aria-label="Episode selanjutnya" onClick={() => onnavigate(nextEpisode.num)}>
+            <button className="w-8 h-8 player-btn text-white/70 hover:text-white" aria-label="Episode selanjutnya" onClick={() => onnavigate(nextEpisode.num)}>
               <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M16 18h2V6h-2v12zM4 18l8.5-6L4 6v12z" />
               </svg>
@@ -225,7 +225,7 @@ export function BottomControls({
             </button>
           ) : null}
           <div className="group/vol relative flex items-center" role="group" aria-label="Volume">
-            <button className="gloss w-9 h-9 player-btn text-white/70 hover:text-white" aria-label="Mute" onClick={ontoggleMute}>
+            <button className="w-9 h-9 player-btn text-white/70 hover:text-white" aria-label="Mute" onClick={ontoggleMute}>
               <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                 <path
                   d={
@@ -252,7 +252,7 @@ export function BottomControls({
               />
             </div>
           </div>
-          <button className="gloss w-9 h-9 player-btn text-white/70 hover:text-white" aria-label="Fullscreen" onClick={ontoggleFullscreen}>
+          <button className="w-9 h-9 player-btn text-white/70 hover:text-white" aria-label="Fullscreen" onClick={ontoggleFullscreen}>
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
               <path
                 strokeLinecap="round"

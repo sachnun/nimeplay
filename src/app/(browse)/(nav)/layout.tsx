@@ -3,19 +3,22 @@ import { BrowseChrome } from '#lib/components/BrowseChrome'
 import type { Genre } from '#lib/shared/types'
 import { genreList } from '#lib/server/data'
 
+export default function NavLayout({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={<BrowseChromeFallback />}>
+      <NavChrome>{children}</NavChrome>
+    </Suspense>
+  )
+}
 
-export default async function NavLayout({ children }: { children: ReactNode }) {
+async function NavChrome({ children }: { children: ReactNode }) {
   let genres: Genre[] = []
   try {
     genres = await genreList()
   } catch {
     genres = []
   }
-  return (
-    <Suspense fallback={<BrowseChromeFallback />}>
-      <BrowseChrome genres={genres}>{children}</BrowseChrome>
-    </Suspense>
-  )
+  return <BrowseChrome genres={genres}>{children}</BrowseChrome>
 }
 
 function BrowseChromeFallback() {

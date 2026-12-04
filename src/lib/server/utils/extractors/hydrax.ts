@@ -82,7 +82,7 @@ function qualityRank(source: HydraxSource): number {
 function pickSource(sources: HydraxSource[]): HydraxSource | null {
   return (
     [...sources]
-      .filter((source) => typeof source.res_id === 'number' && typeof source.size === 'number' && source.sub)
+      .filter(source => typeof source.res_id === 'number' && typeof source.size === 'number' && source.sub)
       .toSorted((a, b) => qualityRank(b) - qualityRank(a) || (b.size ?? 0) - (a.size ?? 0))[0] ?? null
   )
 }
@@ -90,7 +90,7 @@ function pickSource(sources: HydraxSource[]): HydraxSource | null {
 function hostFor(media: HydraxMedia, sub: string): string {
   const domains = media.mp4?.domains
   if (Array.isArray(domains)) {
-    const match = domains.find((domain) => domain.includes(sub))
+    const match = domains.find(domain => domain.includes(sub))
     if (match) return match
   }
   return `${sub}.sssrr.org`

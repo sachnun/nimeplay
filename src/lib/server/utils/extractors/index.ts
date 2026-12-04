@@ -58,7 +58,7 @@ export class ExtractorRegistry {
   }
 
   async extractKnownHost(embedUrl: string, html: string): Promise<string | null> {
-    const extractor = this.extractors.find((candidate) => candidate.matches(embedUrl))
+    const extractor = this.extractors.find(candidate => candidate.matches(embedUrl))
     if (!extractor) return null
     try {
       return await extractor.extract(embedUrl, html)

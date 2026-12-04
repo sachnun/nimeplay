@@ -133,7 +133,7 @@ export class NetGuard {
     )
     this.runtime.runFork(
       this.breaker.transitions.pipe(
-        Stream.runForEach((transition) => (transition.to === 'Open' ? Metric.update(tripsMetric, 1) : Effect.void)),
+        Stream.runForEach(transition => (transition.to === 'Open' ? Metric.update(tripsMetric, 1) : Effect.void)),
       ),
     )
   }
@@ -159,8 +159,8 @@ export class NetGuard {
       yield* paceHost
       yield* Metric.update(attemptsMetric, 1)
       const value = yield* Effect.tryPromise({
-        try: (signal) => task(signal),
-        catch: (error) =>
+        try: signal => task(signal),
+        catch: error =>
           error instanceof NetError
             ? error
             : new NetError({
@@ -178,8 +178,8 @@ export class NetGuard {
       const status = statusOf(value)
       if (status !== null && isRetryableStatus(status)) {
         const hint = retryAfter
-          ? retryAfter(value, yield* Effect.clockWith((clock) => clock.currentTimeMillis))
-          : retryAfterMs(value, yield* Effect.clockWith((clock) => clock.currentTimeMillis), capMs)
+          ? retryAfter(value, yield* Effect.clockWith(clock => clock.currentTimeMillis))
+          : retryAfterMs(value, yield* Effect.clockWith(clock => clock.currentTimeMillis), capMs)
         return yield* Effect.fail(new NetError({ host, status, message: `HTTP ${status}`, retryAfterMs: hint }))
       }
       return value
@@ -189,9 +189,9 @@ export class NetGuard {
       this.limiter,
       host,
     )(attempt).pipe(
-      Effect.tapError((error) => (error.retryable ? Metric.update(failuresMetric, 1) : Effect.void)),
+      Effect.tapError(error => (error.retryable ? Metric.update(failuresMetric, 1) : Effect.void)),
       this.breaker.execute({ key: host }),
-      Effect.catchTag('CircuitBreakerError', (error) => Effect.fail(this.reject(host, error))),
+      Effect.catchTag('CircuitBreakerError', error => Effect.fail(this.reject(host, error))),
     )
   }
 
@@ -202,7 +202,7 @@ export class NetGuard {
       retries: Metric.value(retriesMetric),
       trips: Metric.value(tripsMetric),
     }).pipe(
-      Effect.map((values) => ({
+      Effect.map(values => ({
         attempts: values.attempts.count,
         failures: values.failures.count,
         retries: values.retries.count,

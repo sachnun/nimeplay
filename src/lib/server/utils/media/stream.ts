@@ -20,7 +20,7 @@ function getKey(): Promise<CryptoKey> {
   const encoded = new TextEncoder().encode(streamSecret())
   cachedKey = crypto.subtle
     .digest('SHA-256', encoded)
-    .then((digest) => crypto.subtle.importKey('raw', digest, 'AES-GCM', false, ['encrypt', 'decrypt']))
+    .then(digest => crypto.subtle.importKey('raw', digest, 'AES-GCM', false, ['encrypt', 'decrypt']))
   return cachedKey
 }
 
@@ -96,13 +96,13 @@ export async function rewriteHlsPlaylist(
   baseUrl: string,
   seal: (rawUrl: string, baseUrl?: string) => Promise<string> = sealedStreamUrl,
 ): Promise<string> {
-  const lines = text.split('\n').map(async (line) => {
+  const lines = text.split('\n').map(async line => {
     const trimmed = line.trim()
     if (!trimmed) return line
     if (trimmed.startsWith('#')) {
-      const uris = [...line.matchAll(/URI="([^"]+)"/g)].map((match) => match[1] ?? '')
+      const uris = [...line.matchAll(/URI="([^"]+)"/g)].map(match => match[1] ?? '')
       if (uris.length === 0) return line
-      const sealed = await Promise.all(uris.map((uri) => seal(uri, baseUrl)))
+      const sealed = await Promise.all(uris.map(uri => seal(uri, baseUrl)))
       let index = 0
       return line.replace(/URI="([^"]+)"/g, () => `URI="${sealed[index++] ?? ''}"`)
     }

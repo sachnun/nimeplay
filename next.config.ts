@@ -4,8 +4,6 @@ import type { NextConfig } from 'next'
 initOpenNextCloudflareForDev()
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
   images: { unoptimized: true },
   serverExternalPackages: ['aws4fetch', 'cheerio', 'google-translate-api-x'],
   turbopack: {

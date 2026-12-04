@@ -7,7 +7,7 @@ import type {
   PageData,
   SearchResult,
 } from '#lib/types'
-import type { AnimeCard } from '#lib/shared/types'
+import type { AnimeCard, AnimeDetail } from '#lib/shared/types'
 
 export type AnimeStatus = 'ONGOING' | 'COMPLETED'
 
@@ -50,6 +50,10 @@ export function fetchSummaries(malIds: number[]): Promise<AnimeSummary[]> {
   const params = new URLSearchParams()
   for (const malId of malIds) params.append('malId', String(malId))
   return fetchJson<{ data: AnimeSummary[] }>(`/api/summaries?${params.toString()}`).then(response => response.data)
+}
+
+export function fetchAnimeDetail(malId: number): Promise<AnimeDetail> {
+  return fetchJson<AnimeDetail>(`/api/v1/anime/${malId}`)
 }
 
 export function fetchEpisodeInfo(malId: number, episodeNumber: number): Promise<EpisodeInfo> {

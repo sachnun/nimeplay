@@ -39,7 +39,6 @@ export function AnimePosterCard({
     if (prefetchedRef.current) return
     prefetchedRef.current = true
     router.prefetch(to, { kind: 'full' })
-    void import('#lib/components/AnimeDetailModal').catch(() => {})
   }
 
   function openResume(event: React.MouseEvent) {

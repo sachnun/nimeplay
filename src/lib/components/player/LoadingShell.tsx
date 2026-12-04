@@ -235,7 +235,7 @@ export function LoadingShell({
             {malId ? (
               <button
                 type="button"
-                className="w-9 h-9 player-btn shrink-0 rounded-full bg-white/15 hover:bg-white/25"
+                className="gloss w-9 h-9 player-btn shrink-0 rounded-full bg-white/15 hover:bg-white/25"
                 aria-label="Kembali"
                 onClick={goBack}
               >

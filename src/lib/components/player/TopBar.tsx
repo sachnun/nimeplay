@@ -39,7 +39,7 @@ export function TopBar({
     >
       <div className={`flex items-center gap-3 ${controlsVisible ? 'pointer-events-auto' : 'pointer-events-none'}`}>
         <button type="button" className="group/back flex items-center gap-3 min-w-0 cursor-pointer text-left" onClick={goBack}>
-          <div className="flex items-center justify-center w-9 h-9 shrink-0 rounded-full bg-white/15 group-hover/back:bg-white/25 transition-colors">
+          <div className="gloss flex items-center justify-center w-9 h-9 shrink-0 rounded-full bg-white/15 group-hover/back:bg-white/25 transition-colors">
             <ChevronLeft className="w-5 h-5 text-white" />
           </div>
           <h1 className="text-sm md:text-base font-semibold tracking-[-0.006em] text-white/90 truncate">{title}</h1>

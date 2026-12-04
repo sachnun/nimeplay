@@ -4,7 +4,6 @@
   "private": true,
   "packageManager": "bun@1.4.5",
   "imports": {
-    "#lib": "./src/lib/index.ts",
     "#lib/*": "./src/lib/*"
   },
   "scripts": {
@@ -33,7 +32,6 @@
     "@tanstack/react-query": "^5.108.4",
     "aws4fetch": "^1.0.20",
     "cheerio": "^1.2.0",
-    "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",
     "effect": "^4.2.0",
     "google-translate-api-x": "10.7.3",
@@ -43,11 +41,9 @@
     "next": "^16.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tailwind-merge": "^3.7.3",
     "tinykeys": "^4.0.1",
     "usehooks-ts": "^3.1.1",
-    "vaul": "^1.1.2",
-    "zod": "^4.6.7"
+    "vaul": "^1.1.2"
   },
   "devDependencies": {
     "@opennextjs/cloudflare": "^1.20.20",

@@ -1,10 +1,8 @@
 import type {
-  AnimeDetail,
   AnimeSummary,
   EpisodeInfo,
   EpisodeResponse,
   EpisodeStream,
-  Genre,
   GenreAnimeCard,
   PageData,
   SearchResult,
@@ -45,14 +43,6 @@ export function fetchGenrePage(slug: string, page: number): Promise<PageData<Gen
   return fetchJson<ApiList<GenreAnimeCard>>(`/api/v1/genre/${encodeURIComponent(slug)}?${params.toString()}`).then(
     toPageData,
   )
-}
-
-export function fetchGenres(): Promise<Genre[]> {
-  return fetchJson<{ data: Genre[] }>('/api/v1/genres').then(response => response.data)
-}
-
-export function fetchAnimeDetail(malId: number): Promise<AnimeDetail> {
-  return fetchJson(`/api/v1/anime/${malId}`)
 }
 
 export function fetchSummaries(malIds: number[]): Promise<AnimeSummary[]> {

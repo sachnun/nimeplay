@@ -2,28 +2,16 @@
 
 import { X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
-import { useEpisodeProgress } from '#lib/progress-map'
-import { episodeOpacity, progressKey, statusFromRatio, type WatchProgressStatus } from '#lib/storage'
 
 interface EpisodeDrawerProps {
-  malId: number
   episodes: number[]
   currentEpisodeNumber: number
   onclose: () => void
   onnavigate: (episodeNumber: number) => void
 }
 
-export function EpisodeDrawer({ malId, episodes, currentEpisodeNumber, onclose, onnavigate }: EpisodeDrawerProps) {
+export function EpisodeDrawer({ episodes, currentEpisodeNumber, onclose, onnavigate }: EpisodeDrawerProps) {
   const listRef = useRef<HTMLDivElement | null>(null)
-  const episodeProgress = useEpisodeProgress(malId)
-
-  function ratio(number: number): number {
-    return episodeProgress[progressKey(malId, number)] ?? 0
-  }
-
-  function status(number: number): WatchProgressStatus {
-    return statusFromRatio(ratio(number))
-  }
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -61,22 +49,14 @@ export function EpisodeDrawer({ malId, episodes, currentEpisodeNumber, onclose, 
           <div className="grid grid-cols-4 md:grid-cols-5 gap-2">
             {episodes.toReversed().map(number => {
               const current = number === currentEpisodeNumber
-              const episodeStatus = status(number)
               return (
                 <button
                   key={number}
                   type="button"
                   data-current={current ? 'true' : undefined}
                   className={`relative flex items-center justify-center text-sm font-medium tabular-nums py-2.5 rounded-lg transition-all cursor-pointer ${
-                    current
-                      ? 'bg-white/25 text-white font-semibold'
-                      : episodeStatus === 'completed'
-                        ? 'bg-white/5 text-zinc-600'
-                        : episodeStatus === 'in_progress'
-                          ? 'bg-white/5 text-zinc-400'
-                          : 'bg-white/5 text-zinc-300 hover:bg-white/15'
+                    current ? 'bg-white/25 text-white font-semibold' : 'bg-white/5 text-zinc-300 hover:bg-white/15'
                   }`}
-                  style={{ opacity: current ? 1 : episodeOpacity(ratio(number)) }}
                   onClick={() => !current && onnavigate(number)}
                 >
                   {number}

@@ -249,7 +249,6 @@ export function EpisodePlayer({ malId, episodeNumber, episode, episodes, animeTi
 
       {state.showEpisodes && episodes.length > 1 ? (
         <EpisodeDrawer
-          malId={malId}
           episodes={episodes}
           currentEpisodeNumber={state.currentEpisodeNum}
           onclose={player.toggleEpisodesPanel}

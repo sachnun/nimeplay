@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react'
 import type { SkipTime } from '#lib/types'
 import { formatTime } from '#lib/player/media'
+import { ProgressTrack } from './ProgressTrack'
 
 interface BottomControlsProps {
   autoSkip: boolean
@@ -152,32 +153,13 @@ export function BottomControls({
           onPointerCancel={onSeekPointerCancel}
           onKeyDown={onSeekKeydown}
         >
-          <div className={`absolute inset-x-0 top-1/2 -translate-y-1/2 rounded-full bg-white/20 transition-[height] ${barHeight}`} />
-          <div
-            className={`absolute top-1/2 left-0 -translate-y-1/2 rounded-full bg-white/30 transition-[height] ${barHeight}`}
-            style={{ width: `${bufferedPct}%` }}
-          />
-          {skipTimes.map(skip => (
-            <div
-              key={`${skip.skipType}-${skip.interval.startTime}`}
-              className={`absolute top-1/2 -translate-y-1/2 rounded-full transition-[height] ${
-                skip.skipType === 'op' || skip.skipType === 'mixed-op' ? 'bg-white/35' : 'bg-white/15'
-              } ${barHeight}`}
-              style={{
-                left: `${(skip.interval.startTime / duration) * 100}%`,
-                width: `${((skip.interval.endTime - skip.interval.startTime) / duration) * 100}%`,
-              }}
-            />
-          ))}
-          <div
-            className={`absolute top-1/2 left-0 -translate-y-1/2 rounded-full bg-white transition-[height] ${barHeight}`}
-            style={{ width: `${progress}%` }}
-          />
-          <div
-            className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-white shadow-md transition-opacity ${
-              isSeeking ? 'opacity-100 scale-110' : 'opacity-0 group-hover/prog:opacity-100'
-            }`}
-            style={{ left: `${progress}%` }}
+          <ProgressTrack
+            bufferedPct={bufferedPct}
+            duration={duration}
+            progress={progress}
+            sizeClass={barHeight}
+            skipTimes={skipTimes}
+            thumbClass={isSeeking ? 'opacity-100 scale-110' : 'opacity-0 group-hover/prog:opacity-100'}
           />
           {dragging ? (
             <div

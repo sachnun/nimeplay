@@ -8,6 +8,7 @@ import { EpisodePlayer as EpisodePlayerStore } from '#lib/player/episode-player'
 import { BottomControls } from './player/BottomControls'
 import { EpisodeDrawer } from './player/EpisodeDrawer'
 import { LoadingShell } from './player/LoadingShell'
+import { ProgressTrack } from './player/ProgressTrack'
 import { TopBar } from './player/TopBar'
 
 interface EpisodePlayerProps {
@@ -102,6 +103,25 @@ export function EpisodePlayer({ malId, episodeNumber, episode, episodes, animeTi
               <ChevronsRight className="w-8 h-8 text-white" />
             )}
             <span className="text-sm font-semibold text-white tabular-nums">{state.seekIndicator.seconds}s</span>
+          </div>
+        </div>
+      ) : null}
+
+      {state.seekIndicator && !state.controlsVisible ? (
+        <div
+          key={`seek-bar-${state.seekIndicatorKey}`}
+          className="absolute inset-x-4 md:inset-x-8 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[16] h-1 pointer-events-none animate-[seekBarFade_0.8s_ease-out_forwards]"
+          aria-hidden
+        >
+          <div className="relative w-full h-full">
+            <ProgressTrack
+              bufferedPct={state.bufferedPct}
+              duration={state.duration}
+              progress={state.progress}
+              sizeClass="h-1"
+              skipTimes={state.skipTimes}
+              thumbClass="opacity-100"
+            />
           </div>
         </div>
       ) : null}

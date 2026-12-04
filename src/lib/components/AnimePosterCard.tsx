@@ -44,7 +44,7 @@ export function AnimePosterCard({
     <Link
       href={to}
       prefetch={false}
-      className={`block w-full max-w-[200px] overflow-hidden bg-card relative outline-none group hover:border-accent focus:border-accent hover:z-10 focus:z-10 [@media(max-height:600px)]:max-w-[150px] ${
+      className={`block w-full max-w-[200px] overflow-hidden bg-card relative group hover:z-10 focus-visible:z-10 [@media(max-height:600px)]:max-w-[150px] ${
         fullRounded ? 'rounded-lg' : 'rounded-t-lg'
       }`}
     >

@@ -106,7 +106,7 @@ export function HistoryView() {
       </div>
 
       {items.length > 0 ? (
-        <div className="anime-grid">
+        <div className="anime-grid" data-spatial-content>
           {items.map(item => (
             <AnimePosterCard
               key={item.malId}

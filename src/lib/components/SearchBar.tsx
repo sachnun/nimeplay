@@ -74,6 +74,8 @@ export function SearchBar({ open, onclose, onopen, genreSlug }: SearchBarProps) 
       className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 backdrop-blur-sm pt-[20vh] px-4 cursor-pointer"
       role="button"
       tabIndex={-1}
+      data-spatial-scope
+      data-spatial-input-down
       onClick={event => {
         if (event.target === event.currentTarget) onclose()
       }}

@@ -21,7 +21,7 @@ export function BrowseChrome({ genres, children }: { genres: Genre[]; children: 
         onsignin={() => setSearchOpen(false)}
       />
 
-      {children}
+      <div data-spatial-content>{children}</div>
 
       <SearchBar
         open={searchOpen}

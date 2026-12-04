@@ -42,6 +42,7 @@ export function EpisodePlayer({ malId, episodeNumber, episode, episodes, animeTi
   return (
     <div
       ref={setContainer}
+      data-spatial-disabled
       className={`player-shell fixed inset-0 bg-black z-50 ${state.controlsVisible ? 'cursor-default' : 'cursor-none'}`}
     >
       <video

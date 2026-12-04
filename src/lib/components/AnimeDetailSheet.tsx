@@ -39,6 +39,7 @@ export function AnimeDetailSheet({ malId, thumbnail, title, onclose, children }:
         <Drawer.Overlay className="fixed inset-0 z-50 bg-black/60" />
         <Drawer.Content
           aria-describedby={undefined}
+          data-spatial-scope
           className="fixed inset-x-0 bottom-0 z-50 flex h-[80vh] flex-col rounded-t-2xl bg-background shadow-2xl shadow-black/70 overflow-hidden outline-none"
         >
           <Drawer.Title className="sr-only">{title ?? 'Anime detail'}</Drawer.Title>

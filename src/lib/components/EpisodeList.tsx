@@ -17,6 +17,7 @@ export function EpisodeList({ episodes, malId }: { episodes: number[]; malId: nu
     if (prefetchedRef.current.has(number)) return
     prefetchedRef.current.add(number)
     router.prefetch(`/anime/${malId}/${number}`, { kind: 'full' })
+    void import('#lib/components/EpisodePlayer').catch(() => {})
     void fetchEpisodeInfo(malId, number).catch(() => {
       prefetchedRef.current.delete(number)
     })

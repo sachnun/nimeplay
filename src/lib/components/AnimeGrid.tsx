@@ -1,10 +1,11 @@
 'use client'
 
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { fetchAnimePage, type AnimeStatus } from '#lib/api'
 import { syncProgressMap, useProgressMap } from '#lib/progress-map'
 import type { AnimeCard, PageData } from '#lib/types'
+import { useInfiniteScroll } from '#lib/use-infinite-scroll'
 import { AnimePosterCard } from './AnimePosterCard'
 import { EmptyState } from './EmptyState'
 
@@ -30,7 +31,6 @@ export function AnimeGrid({
   nextShowDay = false,
 }: AnimeGridProps) {
   const progressMap = useProgressMap()
-  const sentinelRef = useRef<HTMLDivElement | null>(null)
 
   const primary = useInfiniteQuery({
     queryKey: ['anime', pageType],
@@ -50,9 +50,6 @@ export function AnimeGrid({
   })
 
   const primaryEnd = !primary.hasNextPage
-  const nextEnd = !nextPageType || !next.hasNextPage
-  const isEnd = primaryEnd && nextEnd
-  const isEndRef = useRef(isEnd)
 
   const primaryAnime = primary.data?.pages.flatMap(page => page.anime) ?? []
   const nextAnime = primaryEnd ? (next.data?.pages.flatMap(page => page.anime) ?? []) : []
@@ -61,16 +58,15 @@ export function AnimeGrid({
   const hasError = primary.isError || next.isError
   const showPlane = hasError && !hasAnyCard
 
-  const loadMoreRef = useRef<() => void>(() => {})
+  const loadMore = () => {
+    if (primary.hasNextPage) void primary.fetchNextPage()
+    else if (nextPageType && next.hasNextPage) void next.fetchNextPage()
+  }
 
-  useEffect(() => {
-    isEndRef.current = isEnd
-    loadMoreRef.current = () => {
-      if (loading || isEnd) return
-      if (primary.hasNextPage) void primary.fetchNextPage()
-      else if (nextPageType && next.hasNextPage) void next.fetchNextPage()
-    }
-  }, [isEnd, loading, primary, next, nextPageType])
+  const canLoadMore =
+    !loading && !hasError && (Boolean(primary.hasNextPage) || (Boolean(nextPageType) && Boolean(next.hasNextPage)))
+
+  const sentinelRef = useInfiniteScroll(loadMore, canLoadMore)
 
   useEffect(() => {
     void syncProgressMap()
@@ -79,17 +75,6 @@ export function AnimeGrid({
     }
     document.addEventListener('visibilitychange', onVisibility)
     return () => document.removeEventListener('visibilitychange', onVisibility)
-  }, [])
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      entries => {
-        if (entries.some(entry => entry.isIntersecting)) loadMoreRef.current()
-      },
-      { rootMargin: '400% 0px' },
-    )
-    if (sentinelRef.current) observer.observe(sentinelRef.current)
-    return () => observer.disconnect()
   }, [])
 
   const displayCards = [
@@ -140,7 +125,7 @@ export function AnimeGrid({
       {showPlane ? <EmptyState /> : null}
       <div ref={sentinelRef} className="py-4">
         {hasError && !showPlane ? (
-          <button type="button" className="retry-link" onClick={() => loadMoreRef.current()}>
+          <button type="button" className="retry-link" onClick={loadMore}>
             Gagal memuat anime. Coba lagi
           </button>
         ) : null}

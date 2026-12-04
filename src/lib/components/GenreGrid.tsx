@@ -1,10 +1,11 @@
 'use client'
 
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { fetchGenrePage } from '#lib/api'
 import { syncProgressMap, useProgressMap } from '#lib/progress-map'
 import type { GenreAnimeCard, PageData } from '#lib/types'
+import { useInfiniteScroll } from '#lib/use-infinite-scroll'
 import { AnimePosterCard } from './AnimePosterCard'
 import { EmptyState } from './EmptyState'
 
@@ -14,7 +15,6 @@ function nextPageParam(last: PageData<GenreAnimeCard>, all: PageData<GenreAnimeC
 
 export function GenreGrid({ genreSlug, initialData }: { genreSlug: string; initialData?: PageData<GenreAnimeCard> }) {
   const progressMap = useProgressMap()
-  const sentinelRef = useRef<HTMLDivElement | null>(null)
 
   const query = useInfiniteQuery({
     queryKey: ['genre', genreSlug],
@@ -24,20 +24,13 @@ export function GenreGrid({ genreSlug, initialData }: { genreSlug: string; initi
     getNextPageParam: nextPageParam,
   })
 
-  const isEnd = !query.hasNextPage
-  const isEndRef = useRef(isEnd)
   const cards = query.data?.pages.flatMap(page => page.anime) ?? []
   const showPlane = query.isError && cards.length === 0
 
-  const loadMoreRef = useRef<() => void>(() => {})
+  const loadMore = () => void query.fetchNextPage()
+  const canLoadMore = Boolean(query.hasNextPage) && !query.isFetching && !query.isError
 
-  useEffect(() => {
-    isEndRef.current = isEnd
-    loadMoreRef.current = () => {
-      if (query.isFetching || isEndRef.current) return
-      void query.fetchNextPage()
-    }
-  }, [isEnd, query])
+  const sentinelRef = useInfiniteScroll(loadMore, canLoadMore)
 
   useEffect(() => {
     void syncProgressMap()
@@ -47,18 +40,6 @@ export function GenreGrid({ genreSlug, initialData }: { genreSlug: string; initi
     document.addEventListener('visibilitychange', onVisibility)
     return () => document.removeEventListener('visibilitychange', onVisibility)
   }, [])
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      entries => {
-        if (entries.some(entry => entry.isIntersecting)) loadMoreRef.current()
-      },
-      { rootMargin: '400% 0px' },
-    )
-    if (sentinelRef.current) observer.observe(sentinelRef.current)
-    if (cards.length === 0) loadMoreRef.current()
-    return () => observer.disconnect()
-  }, [cards.length])
 
   const animeCards = cards.map(anime => {
     const progress = progressMap.get(anime.malId)
@@ -95,7 +76,7 @@ export function GenreGrid({ genreSlug, initialData }: { genreSlug: string; initi
       {showPlane ? <EmptyState /> : null}
       <div ref={sentinelRef} className="py-4">
         {query.isError && !showPlane ? (
-          <button type="button" className="retry-link" onClick={() => loadMoreRef.current()}>
+          <button type="button" className="retry-link" onClick={loadMore}>
             Gagal memuat anime. Coba lagi
           </button>
         ) : null}

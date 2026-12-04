@@ -1,8 +1,10 @@
 import { plainGet } from '#lib/server/utils/net/fetch'
+import { withKeyedEdgeCache } from '#lib/server/cached-route'
 import { jsonError } from '#lib/server/http'
 
 
 const ANISKIP_TIMEOUT_MS = 6000
+const SKIP_CACHE = 'public, max-age=86400, s-maxage=86400'
 const SKIP_TYPES = ['op', 'ed', 'mixed-op', 'mixed-ed', 'recap'] as const
 
 interface SkipInterval {
@@ -59,6 +61,14 @@ export async function POST(request: Request): Promise<Response> {
     return jsonError(400, 'Invalid malId, episode or episodeLength')
   }
 
-  const results = await requestSkipTimes(malId, episode, episodeLength)
-  return Response.json({ found: results.length > 0, results })
+  const cacheKey = new URL(request.url)
+  cacheKey.search = ''
+  cacheKey.searchParams.set('malId', String(malId))
+  cacheKey.searchParams.set('episode', String(episode))
+  cacheKey.searchParams.set('episodeLength', String(Math.floor(episodeLength)))
+
+  return withKeyedEdgeCache(cacheKey, SKIP_CACHE, async () => {
+    const results = await requestSkipTimes(malId, episode, episodeLength)
+    return Response.json({ found: results.length > 0, results })
+  })
 }

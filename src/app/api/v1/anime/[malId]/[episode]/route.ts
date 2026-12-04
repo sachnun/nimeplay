@@ -1,9 +1,12 @@
 import { Effect } from 'effect'
+import { withEdgeCache } from '#lib/server/cached-route'
 import { getEpisodeNumbers, resolveEpisode } from '#lib/server/utils/db/queries/episodes'
 import { loadEpisodeData } from '#lib/server/utils/db/episode-cache'
 import { resolveStreamFromMirrors } from '#lib/server/utils/media/stream-resolve'
 import { runApp } from '#lib/server/utils/runtime'
 import { jsonError } from '#lib/server/http'
+
+const EPISODE_CACHE = 'public, max-age=60, s-maxage=300'
 
 
 export async function GET(
@@ -22,34 +25,44 @@ export async function GET(
   const preferredQuality = (url.searchParams.get('quality') || '').trim()
   const resolveStream = !['0', 'false'].includes((url.searchParams.get('stream') ?? '').toLowerCase())
 
-  const resolved = await resolveEpisode(malId, episodeNumber)
-  if (!resolved) return jsonError(404, 'Episode not found')
+  async function produce(): Promise<Response> {
+    const resolved = await resolveEpisode(malId, episodeNumber)
+    if (!resolved) return jsonError(404, 'Episode not found')
 
-  const [scraped, episodeNumbers] = await runApp(
-    Effect.all(
-      [
-        loadEpisodeData(resolved.candidates.map(candidate => candidate.episodeSlug)),
-        Effect.promise(() => getEpisodeNumbers(resolved.animeId)),
-      ],
-      { concurrency: 'unbounded' },
-    ),
-  )
-  if (!scraped) return jsonError(404, 'Episode unavailable')
+    const [scraped, episodeNumbers] = await runApp(
+      Effect.all(
+        [
+          loadEpisodeData(resolved.candidates.map(candidate => candidate.episodeSlug)),
+          Effect.promise(() => getEpisodeNumbers(resolved.animeId)),
+        ],
+        { concurrency: 'unbounded' },
+      ),
+    )
+    if (!scraped) return jsonError(404, 'Episode unavailable')
 
-  const servers = scraped.mirrors.flatMap(mirror =>
-    mirror.sources.map(source => ({ server: source.name, quality: mirror.quality })),
-  )
-  const stream = resolveStream
-    ? await runApp(resolveStreamFromMirrors(scraped.mirrors, preferredServer, preferredQuality))
-    : null
+    const servers = scraped.mirrors.flatMap(mirror =>
+      mirror.sources.map(source => ({ server: source.name, quality: mirror.quality })),
+    )
+    const stream = resolveStream
+      ? await runApp(resolveStreamFromMirrors(scraped.mirrors, preferredServer, preferredQuality))
+      : null
 
-  return Response.json({
-    anime: { malId, title: resolved.anime.title, thumbnail: resolved.anime.thumbnail },
-    episodeNumber,
-    title: `${resolved.anime.title} Episode ${episodeNumber}`,
-    thumbnail: scraped.thumbnail || resolved.anime.thumbnail,
-    episodes: episodeNumbers,
-    servers,
-    stream,
-  })
+    return Response.json({
+      anime: { malId, title: resolved.anime.title, thumbnail: resolved.anime.thumbnail },
+      episodeNumber,
+      title: `${resolved.anime.title} Episode ${episodeNumber}`,
+      thumbnail: scraped.thumbnail || resolved.anime.thumbnail,
+      episodes: episodeNumbers,
+      servers,
+      stream,
+    })
+  }
+
+  if (resolveStream) {
+    const response = await produce()
+    response.headers.set('cache-control', 'no-store')
+    return response
+  }
+
+  return withEdgeCache(request, EPISODE_CACHE, produce)
 }

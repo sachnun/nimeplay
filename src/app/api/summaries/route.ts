@@ -1,4 +1,5 @@
 import { animeSummaries } from '#lib/server/data'
+import { withEdgeCache } from '#lib/server/cached-route'
 
 
 const MAX_IDS = 100
@@ -11,5 +12,7 @@ export async function GET(request: Request): Promise<Response> {
     .filter(value => Number.isInteger(value) && value > 0)
     .slice(0, MAX_IDS)
 
-  return Response.json({ data: await animeSummaries(ids) })
+  return withEdgeCache(request, 'public, max-age=3600, s-maxage=3600', async () =>
+    Response.json({ data: await animeSummaries(ids) }),
+  )
 }

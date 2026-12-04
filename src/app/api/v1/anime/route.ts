@@ -8,8 +8,10 @@ export async function GET(request: Request): Promise<Response> {
   const q = (url.searchParams.get('q') ?? '').trim()
   if (q) {
     const genreSlug = (url.searchParams.get('genre') ?? '').trim().toLowerCase() || undefined
-    const rows = await searchAnime({ query: q, genreSlug })
-    return Response.json({ data: rows, page: 1, totalPages: 1 })
+    return withEdgeCache(request, 'public, max-age=120, s-maxage=300', async () => {
+      const rows = await searchAnime({ query: q, genreSlug })
+      return Response.json({ data: rows, page: 1, totalPages: 1 })
+    })
   }
 
   const rawType = (url.searchParams.get('type') || 'ongoing').toUpperCase()

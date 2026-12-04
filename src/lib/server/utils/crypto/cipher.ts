@@ -10,7 +10,8 @@ export interface CtrCipher {
 }
 
 export function createCtrCipher(keyBytes: Uint8Array): CtrCipher {
-  const key = runtime.runSync(Cipher.key(Cipher.aes128Ctr, keyBytes))
+  const algorithm = keyBytes.length === 32 ? Cipher.aes256Ctr : Cipher.aes128Ctr
+  const key = runtime.runSync(Cipher.key(algorithm, keyBytes))
   return {
     encrypt: (iv, data) => runtime.runPromise(cipher.encrypt(key, data, { iv })),
     decrypt: (iv, data) => runtime.runPromise(cipher.decrypt(key, data, { iv })),

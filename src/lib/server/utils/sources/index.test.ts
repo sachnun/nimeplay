@@ -9,8 +9,12 @@ describe('sourceRank', () => {
   })
 
   test('pushes unknown sources to the end', () => {
-    expect(sourceRank('unknown')).toBe(7)
-    expect(sourceRank('')).toBe(7)
+    expect(sourceRank('unknown')).toBe(6)
+    expect(sourceRank('')).toBe(6)
+  })
+
+  test('ranks the disabled source as unknown', () => {
+    expect(sourceRank('animexnonton')).toBe(6)
   })
 })
 
@@ -27,6 +31,7 @@ describe('splitSource', () => {
 
   test('rejects unknown sources and malformed slugs', () => {
     expect(splitSource('unknown:a')).toBeNull()
+    expect(splitSource('animexnonton:episode-1-1')).toBeNull()
     expect(splitSource('otakudesu')).toBeNull()
     expect(splitSource('otakudesu:')).toBeNull()
     expect(splitSource(':abc')).toBeNull()

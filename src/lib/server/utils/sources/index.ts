@@ -1,6 +1,5 @@
 import { Effect } from 'effect'
 import { animein } from './animein'
-import { animexnonton } from './animexnonton'
 import { astronime } from './astronime'
 import { nakanime } from './nakanime'
 import { otakudesu } from './otakudesu'
@@ -10,7 +9,6 @@ import { ylnime } from './ylnime'
 
 const SOURCES: Record<string, AnimeSource> = {
   animein,
-  animexnonton,
   astronime,
   nakanime,
   otakudesu,
@@ -18,7 +16,7 @@ const SOURCES: Record<string, AnimeSource> = {
   ylnime,
 }
 
-const SOURCE_ORDER = ['otakudesu', 'ylnime', 'sokuja', 'animein', 'animexnonton', 'nakanime', 'astronime']
+const SOURCE_ORDER = ['otakudesu', 'ylnime', 'sokuja', 'animein', 'nakanime', 'astronime']
 
 export class SourceRegistry {
   private readonly sources: Record<string, AnimeSource>

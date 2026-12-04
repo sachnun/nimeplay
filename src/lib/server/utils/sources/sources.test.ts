@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
+import * as cheerio from 'cheerio/slim'
 import { Effect, Layer } from 'effect'
 import { Http } from '../net/http'
-import { ylnime } from './ylnime'
+import { parseStreams, ylnime } from './ylnime'
 import { otakudesu } from './otakudesu'
 import { animein } from './animein'
 import { nakanime } from './nakanime'
@@ -56,6 +57,24 @@ describe('source effect migration', () => {
     const html = `<html><body><div class="card"><a href="/?series=bleach">Bleach</a></div></body></html>`
     const list = await Effect.runPromise(ylnime.ongoingFresh(1).pipe(Effect.provide(mockHttp(() => html))))
     expect(list.anime.map(card => card.slug)).toEqual(['bleach'])
+  })
+
+  test('ylnime decodes streams wrapped in ylBuka', () => {
+    const html = `<html><body><script>
+      const streams = ylBuka([{"reso":"720p","link":"~NHBtLjExcGUvZWxwbWF4ZS5uZGMvLzpzcHR0aA==","provide":871,"id":697582}]);
+    </script></body></html>`
+    const streams = parseStreams(cheerio.load(html))
+    expect(streams.map(stream => ({ reso: stream.reso, link: stream.link }))).toEqual([
+      { reso: '720p', link: 'https://cdn.example/ep11.mp4' },
+    ])
+  })
+
+  test('ylnime still parses plain stream arrays', () => {
+    const html = `<html><body><script>
+      const streams = [{"reso":"480p","link":"https://cdn.example/ep12.mp4"}];
+    </script></body></html>`
+    const streams = parseStreams(cheerio.load(html))
+    expect(streams).toEqual([{ reso: '480p', link: 'https://cdn.example/ep12.mp4' }])
   })
 
   test('otakudesu detail maps info fields into the scraped shape', async () => {

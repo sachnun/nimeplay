@@ -110,16 +110,26 @@ interface YlnimeStream {
   link: string
 }
 
-function parseStreams($: cheerio.CheerioAPI): YlnimeStream[] {
+function decodeStreamLink(link: string): string {
+  if (!link.startsWith('~')) return link
+  try {
+    return atob(link.slice(1)).split('').toReversed().join('')
+  } catch {
+    return link
+  }
+}
+
+export function parseStreams($: cheerio.CheerioAPI): YlnimeStream[] {
   const raw = $('script')
     .map((_, el) => $(el).html() || '')
     .get()
     .find(script => script.includes('const streams'))
   if (!raw) return []
-  const match = raw.match(/const streams = (\[[\s\S]*?\]);/)
+  const match = raw.match(/const streams\s*=\s*(?:ylBuka\()?(\[[\s\S]*?\])\s*\)?\s*;/)
   if (!match) return []
   try {
-    return JSON.parse(match[1] ?? '[]') as YlnimeStream[]
+    const streams = JSON.parse(match[1] ?? '[]') as YlnimeStream[]
+    return streams.map(stream => ({ ...stream, link: decodeStreamLink(stream.link) }))
   } catch {
     return []
   }

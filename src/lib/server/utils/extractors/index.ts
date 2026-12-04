@@ -28,9 +28,9 @@ import { extractOdcloud, isOdcloud } from './odcloud'
 import { extractPuterin, isPuterin } from './puterin'
 import { extractVidhide, isVidhide } from './vidhide'
 
-type HostExtractor = {
-  matches: (url: string) => boolean
-  extract: (url: string, html: string) => Promise<string | null> | string | null
+export interface HostExtractor {
+  readonly matches: (url: string) => boolean
+  readonly extract: (url: string, html: string) => Promise<string | null> | string | null
 }
 
 const HOST_EXTRACTORS: HostExtractor[] = [
@@ -50,6 +50,26 @@ const HOST_EXTRACTORS: HostExtractor[] = [
   { matches: isHydrax, extract: extractHydrax },
 ]
 
+export class ExtractorRegistry {
+  private readonly extractors: readonly HostExtractor[]
+
+  constructor(extractors: readonly HostExtractor[] = HOST_EXTRACTORS) {
+    this.extractors = extractors
+  }
+
+  async extractKnownHost(embedUrl: string, html: string): Promise<string | null> {
+    const extractor = this.extractors.find(candidate => candidate.matches(embedUrl))
+    if (!extractor) return null
+    try {
+      return await extractor.extract(embedUrl, html)
+    } catch {
+      return null
+    }
+  }
+}
+
+export const extractorRegistry = new ExtractorRegistry()
+
 async function fetchEmbedHtml(embedUrl: string): Promise<string> {
   try {
     const res = await fetch(embedUrl, {
@@ -59,16 +79,6 @@ async function fetchEmbedHtml(embedUrl: string): Promise<string> {
     return await res.text()
   } catch {
     return ''
-  }
-}
-
-async function extractKnownHost(embedUrl: string, html: string): Promise<string | null> {
-  const extractor = HOST_EXTRACTORS.find(c => c.matches(embedUrl))
-  if (!extractor) return null
-  try {
-    return await extractor.extract(embedUrl, html)
-  } catch {
-    return null
   }
 }
 
@@ -124,7 +134,8 @@ export async function extractStreamUrl(embedUrl: string): Promise<string | null>
   }
   const html = await fetchEmbedHtml(embedUrl)
   if (!html) return null
-  const direct = (await extractKnownHost(embedUrl, html)) ?? (await extractFallbackHost(embedUrl, html))
+  const direct =
+    (await extractorRegistry.extractKnownHost(embedUrl, html)) ?? (await extractFallbackHost(embedUrl, html))
   if (!direct || isPlaceholderStreamUrl(direct)) return null
   return asHttpUrl(direct)
 }

@@ -1,3 +1,5 @@
+import { Result } from 'effect'
+import { Base64Url } from 'effect/encoding'
 import { readStreamSecret } from './config'
 
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000
@@ -22,40 +24,9 @@ function getKey(): Promise<CryptoKey> {
   return cachedKey
 }
 
-const BASE64URL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
-
-function toBase64Url(bytes: Uint8Array): string {
-  let out = ''
-  for (let i = 0; i < bytes.length; i += 3) {
-    const b0 = bytes[i] ?? 0
-    const b1 = bytes[i + 1]
-    const b2 = bytes[i + 2]
-    out += BASE64URL[b0 >> 2]
-    out += BASE64URL[((b0 & 3) << 4) | ((b1 ?? 0) >> 4)]
-    if (b1 === undefined) break
-    out += BASE64URL[((b1 & 15) << 2) | ((b2 ?? 0) >> 6)]
-    if (b2 === undefined) break
-    out += BASE64URL[b2 & 63]
-  }
-  return out
-}
-
 export function fromBase64Url(value: string): Uint8Array {
-  const bytes = new Uint8Array(Math.floor((value.length * 3) / 4))
-  let buffer = 0
-  let bits = 0
-  let length = 0
-  for (const char of value) {
-    const index = BASE64URL.indexOf(char)
-    if (index === -1) continue
-    buffer = (buffer << 6) | index
-    bits += 6
-    if (bits >= 8) {
-      bits -= 8
-      bytes[length++] = (buffer >> bits) & 0xff
-    }
-  }
-  return bytes.subarray(0, length)
+  const decoded = Base64Url.decode(value.replace(/[^A-Za-z0-9_-]/g, ''))
+  return Result.isSuccess(decoded) ? decoded.success : new Uint8Array(0)
 }
 
 export async function sealStreamToken(
@@ -76,7 +47,7 @@ export async function sealStreamToken(
   const sealed = new Uint8Array(IV_LENGTH + ciphertext.length)
   sealed.set(iv)
   sealed.set(ciphertext, IV_LENGTH)
-  return toBase64Url(sealed)
+  return Base64Url.encode(sealed)
 }
 
 async function decodeToken(token: string, now: number = Date.now()): Promise<TokenPayload | null> {

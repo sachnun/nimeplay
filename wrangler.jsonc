@@ -1,11 +1,19 @@
 {
+  "$schema": "node_modules/wrangler/config-schema.json",
   "name": "nimeplay",
+  "main": ".open-next/worker.js",
   "compatibility_date": "2026-09-11",
-  "compatibility_flags": ["nodejs_compat", "nodejs_als"],
+  "compatibility_flags": ["nodejs_compat", "nodejs_als", "global_fetch_strictly_public"],
   "assets": {
     "binding": "ASSETS",
-    "directory": ".svelte-kit/cloudflare"
+    "directory": ".open-next/assets"
   },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "nimeplay"
+    }
+  ],
   "placement": {
     "mode": "targeted",
     "region": "gcp:asia-southeast2"

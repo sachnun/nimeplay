@@ -1,0 +1,32 @@
+import { Suspense, type ReactNode } from 'react'
+import { BrowseChrome } from '#lib/components/BrowseChrome'
+import type { Genre } from '#lib/shared/types'
+import { genreList } from '#lib/server/data'
+
+
+export default async function NavLayout({ children }: { children: ReactNode }) {
+  let genres: Genre[] = []
+  try {
+    genres = await genreList()
+  } catch {
+    genres = []
+  }
+  return (
+    <Suspense fallback={<BrowseChromeFallback />}>
+      <BrowseChrome genres={genres}>{children}</BrowseChrome>
+    </Suspense>
+  )
+}
+
+function BrowseChromeFallback() {
+  return (
+    <div className="px-6 pb-8">
+      <div className="mb-6 flex gap-2 overflow-hidden pt-8">
+        <div className="h-7 w-10 shrink-0 rounded-full bg-white/10 animate-pulse" />
+        {Array.from({ length: 8 }, (_, index) => (
+          <div key={index} className="h-7 w-20 shrink-0 rounded-full bg-white/10 animate-pulse" />
+        ))}
+      </div>
+    </div>
+  )
+}

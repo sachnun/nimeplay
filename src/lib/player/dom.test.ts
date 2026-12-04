@@ -1,0 +1,153 @@
+import { afterEach, describe, expect, jest, test } from 'bun:test'
+import {
+  CENTER_HIT_PX,
+  CONTROLS_IDLE_MS,
+  attachNativeSource,
+  clearAnyTimer,
+  controlsIdleMs,
+  getZone,
+  isInCenterHitbox,
+  isInteractiveTarget,
+  lockPlayerOrientation,
+  shouldSkipSegment,
+} from './dom'
+
+function box(left: number, width: number, height = 100, top = 0) {
+  return { left, width, height, top }
+}
+
+function element(options: { box?: ReturnType<typeof box>; tagName?: string; closest?: unknown }): HTMLElement {
+  return {
+    tagName: options.tagName ?? 'DIV',
+    getBoundingClientRect: () => options.box ?? box(0, 100),
+    closest: () => options.closest ?? null,
+  } as unknown as HTMLElement
+}
+
+afterEach(() => {
+  jest.useRealTimers()
+  delete (globalThis as { screen?: unknown }).screen
+})
+
+describe('shouldSkipSegment', () => {
+  const segment = { interval: { startTime: 10, endTime: 20 } }
+
+  test('skips inside the interval with a one second tail', () => {
+    expect(shouldSkipSegment(segment, 10)).toBe(true)
+    expect(shouldSkipSegment(segment, 15)).toBe(true)
+    expect(shouldSkipSegment(segment, 18.9)).toBe(true)
+  })
+
+  test('does not skip outside the interval', () => {
+    expect(shouldSkipSegment(segment, 9.9)).toBe(false)
+    expect(shouldSkipSegment(segment, 19)).toBe(false)
+    expect(shouldSkipSegment(segment, 25)).toBe(false)
+  })
+})
+
+describe('isInteractiveTarget', () => {
+  test('treats form controls and clickable ancestors as interactive', () => {
+    expect(isInteractiveTarget(element({ tagName: 'INPUT' }))).toBe(true)
+    expect(isInteractiveTarget(element({ tagName: 'TEXTAREA' }))).toBe(true)
+    expect(isInteractiveTarget(element({ tagName: 'SELECT' }))).toBe(true)
+    expect(isInteractiveTarget(element({ closest: {} }))).toBe(true)
+  })
+
+  test('ignores plain elements and null', () => {
+    expect(isInteractiveTarget(null)).toBe(false)
+    expect(isInteractiveTarget(element({}))).toBe(false)
+  })
+})
+
+describe('getZone', () => {
+  test('splits the element into left, center, and right bands', () => {
+    const el = element({ box: box(0, 100) })
+    expect(getZone(10, el)).toBe('left')
+    expect(getZone(50, el)).toBe('center')
+    expect(getZone(90, el)).toBe('right')
+  })
+
+  test('falls back to center for a collapsed element', () => {
+    expect(getZone(10, element({ box: box(0, 0) }))).toBe('center')
+  })
+})
+
+describe('isInCenterHitbox', () => {
+  test('accepts the center square and rejects the outside', () => {
+    const el = element({ box: box(0, 200, 200) })
+    expect(isInCenterHitbox(100, 100, el)).toBe(true)
+    expect(isInCenterHitbox(100 + CENTER_HIT_PX / 2, 100, el)).toBe(true)
+    expect(isInCenterHitbox(100 + CENTER_HIT_PX / 2 + 1, 100, el)).toBe(false)
+  })
+
+  test('rejects a collapsed element', () => {
+    expect(isInCenterHitbox(0, 0, element({ box: box(0, 0) }))).toBe(false)
+  })
+})
+
+describe('attachNativeSource', () => {
+  test('assigns the source and registers a one shot error listener', () => {
+    const listeners: string[] = []
+    const video = {
+      src: '',
+      addEventListener: (type: string) => listeners.push(type),
+    } as unknown as HTMLVideoElement
+
+    attachNativeSource(video, 'https://cdn.test/v.mp4', () => {})
+
+    expect(video.src).toBe('https://cdn.test/v.mp4')
+    expect(listeners).toEqual(['error'])
+  })
+})
+
+describe('clearAnyTimer', () => {
+  test('cancels a pending timeout and tolerates null', () => {
+    jest.useFakeTimers()
+    let fired = 0
+    const timer = setTimeout(() => fired++, 100)
+    clearAnyTimer(timer)
+    jest.advanceTimersByTime(1000)
+    expect(fired).toBe(0)
+    expect(() => clearAnyTimer(null)).not.toThrow()
+  })
+})
+
+describe('controlsIdleMs', () => {
+  test('uses the desktop timeout without a coarse pointer', () => {
+    expect(controlsIdleMs()).toBe(CONTROLS_IDLE_MS)
+  })
+})
+
+describe('lockPlayerOrientation', () => {
+  test('locks and unlocks the screen orientation', async () => {
+    const calls: string[] = []
+    ;(globalThis as { screen?: unknown }).screen = {
+      orientation: {
+        lock: async (value: string) => {
+          calls.push(value)
+        },
+        unlock: () => {
+          calls.push('unlock')
+        },
+      },
+    }
+
+    await lockPlayerOrientation('landscape')
+    await lockPlayerOrientation('portrait')
+
+    expect(calls).toEqual(['landscape', 'unlock'])
+  })
+
+  test('swallows orientation failures', async () => {
+    ;(globalThis as { screen?: unknown }).screen = {
+      orientation: {
+        lock: async () => {
+          throw new Error('unsupported')
+        },
+        unlock: () => {},
+      },
+    }
+
+    await expect(lockPlayerOrientation('landscape')).resolves.toBeUndefined()
+  })
+})

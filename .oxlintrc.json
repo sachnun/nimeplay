@@ -4,22 +4,24 @@
     "correctness": "error",
     "suspicious": "warn"
   },
-  "plugins": ["typescript", "unicorn", "oxc"],
+  "plugins": ["typescript", "unicorn", "oxc", "react"],
   "rules": {
     "typescript/no-explicit-any": "warn",
     "typescript/no-non-null-assertion": "error",
     "typescript/array-type": ["error", { "default": "array" }],
     "typescript/consistent-type-imports": ["error", { "disallowTypeAnnotations": false }],
     "unicorn/prefer-export-from": "error",
-    "one-var": ["error", "never"]
+    "one-var": ["error", "never"],
+    "react/react-in-jsx-scope": "off"
   },
   "ignorePatterns": [
-    ".svelte-kit",
+    ".next",
+    ".open-next",
     ".wrangler",
     "build",
     "dist",
     "node_modules",
-    "static",
+    "public",
     "drizzle"
   ]
 }

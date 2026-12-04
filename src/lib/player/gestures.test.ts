@@ -1,0 +1,298 @@
+import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from 'react'
+import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
+import type { ControlsVisibility } from './controls'
+import { GestureController, type GestureHost } from './gestures'
+
+interface FakeVideo {
+  currentTime: number
+  duration: number
+  paused: boolean
+  playbackRate: number
+  volume: number
+  muted: boolean
+}
+
+function mediaElement(): HTMLElement {
+  return {
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
+    setPointerCapture: () => {},
+  } as unknown as HTMLElement
+}
+
+function touchStart(x: number, y: number, el: HTMLElement = mediaElement()): ReactTouchEvent<HTMLElement> {
+  return {
+    touches: [{ clientX: x, clientY: y }],
+    currentTarget: el,
+    cancelable: true,
+    preventDefault: () => {},
+  } as unknown as ReactTouchEvent<HTMLElement>
+}
+
+function touchMove(x: number, y: number): ReactTouchEvent<HTMLElement> {
+  return {
+    touches: [{ clientX: x, clientY: y }],
+    currentTarget: mediaElement(),
+    cancelable: true,
+    preventDefault: () => {},
+  } as unknown as ReactTouchEvent<HTMLElement>
+}
+
+function touchEnd(): ReactTouchEvent<HTMLElement> {
+  return {
+    touches: [],
+    currentTarget: mediaElement(),
+    cancelable: true,
+    preventDefault: () => {},
+  } as unknown as ReactTouchEvent<HTMLElement>
+}
+
+function pointerDown(x: number, y: number): ReactPointerEvent<HTMLElement> {
+  return {
+    pointerType: 'mouse',
+    button: 0,
+    pointerId: 1,
+    clientX: x,
+    clientY: y,
+    currentTarget: mediaElement(),
+    preventDefault: () => {},
+  } as unknown as ReactPointerEvent<HTMLElement>
+}
+
+function pointerUp(x: number, y: number): ReactPointerEvent<HTMLElement> {
+  return {
+    pointerType: 'mouse',
+    pointerId: 1,
+    clientX: x,
+    clientY: y,
+    currentTarget: mediaElement(),
+    preventDefault: () => {},
+  } as unknown as ReactPointerEvent<HTMLElement>
+}
+
+function setup() {
+  const video: FakeVideo = {
+    currentTime: 10,
+    duration: 100,
+    paused: false,
+    playbackRate: 1,
+    volume: 0.5,
+    muted: false,
+  }
+  const logical = { time: 10 }
+  const controls = {
+    showControls: true,
+    showEpisodes: false,
+    visible: true,
+    showPaused: jest.fn(),
+    resetIdle: jest.fn(),
+    hideNow: jest.fn(),
+    toggle: jest.fn(),
+    toggleEpisodes: jest.fn(),
+    clearIdle: jest.fn(),
+  }
+  const calls = {
+    emits: 0,
+    togglePlay: 0,
+    seekTo: [] as number[],
+    seekRelative: [] as number[],
+    fullscreen: 0,
+    buffers: [] as number[],
+  }
+  const host: GestureHost = {
+    video: () => video as unknown as HTMLVideoElement,
+    duration: () => 100,
+    currentTime: () => logical.time,
+    setCurrentTime: value => {
+      logical.time = value
+    },
+    emit: () => {
+      calls.emits += 1
+    },
+    controls: controls as unknown as ControlsVisibility,
+    setMaxBufferLength: length => {
+      calls.buffers.push(length)
+    },
+    togglePlay: () => {
+      calls.togglePlay += 1
+    },
+    seekTo: time => {
+      calls.seekTo.push(time)
+    },
+    seekRelative: delta => {
+      calls.seekRelative.push(delta)
+    },
+    toggleFullscreen: async () => {
+      calls.fullscreen += 1
+    },
+  }
+  return { calls, controls, gestures: new GestureController(host), logical, video }
+}
+
+beforeEach(() => {
+  jest.useFakeTimers()
+  jest.setSystemTime(1000)
+})
+
+afterEach(() => {
+  jest.useRealTimers()
+})
+
+describe('GestureController volume', () => {
+  test('clamps and applies volume changes with a transient indicator', () => {
+    const { calls, gestures, video } = setup()
+
+    gestures.changeVolume(1.5)
+    expect(video.volume).toBe(1)
+    expect(gestures.volume).toBe(1)
+    expect(gestures.isMuted).toBe(false)
+    expect(gestures.volumeIndicator).toEqual({ volume: 1, isMuted: false })
+    expect(calls.emits).toBeGreaterThan(0)
+
+    jest.advanceTimersByTime(1000)
+    expect(gestures.volumeIndicator).toBeNull()
+  })
+
+  test('toggles mute on the video element', () => {
+    const { gestures, video } = setup()
+    gestures.toggleMute()
+    expect(video.muted).toBe(true)
+    expect(gestures.volumeIndicator?.isMuted).toBe(true)
+  })
+
+  test('syncs volume state from the video element', () => {
+    const { gestures, video } = setup()
+    video.volume = 0.25
+    video.muted = true
+    gestures.syncVolume(video as unknown as HTMLVideoElement)
+    expect(gestures.volume).toBe(0.25)
+    expect(gestures.isMuted).toBe(true)
+  })
+})
+
+describe('GestureController seeking', () => {
+  test('clamps preview and commit times to the duration', () => {
+    const { calls, controls, gestures, logical, video } = setup()
+
+    gestures.onSeekStart()
+    expect(gestures.isSeeking).toBe(true)
+    expect(controls.showPaused).toHaveBeenCalled()
+
+    gestures.onSeekPreview(150)
+    expect(logical.time).toBe(100)
+    jest.advanceTimersByTime(350)
+    expect(video.currentTime).toBe(100)
+
+    gestures.onSeekCommit(90)
+    expect(calls.seekTo).toEqual([90])
+    expect(gestures.isSeeking).toBe(false)
+    expect(controls.resetIdle).toHaveBeenCalled()
+  })
+
+  test('accumulates seek feedback seconds and clears it', () => {
+    const { gestures } = setup()
+
+    gestures.showSeekFeedback('left', 5)
+    gestures.showSeekFeedback('left', 5)
+    expect(gestures.seekIndicator).toEqual({ side: 'left', seconds: 10 })
+    expect(gestures.seekIndicatorKey).toBe(2)
+
+    jest.advanceTimersByTime(800)
+    expect(gestures.seekIndicator).toBeNull()
+  })
+})
+
+describe('GestureController taps and long press', () => {
+  test('toggles playback on a single center tap when controls are visible', () => {
+    const { calls, gestures } = setup()
+    gestures.handleVideoTouchStart(touchStart(50, 50))
+    gestures.handleVideoTouchEnd(touchEnd())
+
+    jest.advanceTimersByTime(300)
+    expect(calls.togglePlay).toBe(1)
+  })
+
+  test('shows controls on a single center tap when they are hidden', () => {
+    const { controls, gestures } = setup()
+    controls.visible = false
+    gestures.handleVideoTouchStart(touchStart(50, 50))
+    gestures.handleVideoTouchEnd(touchEnd())
+
+    jest.advanceTimersByTime(300)
+    expect(controls.toggle).toHaveBeenCalled()
+  })
+
+  test('enters fullscreen on a center double tap', () => {
+    const { calls, controls, gestures } = setup()
+
+    gestures.handleVideoTouchStart(touchStart(50, 50))
+    gestures.handleVideoTouchEnd(touchEnd())
+    gestures.handleVideoTouchStart(touchStart(50, 50))
+    gestures.handleVideoTouchEnd(touchEnd())
+
+    jest.advanceTimersByTime(300)
+    expect(calls.fullscreen).toBe(1)
+    expect(controls.toggle).not.toHaveBeenCalled()
+  })
+
+  test('seeks backwards on a left double tap', () => {
+    const { calls, gestures } = setup()
+
+    gestures.handleVideoTouchStart(touchStart(10, 50))
+    gestures.handleVideoTouchEnd(touchEnd())
+    gestures.handleVideoTouchStart(touchStart(10, 50))
+    gestures.handleVideoTouchEnd(touchEnd())
+
+    expect(calls.seekRelative).toEqual([-10])
+    expect(gestures.seekIndicator).toEqual({ side: 'left', seconds: 10 })
+  })
+
+  test('starts speed boost after holding the right zone', () => {
+    const { calls, controls, gestures, video } = setup()
+
+    gestures.handleVideoTouchStart(touchStart(90, 50))
+    jest.advanceTimersByTime(400)
+
+    expect(gestures.speedBoost).toBe(true)
+    expect(video.playbackRate).toBe(3)
+    expect(controls.hideNow).toHaveBeenCalled()
+    expect(calls.buffers).toContain(120)
+
+    gestures.handleVideoTouchEnd(touchEnd())
+    expect(gestures.speedBoost).toBe(false)
+    expect(video.playbackRate).toBe(1)
+    expect(calls.buffers).toContain(60)
+
+    jest.advanceTimersByTime(50)
+    expect(gestures.wasLongPress).toBe(false)
+  })
+
+  test('does not start speed boost on a moved touch', () => {
+    const { gestures } = setup()
+    gestures.handleVideoTouchStart(touchStart(90, 50))
+    gestures.handleVideoTouchMove(touchMove(90, 90))
+    jest.advanceTimersByTime(400)
+
+    expect(gestures.speedBoost).toBe(false)
+  })
+
+  test('treats a mouse double click on the right band as a seek', () => {
+    const { calls, gestures } = setup()
+    gestures.handleVideoPointerDown(pointerDown(90, 50))
+    gestures.handleVideoPointerUp(pointerUp(90, 50))
+    gestures.handleVideoPointerDown(pointerDown(90, 50))
+    gestures.handleVideoPointerUp(pointerUp(90, 50))
+    expect(calls.seekRelative).toEqual([10])
+  })
+
+  test('clears speed boost and seeking state', () => {
+    const { gestures } = setup()
+    gestures.onSeekStart()
+    gestures.handleVideoTouchStart(touchStart(90, 50))
+    jest.advanceTimersByTime(400)
+
+    gestures.clear()
+    expect(gestures.isSeeking).toBe(false)
+    expect(gestures.speedBoost).toBe(false)
+    expect(gestures.wasLongPress).toBe(false)
+  })
+})

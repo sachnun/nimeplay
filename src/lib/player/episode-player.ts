@@ -1,19 +1,24 @@
-import type Hls from 'hls.js'
 import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from 'react'
 import { fetchEpisodeInfo, fetchEpisodeStream } from '#lib/api'
 import type { EpisodeInfo, EpisodeMeta, EpisodeStream, MirrorCandidate, SkipTime } from '#lib/types'
-import { loadHls } from './hls'
-import { bufferedEndAt, buildFallbackOrder, findDefaultMirror, hasFiniteDuration, listQualityLevels } from './media'
-import { fetchSkipTimes } from '#lib/skip'
 import {
-  getAutoSkip,
-  getEpisodeStatus,
-  getProgress,
-  markWatched,
-  progressKey,
-  saveProgress,
-  setAutoSkip,
-} from '#lib/storage'
+  RECOVERY_COOLDOWN_MS,
+  attachNativeSource,
+  isInteractiveTarget,
+  lockPlayerOrientation,
+  shouldSkipSegment,
+  type SeekIndicator,
+} from './dom'
+import { bufferedEndAt, buildFallbackOrder, findDefaultMirror, hasFiniteDuration, listQualityLevels } from './media'
+import { ControlsVisibility } from './controls'
+import { GestureController } from './gestures'
+import { HlsAttachment } from './hls-player'
+import { AutoNextCountdown } from './countdown'
+import { ProgressTracker } from './progress'
+import { registerVideoEvents } from './video-events'
+import { mediaArtwork, setMediaHandler, setMediaPlaybackState, updateMediaMetadata } from './session'
+import { fetchSkipTimes } from '#lib/skip'
+import { getAutoSkip, getEpisodeStatus, progressKey, saveProgress, setAutoSkip } from '#lib/storage'
 
 export interface EpisodePlayerProps {
   malId: number
@@ -24,8 +29,6 @@ export interface EpisodePlayerProps {
   animeThumbnail: string
 }
 
-type SeekIndicator = { side: 'left' | 'right'; seconds: number } | null
-type TapZone = 'left' | 'center' | 'right'
 type Listener = () => void
 
 export interface EpisodePlayerSnapshot {
@@ -60,85 +63,15 @@ export interface EpisodePlayerSnapshot {
   wasLongPress: boolean
 }
 
-const CONTROLS_IDLE_MS = 3000
-const MOBILE_CONTROLS_IDLE_MS = 5000
-const START_CONTROLS_IDLE_MS = 1200
-const CENTER_ICON_PX = 64
-const CENTER_MARGIN_PX = 32
-const CENTER_HIT_PX = CENTER_ICON_PX + CENTER_MARGIN_PX * 2
-const CENTER_BAND_RATIO = 0.3
-const RECOVERY_COOLDOWN_MS = 5000
-
-function isInteractiveTarget(target: HTMLElement | null): boolean {
-  if (!target) return false
-  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return true
-  return Boolean(target.closest('a, button, [role="button"], [role="slider"]'))
-}
-
-function controlsIdleMs(): number {
-  if (typeof window === 'undefined') return CONTROLS_IDLE_MS
-  return window.matchMedia('(hover: none) and (pointer: coarse)').matches ? MOBILE_CONTROLS_IDLE_MS : CONTROLS_IDLE_MS
-}
-
-function shouldSkipSegment(skipTime: SkipTime, time: number): boolean {
-  return time >= skipTime.interval.startTime && time < skipTime.interval.endTime - 1
-}
-
-function attachNativeSource(video: HTMLVideoElement, url: string, onVideoError: () => void): void {
-  video.src = url
-  video.addEventListener('error', onVideoError, { once: true })
-}
-
-async function lockPlayerOrientation(orientation: 'landscape' | 'portrait'): Promise<void> {
-  try {
-    if (orientation === 'landscape')
-      await (screen.orientation as unknown as { lock: (o: string) => Promise<void> }).lock('landscape')
-    else (screen.orientation as unknown as { unlock: () => void }).unlock()
-  } catch (error) {
-    console.warn('screen.orientation lock/unlock failed', error)
-  }
-}
-
-function setMediaPlaybackState(playing: boolean): void {
-  if (typeof navigator !== 'undefined' && 'mediaSession' in navigator)
-    navigator.mediaSession.playbackState = playing ? 'playing' : 'paused'
-}
-
-function setMediaHandler(action: MediaSessionAction, handler: MediaSessionActionHandler | null): void {
-  try {
-    navigator.mediaSession.setActionHandler(action, handler)
-  } catch (error) {
-    console.warn('mediaSession.setActionHandler failed', error)
-  }
-}
-
-function getZone(clientX: number, el: HTMLElement): TapZone {
-  const box = el.getBoundingClientRect()
-  if (!box || box.width <= 0 || box.height <= 0) return 'center'
-  const ratio = (clientX - box.left) / box.width
-  if (ratio < CENTER_BAND_RATIO) return 'left'
-  if (ratio < 1 - CENTER_BAND_RATIO) return 'center'
-  return 'right'
-}
-
-function isInCenterHitbox(clientX: number, clientY: number, el: HTMLElement): boolean {
-  const box = el.getBoundingClientRect()
-  if (!box || box.width <= 0 || box.height <= 0) return false
-  const dx = clientX - (box.left + box.width / 2)
-  const dy = clientY - (box.top + box.height / 2)
-  return Math.abs(dx) <= CENTER_HIT_PX / 2 && Math.abs(dy) <= CENTER_HIT_PX / 2
-}
-
-function clearAnyTimer(timer: ReturnType<typeof setTimeout> | ReturnType<typeof setInterval> | null): void {
-  if (timer) clearTimeout(timer)
-}
-
 export class EpisodePlayer {
   private readonly props: EpisodePlayerProps
   private readonly onNavigate: (url: string) => void
   private readonly onReplaceUrl: (url: string) => void
 
   private readonly listeners = new Set<Listener>()
+  private readonly progressTracker: ProgressTracker
+  private readonly countdown: AutoNextCountdown
+  private readonly controls: ControlsVisibility
   private snapshot: EpisodePlayerSnapshot
 
   episode: EpisodeMeta
@@ -152,64 +85,24 @@ export class EpisodePlayer {
   skipTimes: SkipTime[] = []
   autoSkip = false
   isPlaying = false
-  autoNextCountdown: number | null = null
-  showControls = true
-  showEpisodes = false
   currentTime = 0
   duration = 0
   buffered = 0
-  volume = 1
-  isMuted = false
   isFullscreen = false
-  isSeeking = false
-  seekIndicator: SeekIndicator = null
-  seekIndicatorKey = 0
-  volumeIndicator: { volume: number; isMuted: boolean } | null = null
-  speedBoost = false
-  wasLongPress = false
 
   containerRef: HTMLDivElement | null = null
   videoRef: HTMLVideoElement | null = null
 
-  private hls: Hls | null = null
-  private resumeTime = 0
+  private readonly hlsAttachment: HlsAttachment
+  private readonly gestures: GestureController
   private lastRecoveryAt = 0
   private autoPlayOnLoad = true
   private playbackSession = 0
   private fallbackFn: (() => void) | null = null
   private fallbackRunning = false
-  private watchedMarked = false
-  private lastSavedTime = 0
-  private idleTimer: ReturnType<typeof setTimeout> | null = null
-  private pendingStartHide = false
-  private countdownTimer: ReturnType<typeof setInterval> | null = null
-  private volumeIndicatorTimer: ReturnType<typeof setTimeout> | null = null
-  private seekIndicatorTimer: ReturnType<typeof setTimeout> | null = null
-  private playTimer: ReturnType<typeof setInterval> | null = null
-  private progressSaveTimer: ReturnType<typeof setInterval> | null = null
-  private playSeconds = 0
   private resetEpoch = 0
   private resetSettled: Promise<void> | null = null
   private videoCleanup: (() => void) | null = null
-  private lastTap = { left: 0, center: 0, right: 0 }
-  private pendingSingleTap: ReturnType<typeof setTimeout> | null = null
-  private pendingWasVisible: boolean | null = null
-  private seekAccumulator = 0
-  private longPressTimer: ReturnType<typeof setTimeout> | null = null
-  private longPressActive = false
-  private previewSeekTimer: ReturnType<typeof setTimeout> | null = null
-  private touchTracking = false
-  private touchDownZone: TapZone = 'center'
-  private touchInCenterHitbox = false
-  private touchStartX = 0
-  private touchStartY = 0
-  private touchMoved = false
-  private mouseDown = false
-  private mouseDownZone: TapZone = 'center'
-  private mouseDownInCenterHitbox = false
-  private mouseDownX = 0
-  private mouseDownY = 0
-  private mousePointerId: number | null = null
   private skipFetched = false
   private mounted = false
   private attachedVideo: HTMLVideoElement | null = null
@@ -221,6 +114,46 @@ export class EpisodePlayer {
     this.onReplaceUrl = onReplaceUrl
     this.episode = { ...props.episode, sources: [...props.episode.sources] }
     this.currentEpisodeNum = props.episodeNumber
+    this.hlsAttachment = new HlsAttachment({
+      canRecoverNow: () => this.canRecoverNow(),
+      triggerFallback: () => this.triggerFallback(),
+    })
+    this.controls = new ControlsVisibility({
+      isPlaying: () => this.isPlaying,
+      isSeeking: () => this.gestures.isSeeking,
+      speedBoost: () => this.gestures.speedBoost,
+      videoPaused: () => (this.videoRef ? this.videoRef.paused : null),
+      emit: () => this.emit(),
+    })
+    this.gestures = new GestureController({
+      video: () => this.videoRef,
+      duration: () => this.duration,
+      currentTime: () => this.currentTime,
+      setCurrentTime: value => {
+        this.currentTime = value
+      },
+      emit: () => this.emit(),
+      controls: this.controls,
+      setMaxBufferLength: length => this.hlsAttachment.setMaxBufferLength(length),
+      togglePlay: () => this.togglePlay(),
+      seekTo: time => this.seekTo(time),
+      seekRelative: delta => this.seekRelative(delta),
+      toggleFullscreen: () => this.toggleFullscreen(),
+    })
+    this.progressTracker = new ProgressTracker({
+      malId: props.malId,
+      episodeNumber: () => this.currentEpisodeNum,
+      latestEpisode: () => this.latestAvailableEpisode(),
+      video: () => this.videoRef,
+      duration: () => this.duration,
+      onMarked: () => this.countdown.cancel(),
+    })
+    this.countdown = new AutoNextCountdown({
+      isFullscreen: () => this.isFullscreen,
+      hasNext: () => Boolean(this.nextEpisode),
+      goNext: () => this.goNextNow(),
+      emit: () => this.emit(),
+    })
     this.snapshot = this.buildSnapshot()
   }
 
@@ -228,33 +161,33 @@ export class EpisodePlayer {
     return {
       episode: this.episode,
       currentEpisodeNum: this.currentEpisodeNum,
-      autoNextCountdown: this.autoNextCountdown,
+      autoNextCountdown: this.countdown.countdown,
       autoSkip: this.autoSkip,
       bufferedPct: this.bufferedPct,
-      controlsVisible: this.controlsVisible,
+      controlsVisible: this.controls.visible,
       currentTime: this.currentTime,
       duration: this.duration,
       isFullscreen: this.isFullscreen,
-      isMuted: this.isMuted,
+      isMuted: this.gestures.isMuted,
       isPlaying: this.isPlaying,
-      isSeeking: this.isSeeking,
+      isSeeking: this.gestures.isSeeking,
       loadingMessage: this.loadingMessage,
       nextEpisode: this.nextEpisode,
       prevEpisode: this.prevEpisode,
       progress: this.progress,
       resolving: this.resolving,
-      seekIndicator: this.seekIndicator,
-      seekIndicatorKey: this.seekIndicatorKey,
-      showControls: this.showControls,
+      seekIndicator: this.gestures.seekIndicator,
+      seekIndicatorKey: this.gestures.seekIndicatorKey,
+      showControls: this.controls.showControls,
       showEmpty: this.showEmpty,
-      showEpisodes: this.showEpisodes,
+      showEpisodes: this.controls.showEpisodes,
       showLoading: this.showLoading,
       showNative: this.showNative,
       skipTimes: this.skipTimes,
-      speedBoost: this.speedBoost,
-      volume: this.volume,
-      volumeIndicator: this.volumeIndicator,
-      wasLongPress: this.wasLongPress,
+      speedBoost: this.gestures.speedBoost,
+      volume: this.gestures.volume,
+      volumeIndicator: this.gestures.volumeIndicator,
+      wasLongPress: this.gestures.wasLongPress,
     }
   }
 
@@ -272,10 +205,6 @@ export class EpisodePlayer {
 
   getSnapshot = (): EpisodePlayerSnapshot => this.snapshot
 
-  get progressStoreKey(): string {
-    return progressKey(this.props.malId, this.currentEpisodeNum)
-  }
-
   get qualityLevels(): MirrorCandidate[] {
     return listQualityLevels(this.episode.sources)
   }
@@ -290,10 +219,6 @@ export class EpisodePlayer {
 
   get showLoading(): boolean {
     return this.resolving || (this.showNative && this.videoLoading)
-  }
-
-  get controlsVisible(): boolean {
-    return !this.speedBoost && (this.showControls || !this.isPlaying)
   }
 
   get progress(): number {
@@ -324,45 +249,6 @@ export class EpisodePlayer {
     return list.length ? Math.max(...list) : undefined
   }
 
-  private currentProgressPayload() {
-    const video = this.videoRef
-    const fallbackDuration = this.duration || 1
-    return {
-      currentTime: video ? video.currentTime : fallbackDuration,
-      duration: video && hasFiniteDuration(video) ? video.duration : fallbackDuration,
-      malId: this.props.malId,
-      episodeNumber: this.currentEpisodeNum,
-      latestEpisode: this.latestAvailableEpisode(),
-    }
-  }
-
-  private async doSaveProgress(): Promise<void> {
-    const video = this.videoRef
-    if (!video || !hasFiniteDuration(video)) return
-    if (video.currentTime === this.lastSavedTime) return
-    this.lastSavedTime = video.currentTime
-    await saveProgress(this.progressStoreKey, {
-      currentTime: video.currentTime,
-      duration: video.duration,
-      malId: this.props.malId,
-      episodeNumber: this.currentEpisodeNum,
-      latestEpisode: this.latestAvailableEpisode(),
-    })
-  }
-
-  private async savedResumeTime(): Promise<number> {
-    const saved = await getProgress(this.progressStoreKey)
-    if (!saved || (await getEpisodeStatus(this.progressStoreKey)) !== 'in_progress') return 0
-    return saved.currentTime > 0 ? saved.currentTime : 0
-  }
-
-  private async doMark(): Promise<void> {
-    if (this.watchedMarked) return
-    this.watchedMarked = true
-    await markWatched(this.progressStoreKey, this.currentProgressPayload())
-    clearAnyTimer(this.countdownTimer)
-  }
-
   private autoSkipCurrentSegment(video: HTMLVideoElement): void {
     if (!this.autoSkip) return
     const current = this.skipTimes.find(skipTime => shouldSkipSegment(skipTime, video.currentTime))
@@ -383,18 +269,6 @@ export class EpisodePlayer {
   private resetSkip(): void {
     this.skipFetched = false
     this.skipTimes = []
-  }
-
-  private showVolumeIndicator(): void {
-    const video = this.videoRef
-    if (!video) return
-    if (this.volumeIndicatorTimer) clearTimeout(this.volumeIndicatorTimer)
-    this.volumeIndicator = { volume: video.volume, isMuted: video.muted }
-    this.volumeIndicatorTimer = setTimeout(() => {
-      this.volumeIndicator = null
-      this.emit()
-    }, 1000)
-    this.emit()
   }
 
   private invalidatePlaybackSession(): void {
@@ -543,22 +417,9 @@ export class EpisodePlayer {
     this.emit()
   }
 
-  private destroyHls(): void {
-    if (this.hls) {
-      this.hls.destroy()
-      this.hls = null
-    }
-  }
-
-  private setHlsMaxBufferLength(length: number): void {
-    if (this.hls) this.hls.config.maxBufferLength = length
-  }
-
   private resumeAndAutoplay(video: HTMLVideoElement): void {
-    if (this.resumeTime > 0) {
-      video.currentTime = this.resumeTime
-      this.resumeTime = 0
-    }
+    const resumeTime = this.progressTracker.consumeResumeTime()
+    if (resumeTime > 0) video.currentTime = resumeTime
     if (!this.autoPlayOnLoad) return
     this.autoPlayOnLoad = false
     if (video.paused) {
@@ -571,55 +432,25 @@ export class EpisodePlayer {
     }
   }
 
-  private async attachHlsSource(video: HTMLVideoElement, url: string, handleError: () => void): Promise<void> {
-    const HlsModule = (await loadHls()).default
-    if (HlsModule.isSupported()) {
-      const instance = new HlsModule({ maxBufferLength: 60, maxMaxBufferLength: 120 })
-      this.hls = instance
-      instance.loadSource(url)
-      instance.attachMedia(video)
-      instance.on(HlsModule.Events.ERROR, (_: unknown, data: { fatal?: boolean; type?: string }) => {
-        if (!data.fatal) return
-        if (data.type === 'mediaError' && this.canRecoverNow()) {
-          instance.recoverMediaError()
-          return
-        }
-        if (data.type === 'networkError' && this.videoRef && this.videoRef.currentTime > 0 && this.canRecoverNow()) {
-          instance.startLoad()
-          return
-        }
-        this.triggerFallback()
-      })
-      return
-    }
-    if (video.canPlayType('application/vnd.apple.mpegurl')) return attachNativeSource(video, url, handleError)
-    this.triggerFallback()
-  }
-
   private attachVideoSource(
     video: HTMLVideoElement,
     url: string,
     kind: 'hls' | 'file' | null,
     handleError: () => void,
   ): Promise<void> {
-    if (kind === 'hls') return this.attachHlsSource(video, url, handleError)
+    if (kind === 'hls') return this.hlsAttachment.attach(video, url, handleError)
     attachNativeSource(video, url, handleError)
     return Promise.resolve()
   }
 
   private onVideoError = (): void => {
-    const mediaError = this.videoRef?.error
-    if (this.hls && mediaError && mediaError.code === MediaError.MEDIA_ERR_DECODE) {
-      if (this.canRecoverNow()) this.hls.recoverMediaError()
-      return
-    }
-    this.triggerFallback()
+    this.hlsAttachment.handleVideoError(this.videoRef?.error ?? null)
   }
 
   private detachVideoSource(): void {
     this.videoCleanup?.()
     this.videoCleanup = null
-    this.destroyHls()
+    this.hlsAttachment.destroy()
   }
 
   private async applyVideoSource(): Promise<void> {
@@ -627,7 +458,7 @@ export class EpisodePlayer {
     const url = this.directUrl
     if (!video) return
     if (!url) {
-      this.destroyHls()
+      this.hlsAttachment.destroy()
       try {
         video.pause()
         video.removeAttribute('src')
@@ -638,7 +469,7 @@ export class EpisodePlayer {
     this.loadingMessage = 'Memuat video...'
     this.videoLoading = true
     this.emit()
-    this.destroyHls()
+    this.hlsAttachment.destroy()
     let stallTimer: ReturnType<typeof setTimeout> | null = setTimeout(() => {
       stallTimer = null
       const el = this.videoRef
@@ -673,7 +504,7 @@ export class EpisodePlayer {
       video.removeEventListener('canplay', onReady)
       video.removeEventListener('error', this.onVideoError)
       clearStallTimer()
-      this.destroyHls()
+      this.hlsAttachment.destroy()
     }
     this.emit()
   }
@@ -687,7 +518,7 @@ export class EpisodePlayer {
       }
     }
     this.isFullscreen = false
-    this.cancelAutoNext()
+    this.countdown.cancel()
     await lockPlayerOrientation('portrait')
     this.emit()
   }
@@ -707,7 +538,7 @@ export class EpisodePlayer {
     await lockPlayerOrientation('landscape')
     if (document.fullscreenElement || this.isFullscreen) {
       this.isFullscreen = true
-      this.resetIdle()
+      this.controls.resetIdle()
     }
     this.emit()
   }
@@ -720,15 +551,15 @@ export class EpisodePlayer {
       k: this.togglePlay,
       ArrowLeft: () => {
         this.seekRelative(-5)
-        this.showSeekFeedback('left', 5)
+        this.gestures.showSeekFeedback('left', 5)
       },
       ArrowRight: () => {
         this.seekRelative(5)
-        this.showSeekFeedback('right', 5)
+        this.gestures.showSeekFeedback('right', 5)
       },
-      ArrowUp: () => this.changeVolume(vol + 0.1),
-      ArrowDown: () => this.changeVolume(vol - 0.1),
-      m: this.toggleMute,
+      ArrowUp: () => this.gestures.changeVolume(vol + 0.1),
+      ArrowDown: () => this.gestures.changeVolume(vol - 0.1),
+      m: this.gestures.toggleMute,
       f: () => {
         void this.toggleFullscreen()
       },
@@ -741,20 +572,13 @@ export class EpisodePlayer {
   }
 
   private artwork(): MediaImage[] {
-    const url = this.episode.thumbnail || this.props.animeThumbnail
-    if (!url) return []
-    let src = url
-    try {
-      src = new URL(url, window.location.href).href
-    } catch {}
-    return [96, 192, 256, 384, 512].map(size => ({ src, sizes: `${size}x${size}`, type: 'image/jpeg' }))
+    return mediaArtwork(this.episode.thumbnail, this.props.animeThumbnail)
   }
 
   private updateMediaMetadata(): void {
-    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return
-    navigator.mediaSession.metadata = new MediaMetadata({
+    updateMediaMetadata({
       title: this.episode.title,
-      artist: `Episode ${this.currentEpisodeNum}`,
+      episodeNumber: this.currentEpisodeNum,
       album: this.props.animeTitle,
       artwork: this.artwork(),
     })
@@ -776,35 +600,10 @@ export class EpisodePlayer {
     })
   }
 
-  private clearWatchedTimer(): void {
-    if (this.playTimer) clearInterval(this.playTimer)
-    this.playTimer = null
-  }
-
-  private clearPlaybackTimers(): void {
-    this.clearWatchedTimer()
-    if (this.progressSaveTimer) clearInterval(this.progressSaveTimer)
-    this.progressSaveTimer = null
-  }
-
-  private resetPlaybackTracking(): void {
-    this.clearPlaybackTimers()
-    this.playSeconds = 0
-  }
-
-  private startWatchedTimer(): void {
-    if (this.watchedMarked || this.playTimer) return
-    this.playTimer = setInterval(() => {
-      this.playSeconds += 1
-      if (this.playSeconds >= 10) void this.doMark()
-    }, 1000)
-  }
-
   private onPlay = (): void => {
     this.isPlaying = true
     this.onPlaybackStarted()
-    this.startWatchedTimer()
-    if (!this.progressSaveTimer) this.progressSaveTimer = setInterval(() => void this.doSaveProgress(), 5000)
+    this.progressTracker.startPlaybackTimers()
     this.updatePlayingState(true)
     this.emit()
   }
@@ -812,8 +611,8 @@ export class EpisodePlayer {
   private onPause = (): void => {
     this.isPlaying = false
     this.videoLoading = false
-    void this.doSaveProgress()
-    this.clearPlaybackTimers()
+    void this.progressTracker.save()
+    this.progressTracker.clearPlaybackTimers()
     this.updatePlayingState(false)
     this.emit()
   }
@@ -825,11 +624,11 @@ export class EpisodePlayer {
 
   private onEnded = (): void => {
     this.isPlaying = false
-    void this.doSaveProgress()
-    void this.doMark()
+    void this.progressTracker.save()
+    void this.progressTracker.mark()
     void this.saveNextEpisodeResume()
-    this.clearPlaybackTimers()
-    if (this.isFullscreen && this.nextEpisode) this.startAutoNextCountdown()
+    this.progressTracker.clearPlaybackTimers()
+    if (this.isFullscreen && this.nextEpisode) this.countdown.start()
     this.emit()
   }
 
@@ -838,7 +637,7 @@ export class EpisodePlayer {
   }
 
   private onTimeUpdate(video: HTMLVideoElement): void {
-    if (!this.isSeeking) this.currentTime = video.currentTime
+    if (!this.gestures.isSeeking) this.currentTime = video.currentTime
     this.updateBuffered(video)
     if (this.skipTimes.length > 0) this.autoSkipCurrentSegment(video)
     this.emit()
@@ -851,344 +650,48 @@ export class EpisodePlayer {
   }
 
   private onVolumeChange(video: HTMLVideoElement): void {
-    this.volume = video.volume
-    this.isMuted = video.muted
-    this.emit()
+    this.gestures.syncVolume(video)
   }
 
   private registerVideoEvents(video: HTMLVideoElement): () => void {
-    const handleTimeUpdate = () => this.onTimeUpdate(video)
-    const handleDurationChange = () => this.onDurationChange(video)
-    const handleProgress = () => {
-      this.updateBuffered(video)
-      this.emit()
-    }
-    const handleVolumeChange = () => this.onVolumeChange(video)
-    video.addEventListener('play', this.onPlay)
-    video.addEventListener('pause', this.onPause)
-    video.addEventListener('playing', this.onPlaying)
-    video.addEventListener('ended', this.onEnded)
-    video.addEventListener('timeupdate', handleTimeUpdate)
-    video.addEventListener('durationchange', handleDurationChange)
-    video.addEventListener('progress', handleProgress)
-    video.addEventListener('volumechange', handleVolumeChange)
-    return () => {
-      video.removeEventListener('play', this.onPlay)
-      video.removeEventListener('pause', this.onPause)
-      video.removeEventListener('playing', this.onPlaying)
-      video.removeEventListener('ended', this.onEnded)
-      video.removeEventListener('timeupdate', handleTimeUpdate)
-      video.removeEventListener('durationchange', handleDurationChange)
-      video.removeEventListener('progress', handleProgress)
-      video.removeEventListener('volumechange', handleVolumeChange)
-    }
-  }
-
-  private clearPendingTap(): void {
-    if (this.pendingSingleTap) clearTimeout(this.pendingSingleTap)
-    this.pendingSingleTap = null
-    this.pendingWasVisible = null
-  }
-
-  private resetFeedback(): void {
-    if (this.seekIndicatorTimer) clearTimeout(this.seekIndicatorTimer)
-    this.seekIndicatorTimer = null
-    this.seekAccumulator = 0
-    this.seekIndicator = null
-  }
-
-  private scheduleSingleToggle(): void {
-    this.clearPendingTap()
-    this.pendingWasVisible = this.showControls
-    this.pendingSingleTap = setTimeout(() => {
-      const wasVisible = this.pendingWasVisible
-      this.pendingSingleTap = null
-      this.pendingWasVisible = null
-      if (wasVisible !== null && this.showControls !== wasVisible) return
-      this.toggleControlsVisibility()
-    }, 300)
-  }
-
-  private schedulePlayPause(): void {
-    this.clearPendingTap()
-    this.pendingSingleTap = setTimeout(() => {
-      this.pendingSingleTap = null
-      this.pendingWasVisible = null
-      if (!this.controlsVisible) return
-      this.togglePlay()
-    }, 300)
-  }
-
-  private handleZoneTap(zone: TapZone, withinCenterHitbox = false): void {
-    const now = Date.now()
-    const isDoubleTap = now - this.lastTap[zone] < 300
-    this.lastTap[zone] = now
-    if (zone === 'center') {
-      if (isDoubleTap) {
-        this.clearPendingTap()
-        void this.toggleFullscreen()
-        return
-      }
-      if (withinCenterHitbox && this.controlsVisible) this.schedulePlayPause()
-      else this.scheduleSingleToggle()
-      return
-    }
-    if (!isDoubleTap) return this.scheduleSingleToggle()
-    this.clearPendingTap()
-    const delta = zone === 'left' ? -10 : 10
-    this.seekRelative(delta)
-    this.showSeekFeedback(zone, Math.abs(delta))
-  }
-
-  private speedCanStart(): boolean {
-    const video = this.videoRef
-    return Boolean(video && !video.paused)
-  }
-
-  private speedStart = (): void => {
-    this.clearPendingTap()
-    this.longPressActive = true
-    this.wasLongPress = true
-    const video = this.videoRef
-    if (!video) return
-    this.setHlsMaxBufferLength(120)
-    video.playbackRate = 3
-    this.showControls = false
-    this.showEpisodes = false
-    this.clearIdleTimer()
-    this.speedBoost = true
-    this.emit()
-  }
-
-  private speedStop(): void {
-    this.longPressActive = false
-    const video = this.videoRef
-    if (video) video.playbackRate = 1
-    this.setHlsMaxBufferLength(60)
-    this.speedBoost = false
-    this.emit()
-  }
-
-  private speedCancelTimer(): void {
-    if (this.longPressTimer) clearTimeout(this.longPressTimer)
-    this.longPressTimer = null
-  }
-
-  private speedStartTimer(): void {
-    this.speedCancelTimer()
-    this.longPressTimer = setTimeout(this.speedStart, 400)
-  }
-
-  private speedActive(): boolean {
-    return this.longPressActive
-  }
-
-  private speedClear(): void {
-    this.longPressActive = false
-    if (this.speedBoost) this.speedStop()
-    else this.speedBoost = false
-    this.wasLongPress = false
-  }
-
-  private cancelPreview(): void {
-    if (this.previewSeekTimer) clearTimeout(this.previewSeekTimer)
-    this.previewSeekTimer = null
-  }
-
-  private schedulePreview(): void {
-    this.cancelPreview()
-    this.previewSeekTimer = setTimeout(() => {
-      this.previewSeekTimer = null
-      if (!this.isSeeking) return
-      const video = this.videoRef
-      if (!video) return
-      const target = this.currentTime
-      if (!Number.isFinite(target)) return
-      if (Math.abs(video.currentTime - target) < 0.25) return
-      try {
-        video.currentTime = target
-      } catch (error) {
-        console.warn('preview seek failed', error)
-      }
-    }, 350)
-  }
-
-  private clampSeekTime(time: number): number | null {
-    if (!Number.isFinite(time)) return null
-    return Math.max(0, Math.min(time, this.duration || 0))
-  }
-
-  onSeekStart = (): void => {
-    this.cancelPreview()
-    this.isSeeking = true
-    this.showControls = true
-    this.clearIdleTimer()
-    this.emit()
-  }
-
-  onSeekPreview = (time: number): void => {
-    const clamped = this.clampSeekTime(time)
-    if (clamped === null) return
-    this.currentTime = clamped
-    this.schedulePreview()
-    this.emit()
-  }
-
-  onSeekCommit = (time: number): void => {
-    this.cancelPreview()
-    const clamped = this.clampSeekTime(time)
-    if (clamped === null) return
-    this.seekTo(clamped)
-    this.isSeeking = false
-    this.resetIdle()
-    this.emit()
-  }
-
-  handleVideoTouchStart = (event: ReactTouchEvent<HTMLElement>): void => {
-    if (event.touches.length !== 1) {
-      this.touchTracking = false
-      this.speedCancelTimer()
-      return
-    }
-    const touch = event.touches[0]
-    if (!touch) return
-    const el = event.currentTarget as HTMLElement | null
-    this.touchDownZone = el ? getZone(touch.clientX, el) : 'center'
-    this.touchInCenterHitbox = el ? isInCenterHitbox(touch.clientX, touch.clientY, el) : false
-    this.touchStartX = touch.clientX
-    this.touchStartY = touch.clientY
-    this.touchMoved = false
-    this.touchTracking = true
-    if (this.touchDownZone === 'right' && this.speedCanStart()) this.speedStartTimer()
-  }
-
-  handleVideoTouchMove = (event: ReactTouchEvent<HTMLElement>): void => {
-    if (!this.touchTracking || event.touches.length !== 1) return
-    const touch = event.touches[0]
-    if (!touch) return
-    if (Math.hypot(touch.clientX - this.touchStartX, touch.clientY - this.touchStartY) > 12) {
-      this.speedCancelTimer()
-      this.touchMoved = true
-    }
-  }
-
-  handleVideoTouchEnd = (event: ReactTouchEvent<HTMLElement>): void => {
-    if (!this.touchTracking) return
-    this.touchTracking = false
-    if (this.speedActive()) {
-      if (event.cancelable) event.preventDefault()
-      this.speedCancelTimer()
-      this.speedStop()
-      setTimeout(() => {
-        this.wasLongPress = false
-      }, 50)
-      return
-    }
-    this.speedCancelTimer()
-    if (this.touchMoved) return
-    if (event.cancelable) event.preventDefault()
-    this.handleZoneTap(this.touchDownZone, this.touchInCenterHitbox)
-  }
-
-  handleVideoTouchCancel = (): void => {
-    this.touchTracking = false
-    this.speedCancelTimer()
-    if (this.speedActive()) this.speedStop()
-  }
-
-  handleVideoPointerDown = (event: ReactPointerEvent<HTMLElement>): void => {
-    if (event.pointerType === 'touch' || event.button !== 0) return
-    const el = event.currentTarget as HTMLElement | null
-    this.mouseDownZone = el ? getZone(event.clientX, el) : 'center'
-    this.mouseDownInCenterHitbox = el ? isInCenterHitbox(event.clientX, event.clientY, el) : false
-    this.mouseDownX = event.clientX
-    this.mouseDownY = event.clientY
-    this.mouseDown = true
-    this.mousePointerId = event.pointerId
-    if (el) {
-      try {
-        el.setPointerCapture(event.pointerId)
-      } catch (error) {
-        console.warn('setPointerCapture failed', error)
-      }
-    }
-    if (this.mouseDownZone === 'right' && this.speedCanStart()) this.speedStartTimer()
-  }
-
-  handleVideoPointerMove = (event: ReactPointerEvent<HTMLElement>): void => {
-    if (event.pointerType === 'touch' || !this.mouseDown) return
-    if (this.mousePointerId !== null && event.pointerId !== this.mousePointerId) return
-    if (Math.hypot(event.clientX - this.mouseDownX, event.clientY - this.mouseDownY) > 8) this.speedCancelTimer()
-  }
-
-  handleVideoPointerUp = (event: ReactPointerEvent<HTMLElement>): void => {
-    if (event.pointerType === 'touch' || !this.mouseDown) return
-    if (this.mousePointerId !== null && event.pointerId !== this.mousePointerId) return
-    this.mouseDown = false
-    this.mousePointerId = null
-    if (this.speedActive()) {
-      this.speedCancelTimer()
-      this.speedStop()
-      setTimeout(() => {
-        this.wasLongPress = false
-      }, 50)
-      return
-    }
-    this.speedCancelTimer()
-    if (Math.hypot(event.clientX - this.mouseDownX, event.clientY - this.mouseDownY) > 10) return
-    event.preventDefault()
-    this.handleZoneTap(this.mouseDownZone, this.mouseDownInCenterHitbox)
-  }
-
-  handleVideoPointerCancel = (event: ReactPointerEvent<HTMLElement>): void => {
-    if (event.pointerType === 'touch') return
-    this.mouseDown = false
-    this.mousePointerId = null
-    this.speedCancelTimer()
-    if (this.speedActive()) this.speedStop()
-  }
-
-  private clearGestureState(): void {
-    this.speedCancelTimer()
-    this.cancelPreview()
-    this.resetFeedback()
-    this.clearPendingTap()
-    this.touchTracking = false
-    this.touchMoved = false
-    this.mouseDown = false
-    this.mousePointerId = null
-    this.speedClear()
-    this.isSeeking = false
-    this.wasLongPress = false
+    return registerVideoEvents(video, {
+      onPlay: this.onPlay,
+      onPause: this.onPause,
+      onPlaying: this.onPlaying,
+      onEnded: this.onEnded,
+      onTimeUpdate: el => this.onTimeUpdate(el),
+      onDurationChange: el => this.onDurationChange(el),
+      onProgress: el => {
+        this.updateBuffered(el)
+        this.emit()
+      },
+      onVolumeChange: el => this.onVolumeChange(el),
+    })
   }
 
   private async resetForEpisode(): Promise<void> {
     const epoch = ++this.resetEpoch
-    clearAnyTimer(this.countdownTimer)
-    this.resetPlaybackTracking()
-    this.countdownTimer = null
-    this.lastSavedTime = 0
-    this.resumeTime = 0
-    this.autoNextCountdown = null
+    this.countdown.cancel()
+    this.progressTracker.resetForEpisode()
     this.currentTime = 0
     this.duration = 0
     this.buffered = 0
     this.isPlaying = this.autoPlayOnLoad
-    this.isSeeking = false
-    this.seekIndicator = null
+    this.gestures.isSeeking = false
+    this.gestures.seekIndicator = null
     this.resolving = true
     this.loadingMessage = 'Menyiapkan player...'
-    this.pendingStartHide = true
+    this.controls.prepareStartHide()
     this.resetSkip()
-    this.clearGestureState()
+    this.gestures.clear()
     this.emit()
 
     const pendingReset = (async () => {
       try {
-        const resume = await this.savedResumeTime()
+        const resume = await this.progressTracker.savedResumeTime()
         if (epoch !== this.resetEpoch) return
-        this.resumeTime = resume
-        this.watchedMarked = (await getEpisodeStatus(this.progressStoreKey)) === 'completed'
+        this.progressTracker.resumeTime = resume
+        this.progressTracker.watchedMarked = (await getEpisodeStatus(this.progressTracker.key)) === 'completed'
       } catch {}
     })()
     this.resetSettled = pendingReset
@@ -1236,7 +739,7 @@ export class EpisodePlayer {
     this.directUrl = null
     this.directKind = null
     this.autoPlayOnLoad = shouldAutoPlay
-    this.resumeTime = 0
+    this.progressTracker.resumeTime = 0
     this.resolvedStream = null
     this.detachVideoSource()
     const video = this.videoRef
@@ -1273,47 +776,25 @@ export class EpisodePlayer {
   }
 
   cancelAutoNext = (): void => {
-    if (this.countdownTimer) clearInterval(this.countdownTimer)
-    this.countdownTimer = null
-    this.autoNextCountdown = null
+    this.countdown.cancel()
   }
 
   goNextNow = (): void => {
-    this.cancelAutoNext()
+    this.countdown.cancel()
     if (!this.nextEpisode) return
     if (this.isFullscreen) void this.loadEpisodeInPlace(this.nextEpisode.num, true)
     else this.onNavigate(`/anime/${this.props.malId}/${this.nextEpisode.num}`)
     this.emit()
   }
 
-  private startAutoNextCountdown(): void {
-    this.autoNextCountdown = 5
-    this.countdownTimer = setInterval(() => {
-      if (this.autoNextCountdown === null) return
-      if (!this.isFullscreen) return this.cancelAutoNext()
-      if (this.autoNextCountdown <= 1) this.goNextNow()
-      else this.autoNextCountdown -= 1
-      this.emit()
-    }, 1000)
-    this.emit()
-  }
-
-  private showPausedControls(): void {
-    this.showControls = true
-    this.clearIdleTimer()
-  }
-
   private onPlaybackStarted(): void {
     this.videoLoading = false
-    if (this.pendingStartHide) {
-      this.pendingStartHide = false
-      this.resetIdle(START_CONTROLS_IDLE_MS)
-    } else this.resetIdle()
+    this.controls.onPlaybackStarted()
   }
 
   private updatePlayingState(playing: boolean): void {
     if (playing) this.onPlaybackStarted()
-    else this.showPausedControls()
+    else this.controls.showPaused()
     setMediaPlaybackState(playing)
   }
 
@@ -1325,9 +806,9 @@ export class EpisodePlayer {
 
   private onFullscreenChange = (): void => {
     this.isFullscreen = Boolean(document.fullscreenElement)
-    if (this.isFullscreen) this.resetIdle()
+    if (this.isFullscreen) this.controls.resetIdle()
     if (!this.isFullscreen) {
-      this.cancelAutoNext()
+      this.countdown.cancel()
       void lockPlayerOrientation('portrait')
     }
     this.emit()
@@ -1341,75 +822,71 @@ export class EpisodePlayer {
   }
 
   private onPointerActivity = (): void => {
-    this.resetIdle()
+    this.controls.resetIdle()
   }
 
   private onLeave = (): void => {
-    if (this.isSeeking) return
+    if (this.gestures.isSeeking) return
     if (this.videoRef && !this.videoRef.paused) {
-      this.showControls = false
-      this.showEpisodes = false
+      this.controls.hideNow()
       this.emit()
     }
   }
 
-  private clearIdleTimer(): void {
-    if (this.idleTimer) clearTimeout(this.idleTimer)
-    this.idleTimer = null
-  }
-
-  private hideControlsNow(): void {
-    this.showControls = false
-    this.showEpisodes = false
-    this.clearIdleTimer()
-    this.emit()
-  }
-
-  private shouldHideControlsOnIdle(): boolean {
-    return !this.isSeeking && !this.showEpisodes && Boolean(this.videoRef && !this.videoRef.paused)
-  }
-
-  private hideControlsIfIdle(): void {
-    if (this.shouldHideControlsOnIdle()) this.hideControlsNow()
-  }
-
-  private resetIdle(ms = controlsIdleMs()): void {
-    if (this.speedBoost) return this.hideControlsNow()
-    this.showControls = true
-    this.clearIdleTimer()
-    this.idleTimer = setTimeout(() => this.hideControlsIfIdle(), ms)
-    this.emit()
-  }
-
-  private toggleControlsVisibility(): void {
-    if (this.speedBoost || this.showControls) return this.hideControlsNow()
-    this.resetIdle()
-  }
-
   toggleEpisodesPanel = (): void => {
-    this.showEpisodes = !this.showEpisodes
-    if (this.showEpisodes && this.idleTimer) {
-      clearTimeout(this.idleTimer)
-      this.idleTimer = null
-    } else this.resetIdle()
-    this.emit()
+    this.controls.toggleEpisodes()
+  }
+
+  handleVideoTouchStart = (event: ReactTouchEvent<HTMLElement>): void => {
+    this.gestures.handleVideoTouchStart(event)
+  }
+
+  handleVideoTouchMove = (event: ReactTouchEvent<HTMLElement>): void => {
+    this.gestures.handleVideoTouchMove(event)
+  }
+
+  handleVideoTouchEnd = (event: ReactTouchEvent<HTMLElement>): void => {
+    this.gestures.handleVideoTouchEnd(event)
+  }
+
+  handleVideoTouchCancel = (): void => {
+    this.gestures.handleVideoTouchCancel()
+  }
+
+  handleVideoPointerDown = (event: ReactPointerEvent<HTMLElement>): void => {
+    this.gestures.handleVideoPointerDown(event)
+  }
+
+  handleVideoPointerMove = (event: ReactPointerEvent<HTMLElement>): void => {
+    this.gestures.handleVideoPointerMove(event)
+  }
+
+  handleVideoPointerUp = (event: ReactPointerEvent<HTMLElement>): void => {
+    this.gestures.handleVideoPointerUp(event)
+  }
+
+  handleVideoPointerCancel = (event: ReactPointerEvent<HTMLElement>): void => {
+    this.gestures.handleVideoPointerCancel(event)
+  }
+
+  onSeekStart = (): void => {
+    this.gestures.onSeekStart()
+  }
+
+  onSeekPreview = (time: number): void => {
+    this.gestures.onSeekPreview(time)
+  }
+
+  onSeekCommit = (time: number): void => {
+    this.gestures.onSeekCommit(time)
   }
 
   toggleMute = (): void => {
-    if (this.videoRef) this.videoRef.muted = !this.videoRef.muted
-    this.showVolumeIndicator()
+    this.gestures.toggleMute()
   }
 
   changeVolume = (value: number): void => {
-    const clamped = Math.max(0, Math.min(1, value))
-    this.volume = clamped
-    if (clamped > 0) this.isMuted = false
-    const video = this.videoRef
-    if (!video) return
-    video.volume = clamped
-    if (video.muted && clamped > 0) video.muted = false
-    this.showVolumeIndicator()
-    this.emit()
+    this.gestures.changeVolume(value)
   }
 
   togglePlay = (): void => {
@@ -1448,19 +925,6 @@ export class EpisodePlayer {
     const newTime = Math.max(0, Math.min(video.currentTime + delta, video.duration || 0))
     this.currentTime = newTime
     video.currentTime = newTime
-    this.emit()
-  }
-
-  private showSeekFeedback(side: 'left' | 'right', seconds: number): void {
-    if (this.seekIndicatorTimer) clearTimeout(this.seekIndicatorTimer)
-    this.seekAccumulator += seconds
-    this.seekIndicator = { side, seconds: this.seekAccumulator }
-    this.seekIndicatorKey++
-    this.seekIndicatorTimer = setTimeout(() => {
-      this.seekIndicator = null
-      this.seekAccumulator = 0
-      this.emit()
-    }, 800)
     this.emit()
   }
 
@@ -1539,7 +1003,7 @@ export class EpisodePlayer {
   unmount = (): void => {
     if (!this.mounted) return
     this.mounted = false
-    void this.doSaveProgress()
+    void this.progressTracker.save()
     this.videoEventCleanup?.()
     this.videoEventCleanup = null
     const current = this.attachedVideo ?? this.videoRef
@@ -1554,12 +1018,10 @@ export class EpisodePlayer {
     }
     this.detachVideoSource()
     this.invalidatePlaybackSession()
-    clearAnyTimer(this.countdownTimer)
-    clearAnyTimer(this.idleTimer)
-    if (this.volumeIndicatorTimer) clearTimeout(this.volumeIndicatorTimer)
-    clearAnyTimer(this.seekIndicatorTimer)
-    this.clearPlaybackTimers()
-    this.clearGestureState()
+    this.countdown.cancel()
+    this.controls.clearIdle()
+    this.progressTracker.clearPlaybackTimers()
+    this.gestures.dispose()
     document.removeEventListener('fullscreenchange', this.onFullscreenChange)
     window.removeEventListener('keydown', this.onKey)
     const container = this.containerRef

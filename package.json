@@ -27,8 +27,8 @@
   ],
   "dependencies": {
     "@effect/platform-bun": "^4.2.0",
-    "@fontsource/geist-mono": "^5.3.0",
-    "@fontsource/geist-sans": "^5.3.0",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@neondatabase/serverless": "^1.2.2",
     "@tanstack/react-query": "^5.108.4",
     "aws4fetch": "^1.0.20",

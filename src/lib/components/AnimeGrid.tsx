@@ -59,8 +59,8 @@ export function AnimeGrid({
   const showPlane = hasError && !hasAnyCard
 
   const loadMore = () => {
-    if (primary.hasNextPage) void primary.fetchNextPage()
-    else if (nextPageType && next.hasNextPage) void next.fetchNextPage()
+    if (primary.hasNextPage) void primary.fetchNextPage({ cancelRefetch: false })
+    else if (nextPageType && next.hasNextPage) void next.fetchNextPage({ cancelRefetch: false })
   }
 
   const canLoadMore =

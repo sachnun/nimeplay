@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 
 const ROOT_MARGIN = '400% 0px'
 const DISTANCE_FACTOR = 5
@@ -10,12 +10,20 @@ export function useInfiniteScroll(onLoadMore: () => void, canLoadMore: boolean) 
   const loadMoreRef = useRef(onLoadMore)
   const canLoadMoreRef = useRef(canLoadMore)
   const visibleRef = useRef(false)
+  const pendingRef = useRef(false)
+
+  const request = useCallback(() => {
+    if (pendingRef.current || !canLoadMoreRef.current) return
+    pendingRef.current = true
+    loadMoreRef.current()
+  }, [])
 
   useEffect(() => {
     loadMoreRef.current = onLoadMore
     canLoadMoreRef.current = canLoadMore
-    if (canLoadMore && visibleRef.current) loadMoreRef.current()
-  }, [onLoadMore, canLoadMore])
+    if (!canLoadMore) pendingRef.current = false
+    else if (visibleRef.current) request()
+  }, [onLoadMore, canLoadMore, request])
 
   useEffect(() => {
     const sentinel = sentinelRef.current
@@ -23,13 +31,13 @@ export function useInfiniteScroll(onLoadMore: () => void, canLoadMore: boolean) 
     const observer = new IntersectionObserver(
       entries => {
         visibleRef.current = entries.some(entry => entry.isIntersecting)
-        if (visibleRef.current && canLoadMoreRef.current) loadMoreRef.current()
+        if (visibleRef.current) request()
       },
       { rootMargin: ROOT_MARGIN },
     )
     observer.observe(sentinel)
     return () => observer.disconnect()
-  }, [])
+  }, [request])
 
   useEffect(() => {
     let frame = 0
@@ -37,7 +45,7 @@ export function useInfiniteScroll(onLoadMore: () => void, canLoadMore: boolean) 
       frame = 0
       const sentinel = sentinelRef.current
       if (!sentinel || !canLoadMoreRef.current) return
-      if (sentinel.getBoundingClientRect().top <= window.innerHeight * DISTANCE_FACTOR) loadMoreRef.current()
+      if (sentinel.getBoundingClientRect().top <= window.innerHeight * DISTANCE_FACTOR) request()
     }
     const schedule = () => {
       if (frame === 0) frame = requestAnimationFrame(check)
@@ -49,7 +57,7 @@ export function useInfiniteScroll(onLoadMore: () => void, canLoadMore: boolean) 
       window.removeEventListener('resize', schedule)
       if (frame !== 0) cancelAnimationFrame(frame)
     }
-  }, [])
+  }, [request])
 
   return sentinelRef
 }

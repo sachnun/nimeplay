@@ -27,7 +27,7 @@ export function GenreGrid({ genreSlug, initialData }: { genreSlug: string; initi
   const cards = query.data?.pages.flatMap(page => page.anime) ?? []
   const showPlane = query.isError && cards.length === 0
 
-  const loadMore = () => void query.fetchNextPage()
+  const loadMore = () => void query.fetchNextPage({ cancelRefetch: false })
   const canLoadMore = Boolean(query.hasNextPage) && !query.isFetching && !query.isError
 
   const sentinelRef = useInfiniteScroll(loadMore, canLoadMore)

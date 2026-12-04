@@ -57,7 +57,7 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "drizzle-kit": "^0.31.11",
-    "oxlint": "^1.96.0",
+    "oxlint": "1.94.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
     "wrangler": "^4.170.0"

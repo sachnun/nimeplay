@@ -29,7 +29,7 @@ export function AnimeDetailModal({ anime }: { anime: AnimeDetail }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid min-h-dvh overflow-y-auto overscroll-contain bg-background">
+    <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-background">
       <AnimeDetailContent anime={anime} />
     </div>
   )

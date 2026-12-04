@@ -76,26 +76,24 @@ export function AnimePosterCard({
             {title}
           </p>
           {resumeTo ? (
-            <button
-              type="button"
-              className="text-xs text-zinc-400 mt-1 cursor-pointer short-landscape:text-[11px] short-landscape:mt-0"
+            <span
+              className="block text-xs text-zinc-400 mt-1 cursor-pointer short-landscape:text-[11px] short-landscape:mt-0"
               onClick={openResume}
             >
               {subtitle}
-            </button>
+            </span>
           ) : subtitle ? (
             <p className="text-xs text-zinc-400 mt-1 short-landscape:text-[11px] short-landscape:mt-0">{subtitle}</p>
           ) : null}
         </div>
         {resumeTo && progressPct !== undefined ? (
-          <button
-            type="button"
-            aria-label="Lanjutkan menonton"
+          <span
+            aria-hidden="true"
             className="absolute bottom-2 left-3 right-3 h-[3px] bg-white/20 rounded-full overflow-hidden cursor-pointer short-landscape:left-2 short-landscape:right-2 animate-[fadeSlideIn_250ms_ease-out]"
             onClick={openResume}
           >
             <span className="block h-full bg-white rounded-full" style={{ width: `${progressPct}%` }} />
-          </button>
+          </span>
         ) : null}
       </div>
     </Link>

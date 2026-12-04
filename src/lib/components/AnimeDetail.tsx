@@ -176,7 +176,7 @@ export function AnimeDetailView({
                 <div className="relative flex min-h-0 flex-1 flex-col">
                   <div
                     ref={setEpisodesScroll}
-                    className="min-h-0 flex-1 overflow-y-auto p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [-webkit-overflow-scrolling:touch]"
+                    className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [-webkit-overflow-scrolling:touch]"
                     onScroll={updateEpisodesOverflow}
                   >
                     <EpisodeList episodes={episodes} malId={malId} />

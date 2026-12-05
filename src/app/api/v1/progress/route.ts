@@ -1,9 +1,14 @@
-import { and, desc, eq, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import { authSession } from '#lib/auth/server'
 import { watchProgress } from '#lib/server/database/schema'
 import { db } from '#lib/server/utils/db'
 
 export const dynamic = 'force-dynamic'
+
+const MAX_ITEMS = 500
+const MAX_REMOVALS = 200
+const MAX_SECONDS = 1e7
+const NO_STORE = { 'cache-control': 'private, no-store' } as const
 
 interface ProgressInput {
   malId?: unknown
@@ -24,6 +29,16 @@ interface ProgressRow {
   updatedAt: number
 }
 
+const PROGRESS_COLUMNS = {
+  userId: watchProgress.userId,
+  malId: watchProgress.malId,
+  episodeNumber: watchProgress.episodeNumber,
+  currentTime: watchProgress.currentTime,
+  duration: watchProgress.duration,
+  latestEpisode: watchProgress.latestEpisode,
+  updatedAt: watchProgress.updatedAt,
+}
+
 function toRow(userId: string, input: ProgressInput): ProgressRow | null {
   const malId = Number(input.malId)
   const episodeNumber = Number(input.episodeNumber)
@@ -32,9 +47,10 @@ function toRow(userId: string, input: ProgressInput): ProgressRow | null {
   const updatedAt = Number(input.updatedAt)
   if (!Number.isInteger(malId) || malId <= 0) return null
   if (!Number.isInteger(episodeNumber) || episodeNumber <= 0) return null
-  if (!Number.isFinite(currentTime) || currentTime < 0) return null
-  if (!Number.isFinite(duration) || duration <= 0) return null
-  if (!Number.isFinite(updatedAt) || updatedAt <= 0) return null
+  if (!Number.isFinite(currentTime) || currentTime < 0 || currentTime > MAX_SECONDS) return null
+  if (!Number.isFinite(duration) || duration <= 0 || duration > MAX_SECONDS) return null
+  const timestamp = Math.floor(updatedAt)
+  if (!Number.isSafeInteger(timestamp) || timestamp <= 0) return null
   const latestEpisode = input.latestEpisode == null ? null : Number(input.latestEpisode)
   return {
     userId,
@@ -43,8 +59,19 @@ function toRow(userId: string, input: ProgressInput): ProgressRow | null {
     currentTime,
     duration,
     latestEpisode: Number.isInteger(latestEpisode) ? latestEpisode : null,
-    updatedAt: Math.floor(updatedAt),
+    updatedAt: timestamp,
   }
+}
+
+function parseRemovals(params: URLSearchParams): number[] {
+  const ids = new Set<number>()
+  const raw = [...params.getAll('malId'), ...(params.get('malIds') ?? '').split(',')]
+  for (const value of raw) {
+    const malId = Number(value)
+    if (Number.isInteger(malId) && malId > 0) ids.add(malId)
+    if (ids.size >= MAX_REMOVALS) break
+  }
+  return [...ids]
 }
 
 async function currentUserId(): Promise<string | null> {
@@ -56,22 +83,43 @@ async function currentUserId(): Promise<string | null> {
   }
 }
 
+async function progressEtag(userId: string): Promise<string> {
+  const [summary] = await db()
+    .select({
+      count: sql<string>`count(*)::text`,
+      newest: sql<string>`coalesce(max(${watchProgress.updatedAt}), 0)::text`,
+      total: sql<string>`coalesce(sum(${watchProgress.updatedAt}), 0)::text`,
+    })
+    .from(watchProgress)
+    .where(eq(watchProgress.userId, userId))
+  const parts = [summary?.count ?? '0', summary?.newest ?? '0', summary?.total ?? '0']
+  return `W/"${parts.join('-')}"`
+}
+
 function unauthorized(): Response {
   return Response.json({ error: 'Unauthorized' }, { status: 401 })
 }
 
-export async function GET(): Promise<Response> {
+function ok(): Response {
+  return Response.json({ ok: true }, { headers: NO_STORE })
+}
+
+export async function GET(request: Request): Promise<Response> {
   const userId = await currentUserId()
   if (!userId) return unauthorized()
   try {
+    const etag = await progressEtag(userId)
+    if (request.headers.get('if-none-match') === etag) {
+      return new Response(null, { status: 304, headers: { etag, ...NO_STORE } })
+    }
     const rows = await db()
-      .select()
+      .select(PROGRESS_COLUMNS)
       .from(watchProgress)
       .where(eq(watchProgress.userId, userId))
       .orderBy(desc(watchProgress.updatedAt))
-    return Response.json({ data: rows })
+    return Response.json({ data: rows }, { headers: { etag, ...NO_STORE } })
   } catch {
-    return Response.json({ error: 'Failed to load progress' }, { status: 500 })
+    return Response.json({ error: 'Failed to load progress' }, { status: 500, headers: NO_STORE })
   }
 }
 
@@ -79,8 +127,12 @@ export async function PUT(request: Request): Promise<Response> {
   const userId = await currentUserId()
   if (!userId) return unauthorized()
   const body = (await request.json().catch(() => null)) as { items?: unknown } | null
-  if (!body || !Array.isArray(body.items)) return Response.json({ error: 'Invalid body' }, { status: 400 })
-  if (body.items.length > 500) return Response.json({ error: 'Too many items' }, { status: 400 })
+  if (!body || !Array.isArray(body.items)) {
+    return Response.json({ error: 'Invalid body' }, { status: 400, headers: NO_STORE })
+  }
+  if (body.items.length > MAX_ITEMS) {
+    return Response.json({ error: 'Too many items' }, { status: 400, headers: NO_STORE })
+  }
 
   const rows = new Map<string, ProgressRow>()
   for (const item of body.items) {
@@ -88,7 +140,7 @@ export async function PUT(request: Request): Promise<Response> {
     const row = toRow(userId, item as ProgressInput)
     if (row) rows.set(`${row.malId}:${row.episodeNumber}`, row)
   }
-  if (rows.size === 0) return Response.json({ ok: true })
+  if (rows.size === 0) return ok()
 
   try {
     await db()
@@ -104,9 +156,9 @@ export async function PUT(request: Request): Promise<Response> {
         },
         setWhere: sql`excluded.updated_at > ${watchProgress.updatedAt}`,
       })
-    return Response.json({ ok: true })
+    return ok()
   } catch {
-    return Response.json({ error: 'Failed to save progress' }, { status: 500 })
+    return Response.json({ error: 'Failed to save progress' }, { status: 500, headers: NO_STORE })
   }
 }
 
@@ -114,20 +166,20 @@ export async function DELETE(request: Request): Promise<Response> {
   const userId = await currentUserId()
   if (!userId) return unauthorized()
   const url = new URL(request.url)
-  const malId = Number(url.searchParams.get('malId'))
   try {
     if (url.searchParams.get('all') === '1') {
       await db().delete(watchProgress).where(eq(watchProgress.userId, userId))
-      return Response.json({ ok: true })
+      return ok()
     }
-    if (Number.isInteger(malId) && malId > 0) {
-      await db()
-        .delete(watchProgress)
-        .where(and(eq(watchProgress.userId, userId), eq(watchProgress.malId, malId)))
-      return Response.json({ ok: true })
+    const malIds = parseRemovals(url.searchParams)
+    if (malIds.length === 0) {
+      return Response.json({ error: 'Invalid body' }, { status: 400, headers: NO_STORE })
     }
-    return Response.json({ error: 'Invalid body' }, { status: 400 })
+    await db()
+      .delete(watchProgress)
+      .where(and(eq(watchProgress.userId, userId), inArray(watchProgress.malId, malIds)))
+    return ok()
   } catch {
-    return Response.json({ error: 'Failed to delete progress' }, { status: 500 })
+    return Response.json({ error: 'Failed to delete progress' }, { status: 500, headers: NO_STORE })
   }
 }

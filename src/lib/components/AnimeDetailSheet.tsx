@@ -11,11 +11,10 @@ interface AnimeDetailSheetProps {
   malId: number
   thumbnail?: string
   title?: string
-  onclose?: () => void
   children: ReactNode
 }
 
-export function AnimeDetailSheet({ malId, thumbnail, title, onclose, children }: AnimeDetailSheetProps) {
+export function AnimeDetailSheet({ malId, thumbnail, title, children }: AnimeDetailSheetProps) {
   const router = useRouter()
   const scrollKey = `sheet:${malId}`
   const setContentScroll = useScrollMemory<HTMLDivElement>(scrollKey)
@@ -29,8 +28,7 @@ export function AnimeDetailSheet({ malId, thumbnail, title, onclose, children }:
   }, [malId, scrollKey])
 
   function close() {
-    if (onclose) onclose()
-    else router.back()
+    router.back()
   }
 
   return (
@@ -40,7 +38,7 @@ export function AnimeDetailSheet({ malId, thumbnail, title, onclose, children }:
         <Drawer.Content
           aria-describedby={undefined}
           data-spatial-scope
-          className="fixed inset-x-0 bottom-0 z-50 flex h-[80vh] flex-col rounded-t-2xl bg-background shadow-2xl shadow-black/70 overflow-hidden outline-none"
+          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex h-[80vh] w-full max-w-5xl flex-col rounded-t-2xl bg-background shadow-2xl shadow-black/70 overflow-hidden outline-none"
         >
           <Drawer.Title className="sr-only">{title ?? 'Anime detail'}</Drawer.Title>
           <div className="relative shrink-0 flex justify-center pt-3 pb-2">

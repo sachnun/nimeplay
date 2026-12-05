@@ -10,7 +10,7 @@ import { EmptyState } from './EmptyState'
 
 interface AnimeGridProps {
   pageType: AnimeStatus
-  initialData: PageData<AnimeCard>
+  initialData?: PageData<AnimeCard>
   showDay?: boolean
   nextPageType?: AnimeStatus
   nextShowDay?: boolean
@@ -33,7 +33,7 @@ export function AnimeGrid({
     queryKey: ['anime', pageType],
     queryFn: ({ pageParam }) => fetchAnimePage(pageType, pageParam),
     initialPageParam: 1,
-    initialData: { pages: [initialData], pageParams: [1] },
+    initialData: initialData ? { pages: [initialData], pageParams: [1] } : undefined,
     getNextPageParam: nextPageParam,
   })
 
@@ -53,6 +53,7 @@ export function AnimeGrid({
   const loading = primary.isFetching || next.isFetching
   const hasError = primary.isError || next.isError
   const showPlane = hasError && !hasAnyCard
+  const showSkeleton = !hasAnyCard && loading
 
   const loadMore = () => {
     if (primary.hasNextPage) void primary.fetchNextPage({ cancelRefetch: false })
@@ -94,6 +95,14 @@ export function AnimeGrid({
   return (
     <div>
       <div className="anime-grid">
+        {showSkeleton
+          ? Array.from({ length: 12 }, (_, index) => (
+              <div
+                key={`skeleton-${index}`}
+                className="aspect-[3/4] w-full max-w-[200px] animate-pulse rounded-t-lg bg-white/10"
+              />
+            ))
+          : null}
         {displayCards.map((card, index) => (
           <AnimePosterCard
             key={card.key}

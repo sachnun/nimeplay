@@ -2,6 +2,7 @@ import { computeCacheKey, FALLBACK_BUILD_ID } from '@opennextjs/cloudflare/overr
 
 const ENTRY_ORIGIN = 'https://incremental-cache.nimeplay.internal'
 const ENTRY_TTL_SECONDS = 86400
+const ENTRY_TTL_MS = 600_000
 const CACHE_PREFIX = 'incremental-cache'
 
 type CacheEntryType = 'cache' | 'fetch' | 'composable'
@@ -40,7 +41,8 @@ const isrCache = {
 
       const entry = (await response.json()) as StoredEntry
       if (!entry || typeof entry.lastModified !== 'number') return null
-      return entry
+      if (Date.now() - entry.lastModified > ENTRY_TTL_MS) return null
+      return { value: entry.value, lastModified: Date.now() }
     } catch {
       return null
     }

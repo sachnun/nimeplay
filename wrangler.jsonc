@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "nimeplay",
-  "main": ".open-next/worker.js",
+  "main": "./worker.ts",
   "compatibility_date": "2026-09-11",
   "compatibility_flags": ["nodejs_compat", "nodejs_als", "global_fetch_strictly_public"],
   "assets": {

@@ -52,6 +52,7 @@
     "node_modules",
     "drizzle",
     ".next",
-    ".open-next"
+    ".open-next",
+    "worker.ts"
   ]
 }

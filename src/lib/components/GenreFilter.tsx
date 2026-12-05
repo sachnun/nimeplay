@@ -263,27 +263,19 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
             Search
           </button>
           {session?.user ? (
-            <>
-              <div className="menu-item pointer-events-none">
-                <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
-                <span className="truncate">{session.user.email}</span>
-              </div>
-              <button
-                type="button"
-                className="menu-item cursor-pointer"
-                onClick={async () => {
-                  await authClient.signOut()
-                  router.refresh()
-                }}
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                </svg>
-                Sign Out
-              </button>
-            </>
+            <button
+              type="button"
+              className="menu-item cursor-pointer"
+              onClick={async () => {
+                await authClient.signOut()
+                router.refresh()
+              }}
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+              </svg>
+              Sign Out
+            </button>
           ) : (
             <button
               type="button"
@@ -310,6 +302,11 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
             </svg>
           </Link>
+          {session?.user ? (
+            <div className="mt-1 truncate border-t border-zinc-800 px-3 pt-2 pb-1 text-xs text-zinc-500">
+              {session.user.name || session.user.email}
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>

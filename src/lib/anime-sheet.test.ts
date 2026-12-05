@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { ANIME_SHEET_DETAIL_RE, isAnimeSheetDevice, readSheetId, sheetHistoryState } from './anime-sheet'
+import { ANIME_SHEET_DETAIL_RE, isAnimeSheetDevice, isSheetPath, readSheetId, sheetHistoryState } from './anime-sheet'
 
 describe('ANIME_SHEET_DETAIL_RE', () => {
   test('matches anime detail paths', () => {
@@ -29,6 +29,22 @@ describe('readSheetId', () => {
     expect(readSheetId({ animeSheet: -3 })).toBe(0)
     expect(readSheetId({ animeSheet: 1.5 })).toBe(0)
     expect(readSheetId({ animeSheet: '9' })).toBe(0)
+  })
+})
+
+describe('isSheetPath', () => {
+  test('keeps the sheet on its own detail and episode paths', () => {
+    expect(isSheetPath(5, '/anime/5')).toBe(true)
+    expect(isSheetPath(5, '/anime/5/')).toBe(true)
+    expect(isSheetPath(5, '/anime/5/12')).toBe(true)
+  })
+
+  test('releases the sheet on other paths', () => {
+    expect(isSheetPath(5, '/')).toBe(false)
+    expect(isSheetPath(5, '/action')).toBe(false)
+    expect(isSheetPath(5, '/anime/55')).toBe(false)
+    expect(isSheetPath(5, '/anime/6/1')).toBe(false)
+    expect(isSheetPath(0, '/anime/0')).toBe(false)
   })
 })
 

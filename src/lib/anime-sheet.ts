@@ -14,6 +14,11 @@ export function sheetHistoryState(id: number): Record<string, unknown> {
   return { [ANIME_SHEET_STATE_KEY]: id }
 }
 
+export function isSheetPath(malId: number, pathname: string): boolean {
+  if (malId <= 0) return false
+  return pathname === `/anime/${malId}` || pathname.startsWith(`/anime/${malId}/`)
+}
+
 export function isAnimeSheetDevice(): boolean {
   if (typeof window === 'undefined') return false
   return window.matchMedia(ANIME_SHEET_DEVICE_QUERY).matches

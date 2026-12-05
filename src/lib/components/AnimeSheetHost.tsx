@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { fetchAnimeDetail } from '#lib/api'
-import { ANIME_SHEET_DETAIL_RE, isAnimeSheetDevice, readSheetId, sheetHistoryState } from '#lib/anime-sheet'
+import { ANIME_SHEET_DETAIL_RE, isAnimeSheetDevice, isSheetPath, readSheetId, sheetHistoryState } from '#lib/anime-sheet'
 import { AnimeDetailContent } from './AnimeDetailContent'
 import { AnimeDetailSheet } from './AnimeDetailSheet'
 
@@ -39,6 +39,7 @@ export function AnimeSheetHost({ children }: { children: ReactNode }) {
       if (target.target && target.target !== '_self') return
       const url = new URL(target.href, window.location.origin)
       if (url.origin !== window.location.origin) return
+      if (malId > 0 && !isSheetPath(malId, url.pathname)) setMalId(0)
       if (!ANIME_SHEET_DETAIL_RE.test(url.pathname)) return
       const id = Number(url.pathname.split('/')[2])
       if (!Number.isInteger(id) || id <= 0) return
@@ -48,7 +49,7 @@ export function AnimeSheetHost({ children }: { children: ReactNode }) {
     }
     document.addEventListener('click', onClick, true)
     return () => document.removeEventListener('click', onClick, true)
-  }, [])
+  }, [malId])
 
   return (
     <>

@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import { EpisodePlayer } from '#lib/components/EpisodePlayer'
 import { LoadingShell } from '#lib/components/player/LoadingShell'
-import { episodeInfo, episodeNumbers as loadEpisodeNumbers, resolvedEpisode } from '#lib/server/data'
+import { episodeNumbers as loadEpisodeNumbers, resolvedEpisode } from '#lib/server/data'
 import { preloadPoster } from '#lib/server/preload'
 import { episodeDescription, SITE_NAME } from '#lib/shared/site'
 
@@ -13,10 +13,7 @@ async function loadEpisodeHeader(rawMalId: string, rawEpisode: string) {
   if (malId <= 0) return { malId, episodeNumber, data: null }
   const resolved = await resolvedEpisode(malId, episodeNumber).catch(() => null)
   if (!resolved) return { malId, episodeNumber, data: null }
-  const [info, episodes] = await Promise.all([
-    episodeInfo(malId, episodeNumber).catch(() => null),
-    loadEpisodeNumbers(resolved.animeId).catch(() => []),
-  ])
+  const episodes = await loadEpisodeNumbers(resolved.animeId).catch(() => [])
   return {
     malId,
     episodeNumber,
@@ -24,11 +21,11 @@ async function loadEpisodeHeader(rawMalId: string, rawEpisode: string) {
       anime: { malId, title: resolved.anime.title, thumbnail: resolved.anime.thumbnail },
       episodeNumber,
       episode: {
-        title: info?.title ?? `${resolved.anime.title} Episode ${episodeNumber}`,
-        thumbnail: info?.thumbnail || resolved.anime.thumbnail,
-        sources: info?.servers ?? [],
+        title: `${resolved.anime.title} Episode ${episodeNumber}`,
+        thumbnail: resolved.anime.thumbnail,
+        sources: [],
       },
-      episodes: info?.episodes.length ? info.episodes : episodes,
+      episodes: episodes.length > 0 ? episodes : [],
     },
   }
 }

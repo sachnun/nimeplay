@@ -6,7 +6,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { useDebounceValue, useMediaQuery } from 'usehooks-ts'
-import { searchAnime } from '#lib/actions'
+import { searchAnime } from '#lib/api'
 
 interface SearchBarProps {
   open: boolean

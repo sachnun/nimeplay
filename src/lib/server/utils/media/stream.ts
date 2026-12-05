@@ -1,8 +1,6 @@
 import { SHORT_LINK_TTL_MS, isShortLinkId, recallStreamLink, rememberStreamLink } from './stream-links'
 
 const STREAM_PATH = '/api/stream'
-const FILE_NAME_MAX = 48
-const SAFE_FILE_NAME = /^[a-z0-9][a-z0-9._-]*$/i
 const FILE_EXTENSIONS = new Set([
   'm3u8',
   'ts',
@@ -39,15 +37,8 @@ export function streamFileExtension(rawUrl: string, fallback = 'ts'): string {
   return FILE_EXTENSIONS.has(ext) ? ext : fallback
 }
 
-export function streamFileName(rawUrl: string, fallback = 'segment', extension?: string): string {
-  const ext = extension ?? streamFileExtension(rawUrl)
-  const base = pathnameOf(rawUrl).split('/').pop()?.replace(/\.[a-z0-9]+$/i, '') ?? ''
-  const safe = base.length > 0 && base.length <= FILE_NAME_MAX && SAFE_FILE_NAME.test(base) ? base : fallback
-  return `${safe}.${ext}`
-}
-
-export function proxiedStreamPath(token: string, fileName?: string): string {
-  return `${STREAM_PATH}/${token}${fileName ? `/${fileName}` : ''}`
+export function proxiedStreamPath(token: string, extension?: string): string {
+  return `${STREAM_PATH}/${token}${extension ? `.${extension}` : ''}`
 }
 
 export function tokenFromStreamPath(segments: string[] | undefined): string {
@@ -62,7 +53,7 @@ export async function streamPlayPath(
   ttlMs: number = SHORT_LINK_TTL_MS,
 ): Promise<string> {
   const id = await rememberStreamLink(url, headers, megaKey, ttlMs)
-  return proxiedStreamPath(id, streamFileName(url))
+  return proxiedStreamPath(id, streamFileExtension(url))
 }
 
 export async function proxiedStreamUrl(rawUrl: string, baseUrl?: string): Promise<string> {

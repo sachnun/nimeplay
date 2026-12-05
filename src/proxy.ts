@@ -15,7 +15,7 @@ interface CacheRule {
 }
 
 const CACHE_RULES: CacheRule[] = [
-  { test: pathname => pathname.startsWith('/media/'), header: 'public, max-age=86400, s-maxage=86400' },
+  { test: pathname => pathname.startsWith('/media/'), header: 'public, max-age=31536000, s-maxage=31536000, immutable' },
   { test: pathname => pathname === '/api/v1/genres', header: 'public, max-age=3600, s-maxage=3600' },
   { test: pathname => pathname === '/api/v1/anime', header: 'public, max-age=60, s-maxage=60' },
   { test: pathname => /^\/api\/v1\/anime\/\d+$/.test(pathname), header: 'public, max-age=60, s-maxage=60' },

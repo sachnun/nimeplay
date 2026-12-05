@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import { EpisodePlayer } from '#lib/components/EpisodePlayer'
 import { LoadingShell } from '#lib/components/player/LoadingShell'
-import { episodeNumbers as loadEpisodeNumbers, resolvedEpisode } from '#lib/server/data'
+import { episodeInfo, episodeNumbers as loadEpisodeNumbers, resolvedEpisode } from '#lib/server/data'
 
 async function loadEpisodeHeader(rawMalId: string, rawEpisode: string) {
   const malId = Number(rawMalId) || 0
@@ -11,7 +11,10 @@ async function loadEpisodeHeader(rawMalId: string, rawEpisode: string) {
   if (malId <= 0) return { malId, episodeNumber, data: null }
   const resolved = await resolvedEpisode(malId, episodeNumber).catch(() => null)
   if (!resolved) return { malId, episodeNumber, data: null }
-  const episodes = await loadEpisodeNumbers(resolved.animeId).catch(() => [])
+  const [info, episodes] = await Promise.all([
+    episodeInfo(malId, episodeNumber).catch(() => null),
+    loadEpisodeNumbers(resolved.animeId).catch(() => []),
+  ])
   return {
     malId,
     episodeNumber,
@@ -19,19 +22,22 @@ async function loadEpisodeHeader(rawMalId: string, rawEpisode: string) {
       anime: { malId, title: resolved.anime.title, thumbnail: resolved.anime.thumbnail },
       episodeNumber,
       episode: {
-        title: `${resolved.anime.title} Episode ${episodeNumber}`,
-        thumbnail: resolved.anime.thumbnail,
-        sources: [],
+        title: info?.title ?? `${resolved.anime.title} Episode ${episodeNumber}`,
+        thumbnail: info?.thumbnail || resolved.anime.thumbnail,
+        sources: info?.servers ?? [],
       },
-      episodes: episodes.length > 0 ? episodes : [],
+      episodes: info?.episodes.length ? info.episodes : episodes,
     },
   }
 }
 
 export async function generateMetadata({ params }: PageProps<'/anime/[malId]/[episode]'>): Promise<Metadata> {
   const { malId, episode } = await params
-  const header = await loadEpisodeHeader(malId, episode)
-  return { title: header.data?.episode.title ?? 'Nimeplay' }
+  const malIdNumber = Number(malId) || 0
+  const episodeNumber = Number(episode) || 0
+  if (malIdNumber <= 0 || episodeNumber <= 0) return { title: 'Nimeplay' }
+  const resolved = await resolvedEpisode(malIdNumber, episodeNumber).catch(() => null)
+  return { title: resolved ? `${resolved.anime.title} Episode ${episodeNumber}` : 'Nimeplay' }
 }
 
 export default function EpisodePage({ params }: PageProps<'/anime/[malId]/[episode]'>) {

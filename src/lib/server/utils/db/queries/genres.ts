@@ -78,7 +78,6 @@ export async function getGenreAnimePage(
     malId: row.malId,
     title: row.title,
     thumbnail: posterSrc(row.posterKey),
-    studio: '',
     episodes: row.episodeCount > 0 ? `${row.episodeCount} Eps` : '',
     rating: row.rating,
     genres: row.genres,

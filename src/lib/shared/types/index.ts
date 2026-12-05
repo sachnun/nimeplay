@@ -26,7 +26,6 @@ export interface GenreAnimeCard {
   malId: number
   title: string
   thumbnail: string
-  studio: string
   episodes: string
   rating: string
   genres: string

@@ -1,5 +1,5 @@
 import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from 'react'
-import { fetchEpisodeInfo, fetchEpisodeStream } from '#lib/api'
+import { fetchEpisodeInfo, fetchEpisodeStream, fetchSkipTimes } from '#lib/actions'
 import type { EpisodeInfo, EpisodeMeta, EpisodeStream, MirrorCandidate, SkipTime } from '#lib/types'
 import {
   RECOVERY_COOLDOWN_MS,
@@ -17,7 +17,6 @@ import { AutoNextCountdown } from './countdown'
 import { ProgressTracker } from './progress'
 import { registerVideoEvents } from './video-events'
 import { mediaArtwork, setMediaHandler, setMediaPlaybackState, updateMediaMetadata } from './session'
-import { fetchSkipTimes } from '#lib/skip'
 import { getAutoSkip, getEpisodeStatus, progressKey, saveProgress, setAutoSkip } from '#lib/storage'
 
 export interface EpisodePlayerProps {

@@ -2,7 +2,7 @@
 
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { fetchGenrePage } from '#lib/api'
+import { fetchGenrePage } from '#lib/actions'
 import { syncProgressMap, useProgressMap } from '#lib/progress-map'
 import type { GenreAnimeCard, PageData } from '#lib/types'
 import { useInfiniteScroll } from '#lib/use-infinite-scroll'

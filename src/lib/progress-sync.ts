@@ -1,5 +1,11 @@
 import type { WatchProgress } from '#lib/types'
 import {
+  clearWatchProgress,
+  pullWatchProgress,
+  pushWatchProgress,
+  removeWatchProgress,
+} from '#lib/actions'
+import {
   applyRemoteProgress,
   clearAllProgress,
   getAllProgress,
@@ -8,14 +14,9 @@ import {
   type ProgressChange,
 } from '#lib/storage'
 
-const API = '/api/v1/progress'
 const OWNER_KEY = 'nimeplay:progress-owner'
 const FLUSH_DELAY_MS = 800
 const RETRY_DELAY_MS = 15_000
-
-interface ProgressResponse {
-  data?: WatchProgress[]
-}
 
 let userId: string | null = null
 let unsubscribe: (() => void) | null = null
@@ -54,17 +55,6 @@ function scheduleFlush(delay = FLUSH_DELAY_MS): void {
   }, delay)
 }
 
-async function send(method: 'PUT' | 'DELETE' | 'GET', query = '', body?: unknown): Promise<Response> {
-  const url = `${API}${query}`
-  if (method === 'GET') return fetch(url, { method, credentials: 'same-origin' })
-  const init: RequestInit = { method, credentials: 'same-origin' }
-  if (body !== undefined) {
-    init.headers = { 'content-type': 'application/json' }
-    init.body = JSON.stringify(body)
-  }
-  return fetch(url, init)
-}
-
 async function flush(): Promise<void> {
   if (!userId || !isBrowser()) return
   if (flushing) {
@@ -74,19 +64,16 @@ async function flush(): Promise<void> {
   flushing = true
   try {
     if (pendingClear) {
-      const response = await send('DELETE', '?all=1')
-      if (!response.ok) throw new Error(`Clear failed: ${response.status}`)
+      await clearWatchProgress()
       pendingClear = false
     }
     for (const malId of pendingRemovals) {
-      const response = await send('DELETE', `?malId=${malId}`)
-      if (!response.ok) throw new Error(`Remove failed: ${response.status}`)
+      await removeWatchProgress(malId)
       pendingRemovals.delete(malId)
     }
     if (pending.size > 0) {
       const items = [...pending.values()]
-      const response = await send('PUT', '', { items })
-      if (!response.ok) throw new Error(`Save failed: ${response.status}`)
+      await pushWatchProgress(items)
       for (const item of items) pending.delete(progressKey(item.malId, item.episodeNumber))
     }
   } catch {
@@ -122,11 +109,9 @@ export async function pullProgress(): Promise<void> {
   pullInFlight = (async () => {
     await flush()
     if (!userId) return
-    const response = await send('GET')
-    if (!response.ok) return
-    const body = (await response.json()) as ProgressResponse
-    if (!Array.isArray(body.data)) return
-    await applyRemoteProgress(body.data, new Set(pending.keys()))
+    const data = await pullWatchProgress()
+    if (!Array.isArray(data)) return
+    await applyRemoteProgress(data, new Set(pending.keys()))
   })()
     .catch(() => {})
     .finally(() => {

@@ -1,5 +1,7 @@
 export type { AnimeCard, AnimeCharacter, AnimeDetail, Genre, GenreAnimeCard, SearchResult } from '#lib/shared/types'
 
+export type AnimeStatus = 'ONGOING' | 'COMPLETED'
+
 export interface EpisodeSource {
   server: string
   quality: string
@@ -19,7 +21,6 @@ export interface EpisodeMeta {
 }
 
 export interface EpisodeInfo {
-  anime: { malId: number; title: string; thumbnail: string }
   episodeNumber: number
   episode: EpisodeMeta
   episodes: number[]

@@ -2,9 +2,9 @@
 
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { fetchAnimePage, type AnimeStatus } from '#lib/api'
+import { fetchAnimePage } from '#lib/actions'
 import { syncProgressMap, useProgressMap } from '#lib/progress-map'
-import type { AnimeCard, PageData } from '#lib/types'
+import type { AnimeCard, AnimeStatus, PageData } from '#lib/types'
 import { useInfiniteScroll } from '#lib/use-infinite-scroll'
 import { AnimePosterCard } from './AnimePosterCard'
 import { EmptyState } from './EmptyState'

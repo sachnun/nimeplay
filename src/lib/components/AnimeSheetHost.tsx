@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { fetchAnimeDetail } from '#lib/api'
+import { fetchAnimeDetail } from '#lib/actions'
 import { ANIME_SHEET_DETAIL_RE, isAnimeSheetDevice } from '#lib/anime-sheet'
 import { AnimeDetailContent } from './AnimeDetailContent'
 import { AnimeDetailSheet } from './AnimeDetailSheet'

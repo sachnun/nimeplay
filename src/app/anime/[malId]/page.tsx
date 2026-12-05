@@ -9,6 +9,8 @@ import type { AnimeDetail } from '#lib/shared/types'
 
 const DESCRIPTION_LIMIT = 160
 
+export const revalidate = 300
+
 async function loadAnime(rawMalId: string) {
   const malId = Number(rawMalId) || 0
   if (malId <= 0) return null

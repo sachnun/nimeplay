@@ -5,6 +5,8 @@ import { GenreGrid } from '#lib/components/GenreGrid'
 import { genreList, genrePage as loadGenrePage } from '#lib/server/data'
 import { preloadPoster } from '#lib/server/preload'
 
+export const revalidate = 300
+
 async function resolveGenre(rawSlug: string) {
   const slug = (rawSlug || '').toLowerCase()
   const [genres, genrePage] = await Promise.all([genreList(), loadGenrePage(slug, 1)])

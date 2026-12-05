@@ -5,7 +5,7 @@ import type { AnimeCard, PageData } from '#lib/types'
 import { animePage } from '#lib/server/data'
 import { preloadPoster } from '#lib/server/preload'
 
-const empty: PageData<AnimeCard> = { anime: [], totalPages: 1 }
+export const revalidate = 120
 
 export default function HomePage() {
   return (
@@ -18,24 +18,16 @@ export default function HomePage() {
 }
 
 async function HomeContent() {
-  const home = await Promise.allSettled([animePage('ONGOING', 1), animePage('COMPLETED', 1)])
-  const ongoing = home[0].status === 'fulfilled' ? home[0].value : empty
-  const completed = home[1].status === 'fulfilled' ? home[1].value : empty
-  const failed = home.some(result => result.status === 'rejected')
-
-  if (failed) return <EmptyState />
+  let ongoing: PageData<AnimeCard>
+  try {
+    ongoing = await animePage('ONGOING', 1)
+  } catch {
+    return <EmptyState />
+  }
 
   preloadPoster(ongoing.anime[0]?.thumbnail)
 
-  return (
-    <AnimeGrid
-      pageType="ONGOING"
-      initialData={ongoing}
-      nextPageType="COMPLETED"
-      nextInitialData={completed}
-      nextShowDay={false}
-    />
-  )
+  return <AnimeGrid pageType="ONGOING" initialData={ongoing} nextPageType="COMPLETED" nextShowDay={false} />
 }
 
 function HomeSkeleton() {

@@ -13,7 +13,6 @@ interface AnimeGridProps {
   initialData: PageData<AnimeCard>
   showDay?: boolean
   nextPageType?: AnimeStatus
-  nextInitialData?: PageData<AnimeCard>
   nextShowDay?: boolean
 }
 
@@ -26,7 +25,6 @@ export function AnimeGrid({
   initialData,
   showDay = true,
   nextPageType,
-  nextInitialData,
   nextShowDay = false,
 }: AnimeGridProps) {
   const progressMap = useProgressMap()
@@ -39,16 +37,15 @@ export function AnimeGrid({
     getNextPageParam: nextPageParam,
   })
 
+  const primaryEnd = !primary.hasNextPage
+
   const next = useInfiniteQuery({
     queryKey: ['anime', nextPageType],
     queryFn: ({ pageParam }) => fetchAnimePage(nextPageType ?? pageType, pageParam),
     initialPageParam: 1,
-    initialData: nextInitialData ? { pages: [nextInitialData], pageParams: [1] } : undefined,
-    enabled: Boolean(nextPageType),
+    enabled: Boolean(nextPageType) && primaryEnd,
     getNextPageParam: nextPageParam,
   })
-
-  const primaryEnd = !primary.hasNextPage
 
   const primaryAnime = primary.data?.pages.flatMap(page => page.anime) ?? []
   const nextAnime = primaryEnd ? (next.data?.pages.flatMap(page => page.anime) ?? []) : []

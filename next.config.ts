@@ -5,7 +5,6 @@ initOpenNextCloudflareForDev()
 
 const nextConfig: NextConfig = {
   experimental: {
-    inlineCss: true,
     staleTimes: { dynamic: 300, static: 300 },
   },
   images: { unoptimized: true },

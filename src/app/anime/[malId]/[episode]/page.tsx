@@ -65,6 +65,8 @@ export async function generateMetadata({ params }: PageProps<'/anime/[malId]/[ep
   }
 }
 
+export const revalidate = 300
+
 export default function EpisodePage({ params }: PageProps<'/anime/[malId]/[episode]'>) {
   return (
     <Suspense fallback={<LoadingShell message="Menyiapkan player..." />}>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { getContinueWatching, getEpisodeProgressMap } from '#lib/storage'
+import { pullProgress } from '#lib/progress-sync'
 
 export interface ProgressEntry {
   malId: number
@@ -36,6 +37,7 @@ export function getProgressMapServerSnapshot(): ReadonlyMap<number, ProgressEntr
 
 export async function syncProgressMap(fallback: ProgressEntry[] = []): Promise<void> {
   try {
+    await pullProgress()
     const all = await getContinueWatching()
     const next = all.length > 0 ? all : fallback
     entries = new Map(next.map(item => [item.malId, item]))
@@ -56,7 +58,8 @@ export function useEpisodeProgress(malId: number): Record<string, number> {
   useEffect(() => {
     let cancelled = false
     const refresh = () => {
-      void getEpisodeProgressMap(malId)
+      void pullProgress()
+        .then(() => getEpisodeProgressMap(malId))
         .then(progress => {
           if (!cancelled) setEpisodeProgress(progress)
         })

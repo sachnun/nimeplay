@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { fetchSummaries } from '#lib/api'
 import type { WatchProgress } from '#lib/storage'
 import { clearAllProgress, getContinueWatching, removeAnimeProgress } from '#lib/storage'
+import { pullProgress } from '#lib/progress-sync'
 import { AnimePosterCard } from './AnimePosterCard'
 
 interface HistoryItem extends WatchProgress {
@@ -23,6 +24,7 @@ export function HistoryView() {
   const loadHistory = useCallback(async () => {
     setLoading(true)
     try {
+      await pullProgress()
       const progressList = await getContinueWatching()
       if (progressList.length === 0) {
         setItems([])

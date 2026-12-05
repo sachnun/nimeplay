@@ -12,6 +12,22 @@ let dbPromise: Promise<IDBPDatabase> | null = null
 const BASE_STORES = ['progress', 'prefs']
 const LEGACY_V2_STORES = ['jikan', 'animeDetail', 'jikanData', 'skipTimes']
 
+export type ProgressChange =
+  | { type: 'upsert'; item: WatchProgress }
+  | { type: 'remove'; malId: number }
+  | { type: 'clear' }
+
+const progressListeners = new Set<(change: ProgressChange) => void>()
+
+export function subscribeProgressChanges(listener: (change: ProgressChange) => void): () => void {
+  progressListeners.add(listener)
+  return () => progressListeners.delete(listener)
+}
+
+function notifyProgress(change: ProgressChange): void {
+  for (const listener of progressListeners) listener(change)
+}
+
 function isBrowser(): boolean {
   return typeof window !== 'undefined' && typeof indexedDB !== 'undefined'
 }
@@ -61,22 +77,22 @@ export function progressKey(malId: number, episodeNumber: number): string {
 export async function markWatched(key: string, data: Omit<WatchProgress, 'updatedAt'>): Promise<void> {
   if (!isBrowser()) return
   const db = await getDb()
-  await db.put(
-    'progress',
-    {
-      ...data,
-      currentTime: Math.max(data.currentTime, data.duration),
-      duration: Math.max(data.duration, 1),
-      updatedAt: Date.now(),
-    },
-    key,
-  )
+  const item: WatchProgress = {
+    ...data,
+    currentTime: Math.max(data.currentTime, data.duration),
+    duration: Math.max(data.duration, 1),
+    updatedAt: Date.now(),
+  }
+  await db.put('progress', item, key)
+  notifyProgress({ type: 'upsert', item })
 }
 
 export async function saveProgress(key: string, data: Omit<WatchProgress, 'updatedAt'>): Promise<void> {
   if (!isBrowser()) return
   const db = await getDb()
-  await db.put('progress', { ...data, updatedAt: Date.now() }, key)
+  const item: WatchProgress = { ...data, updatedAt: Date.now() }
+  await db.put('progress', item, key)
+  notifyProgress({ type: 'upsert', item })
 }
 
 export async function getProgress(key: string): Promise<WatchProgress | null> {
@@ -89,7 +105,7 @@ export async function getProgress(key: string): Promise<WatchProgress | null> {
   }
 }
 
-async function getAllProgress(): Promise<WatchProgress[]> {
+export async function getAllProgress(): Promise<WatchProgress[]> {
   if (!isBrowser()) return []
   try {
     const db = await getDb()
@@ -98,6 +114,18 @@ async function getAllProgress(): Promise<WatchProgress[]> {
   } catch {
     return []
   }
+}
+
+export async function mergeProgress(items: WatchProgress[]): Promise<WatchProgress[]> {
+  if (!isBrowser() || items.length === 0) return getAllProgress()
+  const db = await getDb()
+  for (const item of items) {
+    if (!Number.isFinite(item.malId) || !Number.isFinite(item.episodeNumber)) continue
+    const key = progressKey(item.malId, item.episodeNumber)
+    const local = (await db.get('progress', key)) as WatchProgress | undefined
+    if (!local || item.updatedAt > local.updatedAt) await db.put('progress', item, key)
+  }
+  return getAllProgress()
 }
 
 function getProgressRatio(progress: Pick<WatchProgress, 'currentTime' | 'duration'> | null): number {
@@ -121,6 +149,21 @@ async function getProgressStatus(
 ): Promise<WatchProgressStatus> {
   const actual = typeof progress === 'string' ? await getProgress(progress) : progress
   return statusFromRatio(getProgressRatio(actual))
+}
+
+export async function applyRemoteProgress(items: WatchProgress[], preserve: Set<string>): Promise<void> {
+  if (!isBrowser()) return
+  const db = await getDb()
+  const remote = new Map(items.map(item => [progressKey(item.malId, item.episodeNumber), item]))
+  const keys = await db.getAllKeys('progress')
+  for (const key of keys) {
+    if (typeof key !== 'string' || preserve.has(key)) continue
+    if (!remote.has(key)) await db.delete('progress', key)
+  }
+  for (const [key, item] of remote) {
+    if (preserve.has(key)) continue
+    await db.put('progress', item, key)
+  }
 }
 
 export async function getContinueWatching(): Promise<WatchProgress[]> {
@@ -163,10 +206,12 @@ export async function removeAnimeProgress(malId: number): Promise<void> {
   await Promise.all(
     keys.filter(key => typeof key === 'string' && key.startsWith(prefix)).map(key => db.delete('progress', key)),
   )
+  notifyProgress({ type: 'remove', malId })
 }
 
 export async function clearAllProgress(): Promise<void> {
   if (!isBrowser()) return
   const db = await getDb()
   await db.clear('progress')
+  notifyProgress({ type: 'clear' })
 }

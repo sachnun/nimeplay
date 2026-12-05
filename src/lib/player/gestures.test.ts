@@ -1,7 +1,7 @@
 import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from 'react'
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
 import type { ControlsVisibility } from './controls'
-import { GestureController, type GestureHost } from './gestures'
+import { GestureController, SEEK_FIRST_STEP, SEEK_SPAM_STEP, SPEED_BOOST_RATE, type GestureHost } from './gestures'
 
 interface FakeVideo {
   currentTime: number
@@ -251,8 +251,20 @@ describe('GestureController taps and long press', () => {
     gestures.handleVideoTouchStart(touchStart(10, 50))
     gestures.handleVideoTouchEnd(touchEnd())
 
-    expect(calls.seekRelative).toEqual([-10])
-    expect(gestures.seekIndicator).toEqual({ side: 'left', seconds: 10 })
+    expect(calls.seekRelative).toEqual([-SEEK_FIRST_STEP])
+    expect(gestures.seekIndicator).toEqual({ side: 'left', seconds: SEEK_FIRST_STEP })
+  })
+
+  test('uses the spam step on repeated double taps', () => {
+    const { calls, gestures } = setup()
+
+    for (let tap = 0; tap < 4; tap++) {
+      gestures.handleVideoTouchStart(touchStart(90, 50))
+      gestures.handleVideoTouchEnd(touchEnd())
+    }
+
+    expect(calls.seekRelative).toEqual([SEEK_FIRST_STEP, SEEK_SPAM_STEP, SEEK_SPAM_STEP])
+    expect(gestures.seekIndicator).toEqual({ side: 'right', seconds: SEEK_FIRST_STEP + SEEK_SPAM_STEP * 2 })
   })
 
   test('starts speed boost after holding the right zone', () => {
@@ -262,7 +274,7 @@ describe('GestureController taps and long press', () => {
     jest.advanceTimersByTime(400)
 
     expect(gestures.speedBoost).toBe(true)
-    expect(video.playbackRate).toBe(3)
+    expect(video.playbackRate).toBe(SPEED_BOOST_RATE)
     expect(controls.hideNow).toHaveBeenCalled()
     expect(calls.buffers).toContain(120)
 
@@ -326,7 +338,7 @@ describe('GestureController taps and long press', () => {
     gestures.handleVideoPointerUp(pointerUp(90, 50))
     gestures.handleVideoPointerDown(pointerDown(90, 50))
     gestures.handleVideoPointerUp(pointerUp(90, 50))
-    expect(calls.seekRelative).toEqual([10])
+    expect(calls.seekRelative).toEqual([SEEK_FIRST_STEP])
   })
 
   test('clears speed boost and seeking state', () => {

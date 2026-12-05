@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 import type { EpisodeMeta } from '#lib/types'
 import { EpisodePlayer as EpisodePlayerStore } from '#lib/player/episode-player'
+import { SPEED_BOOST_RATE } from '#lib/player/gestures'
 import { BottomControls } from './player/BottomControls'
 import { EpisodeDrawer } from './player/EpisodeDrawer'
 import { LoadingShell } from './player/LoadingShell'
@@ -145,10 +146,10 @@ export function EpisodePlayer({ malId, episodeNumber, episode, episodes, animeTi
       ) : null}
 
       {state.speedBoost ? (
-        <div className="overlay-center">
+        <div className="absolute inset-x-0 top-16 z-[15] flex justify-center pointer-events-none">
           <div className="hud-pill">
             <FastForward className="w-5 h-5 text-white" />
-            <span className="text-sm font-semibold text-white">3x</span>
+            <span className="text-sm font-semibold text-white">{SPEED_BOOST_RATE}x</span>
           </div>
         </div>
       ) : null}

@@ -18,6 +18,10 @@ export interface GestureHost {
   readonly isFullscreen: () => boolean
 }
 
+export const SPEED_BOOST_RATE = 2
+export const SEEK_FIRST_STEP = 5
+export const SEEK_SPAM_STEP = 10
+
 export class GestureController {
   isSeeking = false
   seekIndicator: SeekIndicator = null
@@ -303,7 +307,8 @@ export class GestureController {
     }
     if (!isDoubleTap) return this.scheduleSingleToggle()
     this.clearPendingTap()
-    const delta = zone === 'left' ? -10 : 10
+    const step = this.seekAccumulator === 0 ? SEEK_FIRST_STEP : SEEK_SPAM_STEP
+    const delta = zone === 'left' ? -step : step
     this.host.seekRelative(delta)
     this.showSeekFeedback(zone, Math.abs(delta))
   }
@@ -333,7 +338,7 @@ export class GestureController {
     const video = this.host.video()
     if (!video) return
     this.host.setMaxBufferLength(120)
-    video.playbackRate = 3
+    video.playbackRate = SPEED_BOOST_RATE
     this.host.controls.hideNow()
     this.speedBoost = true
     this.host.emit()

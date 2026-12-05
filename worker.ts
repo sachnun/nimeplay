@@ -8,6 +8,7 @@ const HTML_TYPE = 'text/html'
 const SKIP_PREFIXES = ['/_next/', '/api/', '/media/', '/docs']
 
 interface PageCacheEnv {
+  PAGE_CACHE_VERSION?: string
   [key: string]: unknown
 }
 
@@ -24,6 +25,11 @@ function isPageRequest(request: Request): boolean {
   return !SKIP_PREFIXES.some(prefix => url.pathname.startsWith(prefix))
 }
 
+function keyFor(request: Request, version: string): Request {
+  const url = new URL(request.url)
+  return new Request(`https://page-cache.nimeplay.internal/${version}${url.pathname}`)
+}
+
 function isFresh(response: Response): boolean {
   const stamp = Number(response.headers.get(STAMP_HEADER) ?? 0)
   return stamp > 0 && Date.now() - stamp < FRESH_TTL_MS
@@ -35,7 +41,7 @@ function mark(response: Response, state: 'hit' | 'stale'): Response {
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
 }
 
-async function store(cache: Cache, request: Request, response: Response): Promise<void> {
+async function store(cache: Cache, key: Request, response: Response): Promise<void> {
   const type = response.headers.get('content-type') ?? ''
   if (!response.ok || !type.startsWith(HTML_TYPE)) return
   if (response.headers.has('set-cookie')) return
@@ -43,7 +49,7 @@ async function store(cache: Cache, request: Request, response: Response): Promis
   headers.set(STAMP_HEADER, String(Date.now()))
   headers.set(STATE_HEADER, 'store')
   headers.set('cache-control', `public, max-age=${STORE_TTL_SECONDS}`)
-  await cache.put(request, new Response(response.body, { status: response.status, headers }))
+  await cache.put(key, new Response(response.body, { status: response.status, headers }))
 }
 
 export default {
@@ -51,16 +57,17 @@ export default {
     const cache = pageCache()
     if (!cache || !isPageRequest(request)) return openNextWorker.fetch(request, env, ctx)
 
-    const cached = await cache.match(request)
+    const key = keyFor(request, env.PAGE_CACHE_VERSION ?? 'dev')
+    const cached = await cache.match(key)
     if (cached && isFresh(cached)) return mark(cached, 'hit')
 
     const response = await openNextWorker.fetch(request, env, ctx)
     if (response.status >= 500) {
       if (!cached) return response
-      ctx.waitUntil(store(cache, request, cached.clone()).catch(() => undefined))
+      ctx.waitUntil(store(cache, key, cached.clone()).catch(() => undefined))
       return mark(cached, 'stale')
     }
-    if (response.ok) ctx.waitUntil(store(cache, request, response.clone()).catch(() => undefined))
+    if (response.ok) ctx.waitUntil(store(cache, key, response.clone()).catch(() => undefined))
     return response
   },
 }

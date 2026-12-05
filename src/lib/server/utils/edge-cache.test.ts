@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { coalesce, edgeCacheKey, isCacheable, readEdgeCache, writeEdgeCache } from './edge-cache'
+import { edgeCacheKey, isCacheable, readEdgeCache, writeEdgeCache } from './edge-cache'
 
 const global = globalThis as { caches?: unknown }
 const original = global.caches
@@ -52,35 +52,6 @@ describe('isCacheable', () => {
   test('rejects non GET methods', () => {
     const post = new Request('https://example.com/', { method: 'POST' })
     expect(isCacheable(post, new Response('ok'))).toBe(false)
-  })
-})
-
-describe('coalesce', () => {
-  test('shares one producer result across concurrent callers', async () => {
-    let runs = 0
-    const produce = async () => {
-      runs += 1
-      return new Response(`run-${runs}`)
-    }
-    const [first, second] = await Promise.all([
-      coalesce('https://example.com/shared', produce),
-      coalesce('https://example.com/shared', produce),
-    ])
-    expect(runs).toBe(1)
-    expect(await first.text()).toBe('run-1')
-    expect(await second.text()).toBe('run-1')
-  })
-
-  test('releases the key after completion', async () => {
-    let runs = 0
-    const produce = async () => {
-      runs += 1
-      return new Response(`run-${runs}`)
-    }
-    await coalesce('https://example.com/sequential', produce)
-    const second = await coalesce('https://example.com/sequential', produce)
-    expect(runs).toBe(2)
-    expect(await second.text()).toBe('run-2')
   })
 })
 

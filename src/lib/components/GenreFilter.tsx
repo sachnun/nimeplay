@@ -25,20 +25,31 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
   const [hasMoreRight, setHasMoreRight] = useState(false)
   const [hasHistory, setHasHistory] = useState(false)
   const dragRef = useRef({ dragging: false, moved: false, startX: 0, startScroll: 0 })
+  const menuOpenRef = useRef(false)
 
   const positionMenu = useCallback(() => {
     const button = menuButtonRef.current
     if (!button) return
     const rect = button.getBoundingClientRect()
-    setMenuStyle({ top: `${rect.bottom + 8}px`, left: `${rect.left}px` })
+    const width = menuRef.current?.offsetWidth ?? 160
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))
+    setMenuStyle({ top: `${rect.bottom + 8}px`, left: `${left}px` })
+  }, [])
+
+  const closeMenu = useCallback(() => {
+    menuOpenRef.current = false
+    setMenuOpen(false)
   }, [])
 
   const toggleMenu = useCallback(() => {
-    setMenuOpen(current => {
-      if (!current) requestAnimationFrame(positionMenu)
-      return !current
-    })
-  }, [positionMenu])
+    if (menuOpenRef.current) {
+      closeMenu()
+      return
+    }
+    positionMenu()
+    menuOpenRef.current = true
+    setMenuOpen(true)
+  }, [closeMenu, positionMenu])
 
   const updateOverflow = useCallback(() => {
     const el = scrollRef.current
@@ -84,13 +95,13 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
       if (delta === 0) return
       event.preventDefault()
       node.scrollLeft = Math.min(max, Math.max(0, node.scrollLeft + delta))
-      if (menuOpen) positionMenu()
+      if (menuOpenRef.current) positionMenu()
     }
 
     function onClickOutside(event: MouseEvent) {
       const target = event.target as Node
       if (menuRef.current?.contains(target) || menuButtonRef.current?.contains(target)) return
-      setMenuOpen(false)
+      closeMenu()
     }
 
     function onVisibility() {
@@ -99,12 +110,12 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
           .then(items => setHasHistory(items.length > 0))
           .catch(() => setHasHistory(false))
       }
-      if (menuOpen) positionMenu()
+      if (menuOpenRef.current) positionMenu()
       updateOverflow()
     }
 
     function onResize() {
-      if (menuOpen) positionMenu()
+      if (menuOpenRef.current) positionMenu()
       updateOverflow()
     }
 
@@ -129,7 +140,7 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
       window.removeEventListener('resize', onResize)
       observer.disconnect()
     }
-  }, [centerSelected, menuOpen, positionMenu, updateOverflow])
+  }, [centerSelected, closeMenu, positionMenu, updateOverflow])
 
   function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
     if (event.pointerType !== 'mouse' || event.button !== 0) return
@@ -179,7 +190,7 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         onScroll={() => {
-          if (menuOpen) positionMenu()
+          if (menuOpenRef.current) positionMenu()
           updateOverflow()
         }}
         onDragStart={event => event.preventDefault()}
@@ -251,10 +262,10 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
       {menuOpen ? (
         <div
           ref={menuRef}
-          className="fixed w-40 bg-zinc-900 border border-zinc-800 rounded-xl shadow-2xl p-2 z-50"
+          className="fixed w-40 bg-zinc-900 border border-zinc-800 rounded-xl shadow-2xl p-2 z-50 origin-top-left animate-[fadeSlideIn_120ms_ease-out]"
           style={menuStyle}
           role="presentation"
-          onClick={() => setMenuOpen(false)}
+          onClick={closeMenu}
         >
           <button type="button" className="menu-item cursor-pointer" onClick={onsearch}>
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

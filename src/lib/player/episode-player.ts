@@ -30,6 +30,7 @@ export interface EpisodePlayerProps {
 }
 
 const RESOLUTION_ROUNDS = 2
+const RESOLUTION_RETRIES = 1
 const RESOLUTION_RETRY_DELAY_MS = 1500
 const INFO_ATTEMPTS = 2
 const INFO_RETRY_DELAY_MS = 1200
@@ -108,6 +109,7 @@ export class EpisodePlayer {
   private lastRecoveryAt = 0
   private autoPlayOnLoad = true
   private playbackSession = 0
+  private resolutionRetries = RESOLUTION_RETRIES
   private fallbackFn: (() => void) | null = null
   private fallbackRunning = false
   private resetEpoch = 0
@@ -369,6 +371,7 @@ export class EpisodePlayer {
   private startPlaybackResolution(): number {
     const sessionId = ++this.playbackSession
     this.fallbackRunning = false
+    this.resolutionRetries = RESOLUTION_RETRIES
     this.loadingMessage = 'Menyiapkan player...'
     this.resolving = true
     this.directUrl = null
@@ -404,6 +407,19 @@ export class EpisodePlayer {
           const result = await this.resolveCandidateList(candidates, getFallbackIdx(), sessionId)
           setFallbackIdx(result.nextIndex)
           if (!this.isCurrentSession(sessionId)) return
+
+          if (!this.showNative && this.resolutionRetries > 0) {
+            this.resolutionRetries -= 1
+            this.loadingMessage = 'Menyiapkan ulang...'
+            this.emit()
+            await delay(RESOLUTION_RETRY_DELAY_MS)
+            if (!this.isCurrentSession(sessionId)) return
+            setFallbackIdx(0)
+            this.fallbackRunning = false
+            this.fallbackFn?.()
+            return
+          }
+
           this.resolving = false
           this.emit()
         } finally {
@@ -443,8 +459,6 @@ export class EpisodePlayer {
       if (round > 0) {
         this.loadingMessage = 'Menyiapkan ulang...'
         this.resolving = true
-        this.directUrl = null
-        this.directKind = null
         this.emit()
         await delay(RESOLUTION_RETRY_DELAY_MS)
         if (!this.isCurrentSession(sessionId)) return

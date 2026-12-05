@@ -14,7 +14,7 @@ export const revalidate = 300
 async function loadAnime(rawMalId: string) {
   const malId = Number(rawMalId) || 0
   if (malId <= 0) return null
-  return animeDetail(malId).catch(() => null)
+  return animeDetail(malId)
 }
 
 function describe(detail: AnimeDetail): string {
@@ -27,7 +27,7 @@ function describe(detail: AnimeDetail): string {
 }
 
 export async function generateMetadata({ params }: PageProps<'/anime/[malId]'>): Promise<Metadata> {
-  const detail = await loadAnime((await params).malId)
+  const detail = await loadAnime((await params).malId).catch(() => null)
   if (!detail) return { title: SITE_NAME }
 
   const description = describe(detail)

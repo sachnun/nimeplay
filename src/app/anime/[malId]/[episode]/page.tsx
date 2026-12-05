@@ -11,7 +11,7 @@ async function loadEpisodeHeader(rawMalId: string, rawEpisode: string) {
   const malId = Number(rawMalId) || 0
   const episodeNumber = Number(rawEpisode) || 0
   if (malId <= 0) return { malId, episodeNumber, data: null }
-  const resolved = await resolvedEpisode(malId, episodeNumber).catch(() => null)
+  const resolved = await resolvedEpisode(malId, episodeNumber)
   if (!resolved) return { malId, episodeNumber, data: null }
   const episodes = await loadEpisodeNumbers(resolved.animeId).catch(() => [])
   return {

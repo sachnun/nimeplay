@@ -88,17 +88,22 @@ describe('isInCenterHitbox', () => {
 })
 
 describe('attachNativeSource', () => {
-  test('assigns the source and registers a one shot error listener', () => {
+  test('assigns the source, reloads the element and registers a one shot error listener', () => {
     const listeners: string[] = []
+    let loads = 0
     const video = {
       src: '',
       addEventListener: (type: string) => listeners.push(type),
+      load: () => {
+        loads += 1
+      },
     } as unknown as HTMLVideoElement
 
     attachNativeSource(video, 'https://cdn.test/v.mp4', () => {})
 
     expect(video.src).toBe('https://cdn.test/v.mp4')
     expect(listeners).toEqual(['error'])
+    expect(loads).toBe(1)
   })
 })
 

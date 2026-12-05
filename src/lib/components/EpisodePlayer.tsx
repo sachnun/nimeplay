@@ -87,7 +87,12 @@ export function EpisodePlayer({ malId, episodeNumber, episode, episodes, animeTi
       ) : null}
 
       {state.showEmpty ? (
-        <div className="absolute inset-0 flex items-center justify-center text-zinc-500">Stream tidak tersedia</div>
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-zinc-500">
+          <span>Stream tidak tersedia</span>
+          <button type="button" className="retry-link" onClick={() => player.retry()}>
+            Coba lagi
+          </button>
+        </div>
       ) : null}
 
       {state.seekIndicator ? (

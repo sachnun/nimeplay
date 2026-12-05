@@ -29,6 +29,15 @@ export interface EpisodePlayerProps {
   animeThumbnail: string
 }
 
+const RESOLUTION_ROUNDS = 2
+const RESOLUTION_RETRY_DELAY_MS = 1500
+const INFO_ATTEMPTS = 2
+const INFO_RETRY_DELAY_MS = 1200
+
+function delay(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms))
+}
+
 type Listener = () => void
 
 export interface EpisodePlayerSnapshot {
@@ -429,9 +438,25 @@ export class EpisodePlayer {
         fallbackIdx = index
       },
     )
-    const result = await this.resolveInitialPlayback(startCandidate, candidates, fallbackIdx, sessionId)
-    fallbackIdx = result.nextIndex
-    if (!this.isCurrentSession(sessionId)) return
+
+    for (let round = 0; round < RESOLUTION_ROUNDS; round++) {
+      if (round > 0) {
+        this.loadingMessage = 'Menyiapkan ulang...'
+        this.resolving = true
+        this.directUrl = null
+        this.directKind = null
+        this.emit()
+        await delay(RESOLUTION_RETRY_DELAY_MS)
+        if (!this.isCurrentSession(sessionId)) return
+        fallbackIdx = 1
+      }
+
+      const result = await this.resolveInitialPlayback(startCandidate, candidates, 1, sessionId)
+      fallbackIdx = result.nextIndex
+      if (!this.isCurrentSession(sessionId)) return
+      if (this.showNative) break
+    }
+
     this.fallbackRunning = false
     this.resolving = false
     this.emit()
@@ -752,6 +777,20 @@ export class EpisodePlayer {
       })
   }
 
+  retry = (): void => {
+    if (this.resolving) return
+    if (this.episode.sources.length === 0) {
+      this.resolving = true
+      this.loadingMessage = 'Menyiapkan player...'
+      this.emit()
+      void this.hydrateEpisodeSources()
+      return
+    }
+    const def = findDefaultMirror(this.episode) ?? this.qualityLevels[0]
+    if (!def) return
+    void this.playWithFallback(def)
+  }
+
   private async loadEpisodeInPlace(epNum: number, shouldAutoPlay = false): Promise<void> {
     this.invalidatePlaybackSession()
     this.resetEpoch++
@@ -770,14 +809,7 @@ export class EpisodePlayer {
       video.load()
     }
     this.emit()
-    let data: EpisodeInfo | null = null
-    try {
-      data = await fetchEpisodeInfo(this.props.malId, epNum)
-    } catch {
-      this.resolving = false
-      this.emit()
-      return
-    }
+    const data = await this.fetchInfo(epNum)
     if (!data) {
       this.resolving = false
       this.emit()
@@ -1000,14 +1032,7 @@ export class EpisodePlayer {
   }
 
   private async hydrateEpisodeSources(): Promise<void> {
-    let data: EpisodeInfo | null = null
-    try {
-      data = await fetchEpisodeInfo(this.props.malId, this.currentEpisodeNum)
-    } catch {
-      this.resolving = false
-      this.emit()
-      return
-    }
+    const data = await this.fetchInfo(this.currentEpisodeNum)
     if (!data) {
       this.resolving = false
       this.emit()
@@ -1016,6 +1041,17 @@ export class EpisodePlayer {
     this.episode = { title: data.episode.title, thumbnail: data.episode.thumbnail, sources: data.episode.sources }
     this.emit()
     this.loadEpisodeSource()
+  }
+
+  private async fetchInfo(epNum: number): Promise<EpisodeInfo | null> {
+    for (let attempt = 0; attempt < INFO_ATTEMPTS; attempt++) {
+      if (attempt > 0) await delay(INFO_RETRY_DELAY_MS)
+      try {
+        const data = await fetchEpisodeInfo(this.props.malId, epNum)
+        if (data) return data
+      } catch {}
+    }
+    return null
   }
 
   unmount = (): void => {

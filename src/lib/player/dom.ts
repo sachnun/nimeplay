@@ -34,8 +34,9 @@ export function shouldSkipSegment(
 }
 
 export function attachNativeSource(video: HTMLVideoElement, url: string, onVideoError: () => void): void {
-  video.src = url
   video.addEventListener('error', onVideoError, { once: true })
+  video.src = url
+  video.load()
 }
 
 export async function lockPlayerOrientation(orientation: 'landscape' | 'portrait'): Promise<void> {

@@ -11,10 +11,9 @@ interface GenreFilterProps {
   genres: Genre[]
   selectedGenre: Genre | null
   onsearch: () => void
-  onsignin: () => void
 }
 
-export function GenreFilter({ genres, selectedGenre, onsearch, onsignin }: GenreFilterProps) {
+export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProps) {
   const router = useRouter()
   const { data: session } = authClient.useSession()
   const scrollRef = useRef<HTMLDivElement | null>(null)
@@ -286,7 +285,16 @@ export function GenreFilter({ genres, selectedGenre, onsearch, onsignin }: Genre
               </button>
             </>
           ) : (
-            <button type="button" className="menu-item cursor-pointer" onClick={onsignin}>
+            <button
+              type="button"
+              className="menu-item cursor-pointer"
+              onClick={async () => {
+                await authClient.signIn.social({
+                  provider: 'google',
+                  callbackURL: window.location.pathname + window.location.search,
+                })
+              }}
+            >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
               </svg>

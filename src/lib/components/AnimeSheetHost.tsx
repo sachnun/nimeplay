@@ -3,12 +3,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { fetchAnimeDetail } from '#lib/api'
-import { ANIME_SHEET_DETAIL_RE, isAnimeSheetDevice } from '#lib/anime-sheet'
+import { ANIME_SHEET_DETAIL_RE, isAnimeSheetDevice, readSheetId, sheetHistoryState } from '#lib/anime-sheet'
 import { AnimeDetailContent } from './AnimeDetailContent'
 import { AnimeDetailSheet } from './AnimeDetailSheet'
 
 export function AnimeSheetHost({ children }: { children: ReactNode }) {
-  const [malId, setMalId] = useState(0)
+  const [malId, setMalId] = useState(() => readSheetId(typeof window === 'undefined' ? null : window.history.state))
 
   const { data: anime } = useQuery({
     queryKey: ['anime-detail', malId],
@@ -22,8 +22,8 @@ export function AnimeSheetHost({ children }: { children: ReactNode }) {
   }, [malId])
 
   useEffect(() => {
-    function onPopState() {
-      setMalId(0)
+    function onPopState(event: PopStateEvent) {
+      setMalId(readSheetId(event.state))
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
@@ -43,7 +43,7 @@ export function AnimeSheetHost({ children }: { children: ReactNode }) {
       const id = Number(url.pathname.split('/')[2])
       if (!Number.isInteger(id) || id <= 0) return
       event.preventDefault()
-      window.history.pushState(null, '', url.pathname)
+      window.history.pushState(sheetHistoryState(id), '', url.pathname)
       setMalId(id)
     }
     document.addEventListener('click', onClick, true)

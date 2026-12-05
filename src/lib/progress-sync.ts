@@ -10,9 +10,9 @@ import {
 
 const API = '/api/v1/progress'
 const OWNER_KEY = 'nimeplay:progress-owner'
-const FLUSH_DELAY_MS = 800
+const FLUSH_DELAY_MS = 4_000
 const RETRY_DELAY_MS = 15_000
-const PULL_MIN_INTERVAL_MS = 1_000
+const PULL_MIN_INTERVAL_MS = 30_000
 const MAX_REMOVALS_PER_REQUEST = 200
 
 interface ProgressResponse {
@@ -22,6 +22,10 @@ interface ProgressResponse {
 interface SendOptions {
   body?: unknown
   etag?: string | null
+}
+
+interface PullOptions {
+  force?: boolean
 }
 
 let userId: string | null = null
@@ -39,6 +43,10 @@ let pendingClear = false
 
 function isBrowser(): boolean {
   return typeof window !== 'undefined' && typeof fetch !== 'undefined'
+}
+
+function isHidden(): boolean {
+  return typeof document !== 'undefined' && document.visibilityState === 'hidden'
 }
 
 function readOwner(): string {
@@ -133,13 +141,14 @@ function onChange(change: ProgressChange): void {
   scheduleFlush()
 }
 
-export async function pullProgress(): Promise<void> {
+export async function pullProgress(options: PullOptions = {}): Promise<void> {
   if (!userId || !isBrowser()) return
+  if (!options.force && isHidden()) return
   if (pullInFlight) return pullInFlight
   pullInFlight = (async () => {
     await flush()
     if (!userId) return
-    if (pullEtag && Date.now() - lastPullAt < PULL_MIN_INTERVAL_MS) return
+    if (!options.force && pullEtag && Date.now() - lastPullAt < PULL_MIN_INTERVAL_MS) return
     const response = await send('GET', '', { etag: pullEtag })
     lastPullAt = Date.now()
     if (response.status === 304) return
@@ -191,5 +200,5 @@ export async function setProgressUser(id: string | null): Promise<void> {
   if (firstLink) {
     for (const item of await getAllProgress()) pending.set(progressKey(item.malId, item.episodeNumber), item)
   }
-  await pullProgress()
+  await pullProgress({ force: true })
 }

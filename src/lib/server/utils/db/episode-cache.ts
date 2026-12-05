@@ -1,5 +1,5 @@
 import { Effect } from 'effect'
-import { eq } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import { episodes } from '../../database/schema'
 import { db } from '../db'
 import { decodeSourceRef } from '../sources/ref'
@@ -16,11 +16,21 @@ export async function mirrorsArePlayable(mirrors: EpisodeData['mirrors']): Promi
   return false
 }
 
-async function getEpisodeData(slug: string): Promise<EpisodeData | null> {
-  const [row] = await db().select({ cache: episodes.cache }).from(episodes).where(eq(episodes.slug, slug)).limit(1)
-  const cache = row?.cache ?? null
-  if (!cache || cache.mirrors.length === 0) return cache
-  return (await mirrorsArePlayable(cache.mirrors)) ? cache : null
+async function getPlayableCaches(slugs: string[]): Promise<Map<string, EpisodeData>> {
+  const usable = new Map<string, EpisodeData>()
+  if (slugs.length === 0) return usable
+  const rows = await db()
+    .select({ slug: episodes.slug, cache: episodes.cache })
+    .from(episodes)
+    .where(inArray(episodes.slug, [...new Set(slugs)]))
+  await Promise.all(
+    rows.map(async row => {
+      const cache = row.cache
+      if (!cache || cache.mirrors.length === 0) return
+      if (await mirrorsArePlayable(cache.mirrors)) usable.set(row.slug, cache)
+    }),
+  )
+  return usable
 }
 
 async function putEpisodeData(slug: string, data: EpisodeData): Promise<void> {
@@ -29,10 +39,11 @@ async function putEpisodeData(slug: string, data: EpisodeData): Promise<void> {
 
 export function loadEpisodeData(candidates: string[]): Effect.Effect<EpisodeData | null, never, Http> {
   return Effect.gen(function* () {
+    const caches = yield* Effect.promise(() => getPlayableCaches(candidates))
     let fallback: EpisodeData | null = null
     for (const slug of candidates) {
-      const cached = yield* Effect.promise(() => getEpisodeData(slug))
-      if (cached && cached.mirrors.length > 0) return cached
+      const cached = caches.get(slug)
+      if (cached) return cached
 
       const scraped = yield* scrapeEpisode(slug).pipe(Effect.catch(() => Effect.succeed(null)))
       if (!scraped) continue

@@ -1,9 +1,8 @@
 'use client'
 
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { useEffect } from 'react'
 import { fetchAnimePage, type AnimeStatus } from '#lib/api'
-import { syncProgressMap, useProgressMap } from '#lib/progress-map'
+import { useProgressMap } from '#lib/progress-map'
 import type { AnimeCard, PageData } from '#lib/types'
 import { useInfiniteScroll } from '#lib/use-infinite-scroll'
 import { AnimePosterCard } from './AnimePosterCard'
@@ -67,15 +66,6 @@ export function AnimeGrid({
     !loading && !hasError && (Boolean(primary.hasNextPage) || (Boolean(nextPageType) && Boolean(next.hasNextPage)))
 
   const sentinelRef = useInfiniteScroll(loadMore, canLoadMore)
-
-  useEffect(() => {
-    void syncProgressMap()
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') void syncProgressMap()
-    }
-    document.addEventListener('visibilitychange', onVisibility)
-    return () => document.removeEventListener('visibilitychange', onVisibility)
-  }, [])
 
   const displayCards = [
     ...primaryAnime.map(anime => ({ anime, isFromNext: false })),

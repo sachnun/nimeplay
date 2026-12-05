@@ -104,6 +104,6 @@ export class ProgressTracker {
 
   startPlaybackTimers(): void {
     this.startWatchedTimer()
-    if (!this.progressSaveTimer) this.progressSaveTimer = setInterval(() => void this.save(), 5000)
+    if (!this.progressSaveTimer) this.progressSaveTimer = setInterval(() => void this.save(), 15_000)
   }
 }

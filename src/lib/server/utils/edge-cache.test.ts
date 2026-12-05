@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { edgeCacheKey, isCacheable, readEdgeCache, writeEdgeCache } from './edge-cache'
+import { coalesce, edgeCacheKey, isCacheable, readEdgeCache, writeEdgeCache } from './edge-cache'
 
 const global = globalThis as { caches?: unknown }
 const original = global.caches
@@ -39,16 +39,48 @@ describe('isCacheable', () => {
     expect(isCacheable(request, new Response('boom', { status: 503 }))).toBe(false)
   })
 
-  test('rejects personalised requests', () => {
+  test('accepts public responses requested with cookies', () => {
     const withCookie = new Request('https://example.com/', { headers: { cookie: 'session=1' } })
+    expect(isCacheable(withCookie, new Response('ok'))).toBe(true)
+  })
+
+  test('rejects requests carrying an authorization header', () => {
     const withAuth = new Request('https://example.com/', { headers: { authorization: 'token' } })
-    expect(isCacheable(withCookie, new Response('ok'))).toBe(false)
     expect(isCacheable(withAuth, new Response('ok'))).toBe(false)
   })
 
   test('rejects non GET methods', () => {
     const post = new Request('https://example.com/', { method: 'POST' })
     expect(isCacheable(post, new Response('ok'))).toBe(false)
+  })
+})
+
+describe('coalesce', () => {
+  test('shares one producer result across concurrent callers', async () => {
+    let runs = 0
+    const produce = async () => {
+      runs += 1
+      return new Response(`run-${runs}`)
+    }
+    const [first, second] = await Promise.all([
+      coalesce('https://example.com/shared', produce),
+      coalesce('https://example.com/shared', produce),
+    ])
+    expect(runs).toBe(1)
+    expect(await first.text()).toBe('run-1')
+    expect(await second.text()).toBe('run-1')
+  })
+
+  test('releases the key after completion', async () => {
+    let runs = 0
+    const produce = async () => {
+      runs += 1
+      return new Response(`run-${runs}`)
+    }
+    await coalesce('https://example.com/sequential', produce)
+    const second = await coalesce('https://example.com/sequential', produce)
+    expect(runs).toBe(2)
+    expect(await second.text()).toBe('run-2')
   })
 })
 
@@ -72,12 +104,12 @@ describe('edge cache read and write', () => {
     expect(entries.size).toBe(0)
   })
 
-  test('skips writing when a cookie is present', async () => {
+  test('writes when a cookie is present', async () => {
     const entries = installStore()
     const url = new URL('https://example.com/')
     const request = new Request(url, { headers: { cookie: 'session=1' } })
     await writeEdgeCache(url, request, new Response('ok'))
-    expect(entries.size).toBe(0)
+    expect(entries.size).toBe(1)
   })
 
   test('degrades gracefully without a cache binding', async () => {

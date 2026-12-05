@@ -24,7 +24,7 @@ export function ProgressSync() {
       if (document.visibilityState === 'visible') void syncProgressMap()
     }
     document.addEventListener('visibilitychange', refresh)
-    const timer = setInterval(refresh, 60_000)
+    const timer = setInterval(refresh, 300_000)
     return () => {
       document.removeEventListener('visibilitychange', refresh)
       clearInterval(timer)

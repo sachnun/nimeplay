@@ -1,9 +1,8 @@
 'use client'
 
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { useEffect } from 'react'
 import { fetchGenrePage } from '#lib/api'
-import { syncProgressMap, useProgressMap } from '#lib/progress-map'
+import { useProgressMap } from '#lib/progress-map'
 import type { GenreAnimeCard, PageData } from '#lib/types'
 import { useInfiniteScroll } from '#lib/use-infinite-scroll'
 import { AnimePosterCard } from './AnimePosterCard'
@@ -31,15 +30,6 @@ export function GenreGrid({ genreSlug, initialData }: { genreSlug: string; initi
   const canLoadMore = Boolean(query.hasNextPage) && !query.isFetching && !query.isError
 
   const sentinelRef = useInfiniteScroll(loadMore, canLoadMore)
-
-  useEffect(() => {
-    void syncProgressMap()
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') void syncProgressMap()
-    }
-    document.addEventListener('visibilitychange', onVisibility)
-    return () => document.removeEventListener('visibilitychange', onVisibility)
-  }, [])
 
   const animeCards = cards.map(anime => {
     const progress = progressMap.get(anime.malId)

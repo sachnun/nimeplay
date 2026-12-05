@@ -1,18 +1,9 @@
-import { edgeCacheKey, readEdgeCache, writeEdgeCache } from './utils/edge-cache'
+import { coalesce, edgeCacheKey, readEdgeCache, writeEdgeCache } from './utils/edge-cache'
 
-export async function withEdgeCache(
-  request: Request,
-  header: string,
-  produce: () => Promise<Response>,
-): Promise<Response> {
+export function cacheKey(request: Request): URL {
   const url = new URL(request.url)
-  const hit = await readEdgeCache(url)
-  if (hit) return hit
-
-  const response = await produce()
-  if (!response.headers.has('cache-control')) response.headers.set('cache-control', header)
-  await writeEdgeCache(url, request, response)
-  return response
+  url.search = ''
+  return url
 }
 
 export async function withKeyedEdgeCache(
@@ -23,8 +14,10 @@ export async function withKeyedEdgeCache(
   const hit = await readEdgeCache(key)
   if (hit) return hit
 
-  const response = await produce()
-  if (!response.headers.has('cache-control')) response.headers.set('cache-control', header)
-  await writeEdgeCache(key, edgeCacheKey(key), response)
-  return response
+  return coalesce(key.href, async () => {
+    const response = await produce()
+    if (!response.headers.has('cache-control')) response.headers.set('cache-control', header)
+    await writeEdgeCache(key, edgeCacheKey(key), response)
+    return response
+  })
 }

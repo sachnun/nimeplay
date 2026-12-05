@@ -3,9 +3,28 @@ interface EdgeCache {
   put(request: Request, response: Response): Promise<void>
 }
 
+const inFlight = new Map<string, Promise<Response>>()
+
 function store(): EdgeCache | null {
   const global = globalThis as { caches?: { default?: EdgeCache } }
   return global.caches?.default ?? null
+}
+
+export function coalesce(key: string, produce: () => Promise<Response>): Promise<Response> {
+  const existing = inFlight.get(key)
+  if (existing) return existing.then(response => response.clone())
+  const task = produce().then(
+    response => {
+      inFlight.delete(key)
+      return response
+    },
+    error => {
+      inFlight.delete(key)
+      throw error
+    },
+  )
+  inFlight.set(key, task)
+  return task
 }
 
 export function edgeCacheKey(url: URL): Request {
@@ -15,7 +34,7 @@ export function edgeCacheKey(url: URL): Request {
 export function isCacheable(request: Request, response: Response): boolean {
   if (request.method !== 'GET') return false
   if (response.status !== 200) return false
-  if (request.headers.has('authorization') || request.headers.has('cookie')) return false
+  if (request.headers.has('authorization')) return false
   return true
 }
 

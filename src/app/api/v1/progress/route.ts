@@ -88,16 +88,15 @@ async function progressEtag(userId: string): Promise<string> {
     .select({
       count: sql<string>`count(*)::text`,
       newest: sql<string>`coalesce(max(${watchProgress.updatedAt}), 0)::text`,
-      total: sql<string>`coalesce(sum(${watchProgress.updatedAt}), 0)::text`,
     })
     .from(watchProgress)
     .where(eq(watchProgress.userId, userId))
-  const parts = [summary?.count ?? '0', summary?.newest ?? '0', summary?.total ?? '0']
+  const parts = [summary?.count ?? '0', summary?.newest ?? '0']
   return `W/"${parts.join('-')}"`
 }
 
 function unauthorized(): Response {
-  return Response.json({ error: 'Unauthorized' }, { status: 401 })
+  return Response.json({ error: 'Unauthorized' }, { status: 401, headers: NO_STORE })
 }
 
 function ok(): Response {

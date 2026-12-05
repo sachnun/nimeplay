@@ -1,5 +1,5 @@
 import { Effect } from 'effect'
-import { withEdgeCache } from '#lib/server/cached-route'
+import { cacheKey, withKeyedEdgeCache } from '#lib/server/cached-route'
 import { getEpisodeNumbers, resolveEpisode } from '#lib/server/utils/db/queries/episodes'
 import { loadEpisodeData } from '#lib/server/utils/db/episode-cache'
 import { resolveStreamFromMirrors } from '#lib/server/utils/media/stream-resolve'
@@ -59,5 +59,10 @@ export async function GET(
     })
   }
 
-  return withEdgeCache(request, resolveStream ? EPISODE_STREAM_CACHE : EPISODE_CACHE, produce)
+  const key = cacheKey(request)
+  key.searchParams.set('stream', resolveStream ? '1' : '0')
+  if (resolveStream && preferredServer) key.searchParams.set('server', preferredServer)
+  if (resolveStream && preferredQuality) key.searchParams.set('quality', preferredQuality)
+
+  return withKeyedEdgeCache(key, resolveStream ? EPISODE_STREAM_CACHE : EPISODE_CACHE, produce)
 }

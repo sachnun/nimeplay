@@ -14,7 +14,7 @@ export function AnimeSheetHost({ children }: { children: ReactNode }) {
     queryKey: ['anime-detail', malId],
     queryFn: () => fetchAnimeDetail(malId),
     enabled: malId > 0,
-    staleTime: 60_000,
+    staleTime: 300_000,
   })
 
   const close = useCallback(() => {

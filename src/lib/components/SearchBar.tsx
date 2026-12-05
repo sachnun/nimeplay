@@ -26,8 +26,8 @@ export function SearchBar({ open, onclose, onopen, genreSlug }: SearchBarProps) 
   const { data: results = [], isFetching } = useQuery({
     queryKey: ['search', trimmed, genreSlug],
     queryFn: () => searchAnime(trimmed, genreSlug),
-    enabled: trimmed.length > 0,
-    staleTime: 30_000,
+    enabled: open && trimmed.length > 0,
+    staleTime: 300_000,
   })
 
   useEffect(() => {

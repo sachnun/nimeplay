@@ -119,21 +119,22 @@ describe('ProgressTracker', () => {
     expect(target.marked).toBe(1)
   })
 
-  it('marks after ten playback seconds and saves every five seconds', async () => {
+  it('marks after ten playback seconds and saves every fifteen seconds', async () => {
     jest.useFakeTimers()
     const target = host()
     const tracker = new ProgressTracker(target)
     tracker.startPlaybackTimers()
 
-    jest.advanceTimersByTime(5000)
-    await Promise.resolve()
-    expect(state.saved.length).toBeGreaterThanOrEqual(1)
-
-    jest.advanceTimersByTime(5000)
-    await Promise.resolve()
+    jest.advanceTimersByTime(10_000)
     await Promise.resolve()
     expect(tracker.watchedMarked).toBe(true)
     expect(target.marked).toBe(1)
+    expect(state.saved).toHaveLength(0)
+
+    jest.advanceTimersByTime(5_000)
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(state.saved.length).toBeGreaterThanOrEqual(1)
   })
 
   it('stops the timers on clear and reset', async () => {

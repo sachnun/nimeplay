@@ -1,5 +1,5 @@
 import { plainGet } from '#lib/server/utils/net/fetch'
-import { withKeyedEdgeCache } from '#lib/server/cached-route'
+import { cacheKey, withKeyedEdgeCache } from '#lib/server/cached-route'
 import { jsonError } from '#lib/server/http'
 
 
@@ -61,13 +61,12 @@ export async function POST(request: Request): Promise<Response> {
     return jsonError(400, 'Invalid malId, episode or episodeLength')
   }
 
-  const cacheKey = new URL(request.url)
-  cacheKey.search = ''
-  cacheKey.searchParams.set('malId', String(malId))
-  cacheKey.searchParams.set('episode', String(episode))
-  cacheKey.searchParams.set('episodeLength', String(Math.floor(episodeLength)))
+  const key = cacheKey(request)
+  key.searchParams.set('malId', String(malId))
+  key.searchParams.set('episode', String(episode))
+  key.searchParams.set('episodeLength', String(Math.floor(episodeLength)))
 
-  return withKeyedEdgeCache(cacheKey, SKIP_CACHE, async () => {
+  return withKeyedEdgeCache(key, SKIP_CACHE, async () => {
     const results = await requestSkipTimes(malId, episode, episodeLength)
     return Response.json({ found: results.length > 0, results })
   })

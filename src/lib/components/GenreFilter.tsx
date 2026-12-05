@@ -1,8 +1,10 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Genre } from '#lib/shared/types'
+import { authClient } from '#lib/auth/client'
 import { getContinueWatching } from '#lib/storage'
 
 interface GenreFilterProps {
@@ -13,6 +15,8 @@ interface GenreFilterProps {
 }
 
 export function GenreFilter({ genres, selectedGenre, onsearch, onsignin }: GenreFilterProps) {
+  const router = useRouter()
+  const { data: session } = authClient.useSession()
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const menuButtonRef = useRef<HTMLButtonElement | null>(null)
   const menuRef = useRef<HTMLDivElement | null>(null)
@@ -259,12 +263,36 @@ export function GenreFilter({ genres, selectedGenre, onsearch, onsignin }: Genre
             </svg>
             Search
           </button>
-          <button type="button" className="menu-item cursor-pointer" onClick={onsignin}>
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-            </svg>
-            Sign In
-          </button>
+          {session?.user ? (
+            <>
+              <div className="menu-item pointer-events-none">
+                <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+                <span className="truncate">{session.user.email}</span>
+              </div>
+              <button
+                type="button"
+                className="menu-item cursor-pointer"
+                onClick={async () => {
+                  await authClient.signOut()
+                  router.refresh()
+                }}
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                </svg>
+                Sign Out
+              </button>
+            </>
+          ) : (
+            <button type="button" className="menu-item cursor-pointer" onClick={onsignin}>
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+              </svg>
+              Sign In
+            </button>
+          )}
           <Link href="/docs" target="_blank" rel="noopener" prefetch={false} className="menu-item">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />

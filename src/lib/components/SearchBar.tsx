@@ -71,7 +71,7 @@ export function SearchBar({ open, onclose, onopen, genreSlug }: SearchBarProps) 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 backdrop-blur-sm pt-[20vh] px-4 cursor-pointer"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 backdrop-blur-sm pt-[calc(env(safe-area-inset-top)+0.75rem)] px-3 sm:px-4 sm:pt-[20vh] cursor-pointer"
       role="button"
       tabIndex={-1}
       data-spatial-scope
@@ -83,7 +83,7 @@ export function SearchBar({ open, onclose, onopen, genreSlug }: SearchBarProps) 
         if (event.key === 'Escape') onclose()
       }}
     >
-      <div className="w-full max-w-lg bg-zinc-900 rounded-xl border border-zinc-800 shadow-2xl flex flex-col max-h-[70vh] cursor-default">
+      <div className="w-full max-w-lg bg-zinc-900 rounded-xl border border-zinc-800 shadow-2xl flex flex-col max-h-[70dvh] sm:max-h-[70vh] cursor-default">
         <div className="flex items-center gap-3 px-4 py-3">
           <Search className="w-5 h-5 text-zinc-400 shrink-0" />
           <input

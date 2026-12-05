@@ -1,13 +1,18 @@
 const SOURCE_PRIORITY_GROUPS = [
-  ['animeverse', 'nekoclouds'],
-  ['puterin', 'putarin'],
-  ['pixeldrain', 'pdrain', 'odcdn', 'odstream', 'odcloud', 'arcg', 'archive'],
+  ['animeverse'],
+  ['odcdn', 'arcg', 'archive'],
+  ['filedon'],
+  ['sokuja'],
+  ['blogs', 'blogger'],
+  ['nekoclouds', 'puterin', 'putarin'],
   ['vidhide', 'filelions'],
+  ['odstream'],
+  ['pixeldrain', 'pdrain', 'odcloud'],
   ['ondesuhd', 'desudesuhd', 'otakustream', 'moedesuhd', 'ondesu', 'updesu', 'desustream', 'otakuwatch'],
   ['desudrive'],
   ['moeplay', 'yourupload', 'yuplod', 'mp4upload', 'mp4load'],
-  ['mega', 'blogs'],
-  ['filedon'],
+  ['mega'],
+  ['rapsodi', 'apollo', 'hydrax'],
 ]
 
 const QUALITY_ORDER = ['1080p', '720p', '480p', '360p']

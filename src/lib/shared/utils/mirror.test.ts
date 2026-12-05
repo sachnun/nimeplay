@@ -4,22 +4,27 @@ import { qualityRank, sourcePriority } from './mirror'
 describe('sourcePriority', () => {
   test('ranks known groups by order', () => {
     expect(sourcePriority('animeverse')).toBe(0)
-    expect(sourcePriority('nekoclouds')).toBe(0)
-    expect(sourcePriority('puterin')).toBe(1)
-    expect(sourcePriority('pixeldrain')).toBe(2)
-    expect(sourcePriority('mega')).toBe(7)
-    expect(sourcePriority('filedon')).toBe(8)
+    expect(sourcePriority('odcdn')).toBe(1)
+    expect(sourcePriority('filedon')).toBe(2)
+    expect(sourcePriority('sokuja')).toBe(3)
+    expect(sourcePriority('blogs')).toBe(4)
+    expect(sourcePriority('nekoclouds')).toBe(5)
+    expect(sourcePriority('vidhide')).toBe(6)
+    expect(sourcePriority('odstream')).toBe(7)
+    expect(sourcePriority('pixeldrain')).toBe(8)
+    expect(sourcePriority('mega')).toBe(12)
+    expect(sourcePriority('hydrax')).toBe(13)
   })
 
   test('matches substrings and ignores case and padding', () => {
     expect(sourcePriority('  AnimeVerse  ')).toBe(0)
-    expect(sourcePriority('cdn.pixeldrain.com')).toBe(2)
-    expect(sourcePriority('MY-MEGA-HOST')).toBe(7)
+    expect(sourcePriority('cdn.pixeldrain.com')).toBe(8)
+    expect(sourcePriority('MY-MEGA-HOST')).toBe(12)
   })
 
   test('returns the group count for unknown sources', () => {
-    expect(sourcePriority('unknown-host')).toBe(9)
-    expect(sourcePriority('')).toBe(9)
+    expect(sourcePriority('unknown-host')).toBe(14)
+    expect(sourcePriority('')).toBe(14)
   })
 })
 

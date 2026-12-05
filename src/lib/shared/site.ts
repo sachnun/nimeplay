@@ -1,0 +1,7 @@
+export const SITE_URL = 'https://nimeplay.web.id'
+export const SITE_NAME = 'Nimeplay'
+export const SITE_DESCRIPTION = 'Minimal anime streaming without ads, comments, or popups.'
+
+export function episodeDescription(title: string, episode: number): string {
+  return `Stream ${title} episode ${episode} on ${SITE_NAME} without ads, comments, or popups.`
+}

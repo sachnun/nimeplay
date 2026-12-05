@@ -3,6 +3,7 @@ import { AnimeGrid } from '#lib/components/AnimeGrid'
 import { EmptyState } from '#lib/components/EmptyState'
 import type { AnimeCard, PageData } from '#lib/types'
 import { animePage } from '#lib/server/data'
+import { preloadPoster } from '#lib/server/preload'
 
 const empty: PageData<AnimeCard> = { anime: [], totalPages: 1 }
 
@@ -23,6 +24,8 @@ async function HomeContent() {
   const failed = home.some(result => result.status === 'rejected')
 
   if (failed) return <EmptyState />
+
+  preloadPoster(ongoing.anime[0]?.thumbnail)
 
   return (
     <AnimeGrid

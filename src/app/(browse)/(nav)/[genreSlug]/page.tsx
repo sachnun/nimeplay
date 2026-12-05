@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 import { GenreGrid } from '#lib/components/GenreGrid'
 import { genreList, genrePage as loadGenrePage } from '#lib/server/data'
+import { preloadPoster } from '#lib/server/preload'
 
 async function resolveGenre(rawSlug: string) {
   const slug = (rawSlug || '').toLowerCase()
@@ -30,6 +31,8 @@ async function GenrePageContent({ params }: { params: PageProps<'/[genreSlug]'>[
   const { genreSlug } = await params
   const { slug, genrePage } = await resolveGenre(genreSlug)
   if (!genrePage) notFound()
+
+  preloadPoster(genrePage.anime[0]?.thumbnail)
 
   return <GenreGrid genreSlug={slug} initialData={genrePage} />
 }

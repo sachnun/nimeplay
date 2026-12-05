@@ -4,6 +4,8 @@ import { Suspense } from 'react'
 import { EpisodePlayer } from '#lib/components/EpisodePlayer'
 import { LoadingShell } from '#lib/components/player/LoadingShell'
 import { episodeInfo, episodeNumbers as loadEpisodeNumbers, resolvedEpisode } from '#lib/server/data'
+import { preloadPoster } from '#lib/server/preload'
+import { episodeDescription, SITE_NAME } from '#lib/shared/site'
 
 async function loadEpisodeHeader(rawMalId: string, rawEpisode: string) {
   const malId = Number(rawMalId) || 0
@@ -35,9 +37,35 @@ export async function generateMetadata({ params }: PageProps<'/anime/[malId]/[ep
   const { malId, episode } = await params
   const malIdNumber = Number(malId) || 0
   const episodeNumber = Number(episode) || 0
-  if (malIdNumber <= 0 || episodeNumber <= 0) return { title: 'Nimeplay' }
+  if (malIdNumber <= 0 || episodeNumber <= 0) return { title: SITE_NAME }
+
   const resolved = await resolvedEpisode(malIdNumber, episodeNumber).catch(() => null)
-  return { title: resolved ? `${resolved.anime.title} Episode ${episodeNumber}` : 'Nimeplay' }
+  if (!resolved) return { title: SITE_NAME }
+
+  const title = `${resolved.anime.title} Episode ${episodeNumber}`
+  const description = episodeDescription(resolved.anime.title, episodeNumber)
+  const path = `/anime/${malIdNumber}/${episodeNumber}`
+  const thumbnail = resolved.anime.thumbnail
+
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      type: 'video.episode',
+      url: path,
+      siteName: SITE_NAME,
+      title,
+      description,
+      images: thumbnail ? [{ url: thumbnail, alt: resolved.anime.title }] : undefined,
+    },
+    twitter: {
+      card: 'summary',
+      title,
+      description,
+      images: thumbnail ? [thumbnail] : undefined,
+    },
+  }
 }
 
 export default function EpisodePage({ params }: PageProps<'/anime/[malId]/[episode]'>) {
@@ -52,6 +80,7 @@ async function EpisodePageContent({ params }: { params: PageProps<'/anime/[malId
   const { malId, episode } = await params
   const header = await loadEpisodeHeader(malId, episode)
   if (!header.data) redirect(`/anime/${header.malId}`)
+  preloadPoster(header.data.anime.thumbnail)
 
   return (
     <EpisodePlayer

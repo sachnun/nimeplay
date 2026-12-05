@@ -1,13 +1,28 @@
 import type { Metadata, Viewport } from 'next'
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '#lib/shared/site'
 import { Providers } from './providers'
 import './globals.css'
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: 'Nimeplay',
-    template: '%s - Nimeplay',
+    default: SITE_NAME,
+    template: `%s - ${SITE_NAME}`,
   },
-  description: 'Minimal anime streaming',
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  openGraph: {
+    type: 'website',
+    siteName: SITE_NAME,
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    url: '/',
+  },
+  twitter: {
+    card: 'summary',
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+  },
   icons: { icon: '/favicon.svg' },
   other: { google: 'notranslate' },
 }

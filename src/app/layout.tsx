@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from 'next'
+import { JsonLd } from '#lib/components/JsonLd'
+import { websiteJsonLd } from '#lib/server/structured-data'
 import { fontVariables } from '#lib/shared/fonts'
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '#lib/shared/site'
 import { Providers } from './providers'
@@ -42,6 +44,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       suppressHydrationWarning
     >
       <body className="min-h-full">
+        <JsonLd data={websiteJsonLd()} />
         <Providers>
           <main>{children}</main>
         </Providers>

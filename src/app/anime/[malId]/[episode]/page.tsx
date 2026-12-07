@@ -2,9 +2,11 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import { EpisodePlayer } from '#lib/components/EpisodePlayer'
+import { JsonLd } from '#lib/components/JsonLd'
 import { LoadingShell } from '#lib/components/player/LoadingShell'
 import { episodeNumbers as loadEpisodeNumbers, resolvedEpisode } from '#lib/server/data'
 import { preloadPoster } from '#lib/server/preload'
+import { breadcrumbJsonLd } from '#lib/server/structured-data'
 import { episodeDescription, SITE_NAME } from '#lib/shared/site'
 
 async function loadEpisodeHeader(rawMalId: string, rawEpisode: string) {
@@ -82,14 +84,23 @@ async function EpisodePageContent({ params }: { params: PageProps<'/anime/[malId
   preloadPoster(header.data.anime.thumbnail)
 
   return (
-    <EpisodePlayer
-      key={`${header.data.anime.malId}-${header.data.episodeNumber}`}
-      malId={header.data.anime.malId}
-      episodeNumber={header.data.episodeNumber}
-      episode={header.data.episode}
-      episodes={header.data.episodes}
-      animeTitle={header.data.anime.title}
-      animeThumbnail={header.data.anime.thumbnail}
-    />
+    <>
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Beranda', path: '/' },
+          { name: header.data.anime.title, path: `/anime/${header.data.anime.malId}` },
+          { name: `Episode ${header.data.episodeNumber}`, path: `/anime/${header.data.anime.malId}/${header.data.episodeNumber}` },
+        ])}
+      />
+      <EpisodePlayer
+        key={`${header.data.anime.malId}-${header.data.episodeNumber}`}
+        malId={header.data.anime.malId}
+        episodeNumber={header.data.episodeNumber}
+        episode={header.data.episode}
+        episodes={header.data.episodes}
+        animeTitle={header.data.anime.title}
+        animeThumbnail={header.data.anime.thumbnail}
+      />
+    </>
   )
 }

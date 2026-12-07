@@ -1,2 +1,6 @@
 User-Agent: *
-Disallow:
+Allow: /
+Disallow: /api/
+Disallow: /history
+
+Sitemap: https://nimeplay.web.id/sitemap.xml

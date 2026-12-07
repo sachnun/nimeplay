@@ -2,9 +2,11 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import { AnimeDetailContent } from '#lib/components/AnimeDetailContent'
+import { JsonLd } from '#lib/components/JsonLd'
 import { animeDetail } from '#lib/server/data'
 import { animeMetadata } from '#lib/server/metadata'
 import { preloadPoster } from '#lib/server/preload'
+import { animeJsonLd, breadcrumbJsonLd } from '#lib/server/structured-data'
 
 export const revalidate = 300
 
@@ -33,6 +35,13 @@ async function AnimePageContent({ params }: { params: PageProps<'/anime/[malId]'
 
   return (
     <div className="grid min-h-dvh">
+      <JsonLd data={animeJsonLd(detail)} />
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Beranda', path: '/' },
+          { name: detail.title, path: `/anime/${detail.malId}` },
+        ])}
+      />
       <AnimeDetailContent anime={detail} />
     </div>
   )

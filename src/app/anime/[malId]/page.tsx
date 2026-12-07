@@ -3,11 +3,8 @@ import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import { AnimeDetailContent } from '#lib/components/AnimeDetailContent'
 import { animeDetail } from '#lib/server/data'
+import { animeMetadata } from '#lib/server/metadata'
 import { preloadPoster } from '#lib/server/preload'
-import { SITE_DESCRIPTION, SITE_NAME } from '#lib/shared/site'
-import type { AnimeDetail } from '#lib/shared/types'
-
-const DESCRIPTION_LIMIT = 160
 
 export const revalidate = 300
 
@@ -17,43 +14,8 @@ async function loadAnime(rawMalId: string) {
   return animeDetail(malId)
 }
 
-function describe(detail: AnimeDetail): string {
-  const synopsis = detail.synopsis.replace(/\s+/g, ' ').trim()
-  if (!synopsis) return SITE_DESCRIPTION
-  if (synopsis.length <= DESCRIPTION_LIMIT) return synopsis
-  const truncated = synopsis.slice(0, DESCRIPTION_LIMIT)
-  const boundary = truncated.lastIndexOf(' ')
-  return `${truncated.slice(0, boundary > 0 ? boundary : DESCRIPTION_LIMIT).trimEnd()}…`
-}
-
 export async function generateMetadata({ params }: PageProps<'/anime/[malId]'>): Promise<Metadata> {
-  const detail = await loadAnime((await params).malId).catch(() => null)
-  if (!detail) return { title: SITE_NAME }
-
-  const description = describe(detail)
-  const path = `/anime/${detail.malId}`
-  const title = detail.japanese ? `${detail.title} (${detail.japanese})` : detail.title
-
-  return {
-    title,
-    description,
-    alternates: { canonical: path },
-    keywords: detail.genres.map(genre => genre.name),
-    openGraph: {
-      type: 'video.tv_show',
-      url: path,
-      siteName: SITE_NAME,
-      title,
-      description,
-      images: detail.thumbnail ? [{ url: detail.thumbnail, alt: detail.title }] : undefined,
-    },
-    twitter: {
-      card: 'summary',
-      title,
-      description,
-      images: detail.thumbnail ? [detail.thumbnail] : undefined,
-    },
-  }
+  return animeMetadata((await params).malId)
 }
 
 export default function AnimePage({ params }: PageProps<'/anime/[malId]'>) {

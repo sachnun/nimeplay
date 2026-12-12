@@ -1,4 +1,4 @@
-import { Cause, Clock, Effect } from 'effect'
+import { Cause, Clock, Effect, Exit } from 'effect'
 import { NodeRuntime } from '@effect/platform-node'
 import { runCatalog } from './jobs'
 import { createNodeDatabase } from './node-db'
@@ -30,11 +30,10 @@ const program = Effect.gen(function* () {
       console.error('[run] fatal', Cause.pretty(cause))
     }),
   ),
-  Effect.ensuring(
-    Effect.sync(() => {
-      void database.close().catch(() => {})
-    }),
-  ),
+  Effect.ensuring(Effect.promise(() => database.close().catch(() => undefined))),
 )
 
-NodeRuntime.runMain(program, { disableErrorReporting: true })
+NodeRuntime.runMain(program, {
+  disableErrorReporting: true,
+  teardown: exit => process.exit(Exit.isSuccess(exit) ? 0 : 1),
+})

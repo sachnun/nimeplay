@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterEach, describe, expect, vi, test } from 'vitest'
 import { extractMega, isMega, megaKeyFromUrl } from './mega'
 
 describe('isMega', () => {
@@ -32,7 +32,7 @@ describe('extractMega', () => {
 
   function mockFetch(handler: () => Response): void {
     spies.push(
-      spyOn(globalThis, 'fetch').mockImplementation((async () => handler()) as unknown as typeof fetch),
+      vi.spyOn(globalThis, 'fetch').mockImplementation((async () => handler()) as unknown as typeof fetch),
     )
   }
 

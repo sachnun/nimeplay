@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, jest, test } from 'bun:test'
+import { afterEach, describe, expect, vi, test } from 'vitest'
 import { mediaArtwork, setMediaHandler, setMediaPlaybackState, updateMediaMetadata } from './session'
 
 const originalNavigator = globalThis.navigator
@@ -61,17 +61,17 @@ describe('setMediaPlaybackState', () => {
 
 describe('setMediaHandler', () => {
   test('registers handlers and swallows unsupported actions', () => {
-    const setActionHandler = jest.fn()
+    const setActionHandler = vi.fn()
     replaceNavigator({ mediaSession: { setActionHandler } })
 
-    const handler = jest.fn()
+    const handler = vi.fn()
     setMediaHandler('play', handler)
     expect(setActionHandler).toHaveBeenCalledWith('play', handler)
 
     setActionHandler.mockImplementation(() => {
       throw new Error('unsupported')
     })
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     expect(() => setMediaHandler('nexttrack', null)).not.toThrow()
     expect(warn).toHaveBeenCalled()
     warn.mockRestore()

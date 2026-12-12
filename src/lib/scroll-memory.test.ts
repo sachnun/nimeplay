@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'bun:test'
+import { beforeEach, describe, expect, test } from 'vitest'
 import { forgetScroll, readScroll, writeScroll } from './scroll-memory'
 
 describe('scroll memory', () => {

@@ -2,8 +2,6 @@ import type { MetadataRoute } from 'next'
 import { animeCatalog, genreList } from '#lib/server/data'
 import { SITE_URL } from '#lib/shared/site'
 
-export const revalidate = 3600
-
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [genres, catalog] = await Promise.all([genreList().catch(() => []), animeCatalog().catch(() => [])])
   const now = new Date()

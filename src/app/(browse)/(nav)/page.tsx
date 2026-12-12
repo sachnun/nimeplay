@@ -3,8 +3,6 @@ import { AnimeGrid } from '#lib/components/AnimeGrid'
 import { animePage } from '#lib/server/data'
 import { SITE_NAME } from '#lib/shared/site'
 
-export const revalidate = 300
-
 export const metadata: Metadata = {
   alternates: { canonical: '/' },
 }

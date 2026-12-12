@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, jest, test } from 'bun:test'
+import { afterEach, describe, expect, vi, test } from 'vitest'
 import {
   CENTER_HIT_PX,
   CONTROLS_IDLE_MS,
@@ -26,7 +26,7 @@ function element(options: { box?: ReturnType<typeof box>; tagName?: string; clos
 }
 
 afterEach(() => {
-  jest.useRealTimers()
+  vi.useRealTimers()
   delete (globalThis as { screen?: unknown }).screen
 })
 
@@ -109,11 +109,11 @@ describe('attachNativeSource', () => {
 
 describe('clearAnyTimer', () => {
   test('cancels a pending timeout and tolerates null', () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     let fired = 0
     const timer = setTimeout(() => fired++, 100)
     clearAnyTimer(timer)
-    jest.advanceTimersByTime(1000)
+    vi.advanceTimersByTime(1000)
     expect(fired).toBe(0)
     expect(() => clearAnyTimer(null)).not.toThrow()
   })

@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 import * as cheerio from 'cheerio/slim'
 import { Effect, Layer } from 'effect'
 import { Http } from '../net/http'

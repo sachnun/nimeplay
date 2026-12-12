@@ -1,16 +1,14 @@
-import { SQL } from 'bun'
 import { eq, inArray, sql } from 'drizzle-orm'
-import { drizzle } from 'drizzle-orm/bun-sql'
-import { db, setNodeDatabase } from '../utils/db'
-import { refreshSearchDoc } from '../utils/jobs/refresh/persist'
-import * as schema from './schema'
-import { anime, animeGenres, animeSources, characters, episodes, genres } from './schema'
+import { createNodeDatabase } from './node-db'
+import { refreshSearchDoc } from './jobs/refresh/persist'
+import { db, setNodeDatabase } from '#lib/server/utils/db'
+import { anime, animeGenres, animeSources, characters, episodes, genres } from '#lib/server/database/schema'
 
 const databaseUrl = process.env.DATABASE_URL
 if (!databaseUrl) throw new Error('DATABASE_URL is not set')
 
-const client = new SQL({ url: databaseUrl, max: 4 })
-setNodeDatabase(drizzle({ client, schema }))
+const database = createNodeDatabase(databaseUrl, 4)
+setNodeDatabase(database.db)
 
 const PREFIX = 'seed:'
 const MAL_BASE = 900000
@@ -430,7 +428,7 @@ if (process.argv.includes('--dry-run')) {
 }
 
 seed()
-  .then(() => client.close())
+  .then(() => database.close())
   .catch(error => {
     console.error('[seed] failed:', error instanceof Error ? error.message : error)
     process.exit(1)

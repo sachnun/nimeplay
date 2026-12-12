@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 import { Effect, Exit, Fiber, Ref } from 'effect'
 import { TestClock } from 'effect/testing'
 import { netStats, runGuarded } from './rate'

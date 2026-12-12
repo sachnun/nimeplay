@@ -1,7 +1,7 @@
 import { eq, sql } from 'drizzle-orm'
-import { type JobRow, jobs } from '../../database/schema'
-import { db, resultRows } from '../db'
-import { NetError } from '../net/rate'
+import { type JobRow, jobs } from '#lib/server/database/schema'
+import { db, resultRows } from '#lib/server/utils/db'
+import { NetError } from '#lib/server/utils/net/rate'
 
 export async function claim(
   worker: string,

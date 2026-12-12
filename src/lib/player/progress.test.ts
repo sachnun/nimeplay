@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, it, jest, mock } from 'bun:test'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WatchProgress, WatchProgressStatus } from '#lib/types'
 import type { ProgressHost } from './progress'
 
@@ -7,19 +7,14 @@ interface SavedPayload {
   data: Omit<WatchProgress, 'updatedAt'>
 }
 
-const state: {
-  progress: WatchProgress | null
-  status: WatchProgressStatus
-  saved: SavedPayload[]
-  marked: SavedPayload[]
-} = {
-  progress: null,
-  status: 'in_progress',
-  saved: [],
-  marked: [],
-}
+const state = vi.hoisted(() => ({
+  progress: null as WatchProgress | null,
+  status: 'in_progress' as WatchProgressStatus,
+  saved: [] as SavedPayload[],
+  marked: [] as SavedPayload[],
+}))
 
-mock.module('#lib/storage', () => ({
+vi.mock('#lib/storage', () => ({
   getProgress: async () => state.progress,
   getEpisodeStatus: async () => state.status,
   markWatched: async (key: string, data: Omit<WatchProgress, 'updatedAt'>) => {
@@ -58,11 +53,7 @@ beforeEach(() => {
   state.status = 'in_progress'
   state.saved = []
   state.marked = []
-  jest.useRealTimers()
-})
-
-afterAll(() => {
-  mock.restore()
+  vi.useRealTimers()
 })
 
 describe('ProgressTracker', () => {
@@ -120,31 +111,31 @@ describe('ProgressTracker', () => {
   })
 
   it('marks after ten playback seconds and saves every fifteen seconds', async () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     const target = host()
     const tracker = new ProgressTracker(target)
     tracker.startPlaybackTimers()
 
-    jest.advanceTimersByTime(10_000)
+    vi.advanceTimersByTime(10_000)
     await Promise.resolve()
     expect(tracker.watchedMarked).toBe(true)
     expect(target.marked).toBe(1)
     expect(state.saved).toHaveLength(0)
 
-    jest.advanceTimersByTime(5_000)
+    vi.advanceTimersByTime(5_000)
     await Promise.resolve()
     await Promise.resolve()
     expect(state.saved.length).toBeGreaterThanOrEqual(1)
   })
 
   it('stops the timers on clear and reset', async () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     const target = host()
     const tracker = new ProgressTracker(target)
     tracker.startPlaybackTimers()
     tracker.clearPlaybackTimers()
 
-    jest.advanceTimersByTime(60_000)
+    vi.advanceTimersByTime(60_000)
     await Promise.resolve()
     expect(tracker.watchedMarked).toBe(false)
     expect(state.saved).toHaveLength(0)

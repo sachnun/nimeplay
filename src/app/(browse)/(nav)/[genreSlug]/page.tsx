@@ -4,14 +4,14 @@ import { GenreGrid } from '#lib/components/GenreGrid'
 import { genreList, genrePage } from '#lib/server/data'
 import { SITE_NAME } from '#lib/shared/site'
 
-export const revalidate = 300
+type GenrePageProps = { params: Promise<{ genreSlug: string }> }
 
 async function resolveGenreName(slug: string): Promise<string> {
   const genres = await genreList().catch(() => [])
   return genres.find(genre => genre.slug === slug)?.name ?? slug
 }
 
-export async function generateMetadata({ params }: PageProps<'/[genreSlug]'>): Promise<Metadata> {
+export async function generateMetadata({ params }: GenrePageProps): Promise<Metadata> {
   const { genreSlug } = await params
   const slug = (genreSlug || '').toLowerCase()
   const genreName = await resolveGenreName(slug)
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: PageProps<'/[genreSlug]'>): P
   }
 }
 
-export default async function GenrePage({ params }: PageProps<'/[genreSlug]'>) {
+export default async function GenrePage({ params }: GenrePageProps) {
   const { genreSlug } = await params
   const slug = (genreSlug || '').toLowerCase()
   const genres = await genreList().catch(() => [])

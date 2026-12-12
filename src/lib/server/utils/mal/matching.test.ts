@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 import { decodeEntities, rankMalAnimeMatches, stripHtml, titleOf, titlesOf } from './matching'
 import type { MalSearchEntry } from './types'
 

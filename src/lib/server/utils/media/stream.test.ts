@@ -1,35 +1,45 @@
-import { beforeEach, describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 import { openStreamRequest, streamPlayPath, tokenFromStreamPath } from './stream'
-import { clearStreamLinks } from './stream-links'
+import { createStreamToken, readStreamToken } from './stream-token'
 
-beforeEach(() => {
-  clearStreamLinks()
-})
+const TOKEN_PATTERN = /^\/api\/stream\/[A-Za-z0-9_-]+\.(ts|mp4|m3u8)$/
+
+function streamToken(path: string): string {
+  return tokenFromStreamPath(path.slice('/api/stream/'.length).split('/'))
+}
 
 describe('streamPlayPath', () => {
-  test('issues a short segment path without the upstream file name', async () => {
+  test('issues a segment path without the upstream file name', async () => {
     const path = await streamPlayPath('https://cdn.example/hls/index-f1_003.ts')
-    expect(path).toMatch(/^\/api\/stream\/[A-Za-z0-9]{10}\.ts$/)
+    expect(path).toMatch(TOKEN_PATTERN)
     expect(path).not.toContain('index-f1_003')
+    expect(path).not.toContain('cdn.example')
   })
 
   test('keeps only the extension of the upstream file', async () => {
-    expect(await streamPlayPath('https://cdn.example/v/episode-01-720p.mp4')).toMatch(/^\/api\/stream\/[A-Za-z0-9]{10}\.mp4$/)
-    expect(await streamPlayPath('https://cdn.example/hls/master.m3u8')).toMatch(/^\/api\/stream\/[A-Za-z0-9]{10}\.m3u8$/)
+    expect(await streamPlayPath('https://cdn.example/v/episode-01-720p.mp4')).toMatch(/\.mp4$/)
+    expect(await streamPlayPath('https://cdn.example/hls/master.m3u8')).toMatch(/\.m3u8$/)
   })
 
   test('resolves the path back to the upstream url', async () => {
     const path = await streamPlayPath('https://cdn.example/hls/index-f1_003.ts', { Referer: 'https://r/' }, 'mega')
-    const id = tokenFromStreamPath(path.slice('/api/stream/'.length).split('/'))
-    expect(await openStreamRequest(id)).toEqual({
+    expect(await openStreamRequest(streamToken(path))).toEqual({
       url: 'https://cdn.example/hls/index-f1_003.ts',
       headers: { Referer: 'https://r/' },
       megaKey: 'mega',
     })
   })
 
-  test('rejects unknown ids', async () => {
+  test('rejects unknown and tampered tokens', async () => {
+    const token = await createStreamToken('https://cdn.example/v.mp4')
+    const tampered = `${token.slice(0, -2)}${token.endsWith('AA') ? 'BB' : 'AA'}`
     expect(await openStreamRequest('aB3xY9kQ2p')).toBeNull()
     expect(await openStreamRequest('not-a-token')).toBeNull()
+    expect(await readStreamToken(tampered)).toBeNull()
+  })
+
+  test('rejects expired tokens', async () => {
+    const token = await createStreamToken('https://cdn.example/v.mp4', undefined, undefined, -1000)
+    expect(await readStreamToken(token)).toBeNull()
   })
 })

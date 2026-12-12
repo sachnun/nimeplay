@@ -1,7 +1,7 @@
 import { Clock, Effect, HashMap, Option, Ref } from 'effect'
 import { eq, sql } from 'drizzle-orm'
-import { appState } from '../../../database/schema'
-import { db } from '../../db'
+import { appState } from '#lib/server/database/schema'
+import { db } from '#lib/server/utils/db'
 
 const SYNC_STALE_MS = 4 * 60 * 1000
 

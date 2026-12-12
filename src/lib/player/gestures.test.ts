@@ -1,5 +1,5 @@
 import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from 'react'
-import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, vi, test } from 'vitest'
 import type { ControlsVisibility } from './controls'
 import { GestureController, SEEK_FIRST_STEP, SEEK_SPAM_STEP, SPEED_BOOST_RATE, type GestureHost } from './gestures'
 
@@ -84,12 +84,12 @@ function setup() {
     showControls: true,
     showEpisodes: false,
     visible: true,
-    showPaused: jest.fn(),
-    resetIdle: jest.fn(),
-    hideNow: jest.fn(),
-    toggle: jest.fn(),
-    toggleEpisodes: jest.fn(),
-    clearIdle: jest.fn(),
+    showPaused: vi.fn(),
+    resetIdle: vi.fn(),
+    hideNow: vi.fn(),
+    toggle: vi.fn(),
+    toggleEpisodes: vi.fn(),
+    clearIdle: vi.fn(),
   }
   const calls = {
     emits: 0,
@@ -138,12 +138,12 @@ function setup() {
 }
 
 beforeEach(() => {
-  jest.useFakeTimers()
-  jest.setSystemTime(1000)
+  vi.useFakeTimers()
+  vi.setSystemTime(1000)
 })
 
 afterEach(() => {
-  jest.useRealTimers()
+  vi.useRealTimers()
 })
 
 describe('GestureController volume', () => {
@@ -157,7 +157,7 @@ describe('GestureController volume', () => {
     expect(gestures.volumeIndicator).toEqual({ volume: 1, isMuted: false })
     expect(calls.emits).toBeGreaterThan(0)
 
-    jest.advanceTimersByTime(1000)
+    vi.advanceTimersByTime(1000)
     expect(gestures.volumeIndicator).toBeNull()
   })
 
@@ -188,7 +188,7 @@ describe('GestureController seeking', () => {
 
     gestures.onSeekPreview(150)
     expect(logical.time).toBe(100)
-    jest.advanceTimersByTime(350)
+    vi.advanceTimersByTime(350)
     expect(video.currentTime).toBe(100)
 
     gestures.onSeekCommit(90)
@@ -205,7 +205,7 @@ describe('GestureController seeking', () => {
     expect(gestures.seekIndicator).toEqual({ side: 'left', seconds: 10 })
     expect(gestures.seekIndicatorKey).toBe(2)
 
-    jest.advanceTimersByTime(800)
+    vi.advanceTimersByTime(800)
     expect(gestures.seekIndicator).toBeNull()
   })
 })
@@ -216,7 +216,7 @@ describe('GestureController taps and long press', () => {
     gestures.handleVideoTouchStart(touchStart(50, 50))
     gestures.handleVideoTouchEnd(touchEnd())
 
-    jest.advanceTimersByTime(300)
+    vi.advanceTimersByTime(300)
     expect(calls.togglePlay).toBe(1)
   })
 
@@ -226,7 +226,7 @@ describe('GestureController taps and long press', () => {
     gestures.handleVideoTouchStart(touchStart(50, 50))
     gestures.handleVideoTouchEnd(touchEnd())
 
-    jest.advanceTimersByTime(300)
+    vi.advanceTimersByTime(300)
     expect(controls.toggle).toHaveBeenCalled()
   })
 
@@ -238,7 +238,7 @@ describe('GestureController taps and long press', () => {
     gestures.handleVideoTouchStart(touchStart(50, 50))
     gestures.handleVideoTouchEnd(touchEnd())
 
-    jest.advanceTimersByTime(300)
+    vi.advanceTimersByTime(300)
     expect(calls.fullscreen).toBe(1)
     expect(controls.toggle).not.toHaveBeenCalled()
   })
@@ -271,7 +271,7 @@ describe('GestureController taps and long press', () => {
     const { calls, controls, gestures, video } = setup()
 
     gestures.handleVideoTouchStart(touchStart(90, 50))
-    jest.advanceTimersByTime(400)
+    vi.advanceTimersByTime(400)
 
     expect(gestures.speedBoost).toBe(true)
     expect(video.playbackRate).toBe(SPEED_BOOST_RATE)
@@ -283,7 +283,7 @@ describe('GestureController taps and long press', () => {
     expect(video.playbackRate).toBe(1)
     expect(calls.buffers).toContain(60)
 
-    jest.advanceTimersByTime(50)
+    vi.advanceTimersByTime(50)
     expect(gestures.wasLongPress).toBe(false)
   })
 
@@ -291,7 +291,7 @@ describe('GestureController taps and long press', () => {
     const { gestures } = setup()
     gestures.handleVideoTouchStart(touchStart(90, 50))
     gestures.handleVideoTouchMove(touchMove(90, 90))
-    jest.advanceTimersByTime(400)
+    vi.advanceTimersByTime(400)
 
     expect(gestures.speedBoost).toBe(false)
   })
@@ -326,7 +326,7 @@ describe('GestureController taps and long press', () => {
     gestures.handleVideoTouchMove(touchMove(50, 80))
     gestures.handleVideoTouchEnd(touchEnd(50, 80))
 
-    jest.advanceTimersByTime(300)
+    vi.advanceTimersByTime(300)
     expect(calls.fullscreen).toBe(0)
     expect(calls.togglePlay).toBe(0)
     expect(controls.toggle).not.toHaveBeenCalled()
@@ -345,7 +345,7 @@ describe('GestureController taps and long press', () => {
     const { gestures } = setup()
     gestures.onSeekStart()
     gestures.handleVideoTouchStart(touchStart(90, 50))
-    jest.advanceTimersByTime(400)
+    vi.advanceTimersByTime(400)
 
     gestures.clear()
     expect(gestures.isSeeking).toBe(false)

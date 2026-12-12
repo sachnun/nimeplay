@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'bun:test'
+import { beforeEach, describe, expect, test } from 'vitest'
 import { Effect } from 'effect'
 import { TestClock } from 'effect/testing'
 import type { JobRow } from '../../database/schema'

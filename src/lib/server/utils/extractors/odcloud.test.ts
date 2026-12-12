@@ -1,11 +1,11 @@
-import { afterEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterEach, describe, expect, vi, test } from 'vitest'
 import { extractOdcloud } from './odcloud'
 
 const spies: { mockRestore(): void }[] = []
 
 function mockFetch(handler: (url: string) => Response): void {
   spies.push(
-    spyOn(globalThis, 'fetch').mockImplementation((async (url: string) => handler(url)) as unknown as typeof fetch),
+    vi.spyOn(globalThis, 'fetch').mockImplementation((async (url: string) => handler(url)) as unknown as typeof fetch),
   )
 }
 

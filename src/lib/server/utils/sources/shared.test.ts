@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 import { cleanTitleWithRules, keepSeriesEpisodes, parseEpisodeDate } from './shared'
 
 function dateOf(value: Date | null): number {

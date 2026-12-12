@@ -1,8 +1,9 @@
-import { describe, expect, test } from 'bun:test'
+import { createHash } from 'node:crypto'
+import { describe, expect, test } from 'vitest'
 import { md5Hex } from './md5'
 
 function reference(input: string): string {
-  return new Bun.CryptoHasher('md5').update(input).digest('hex')
+  return createHash('md5').update(input).digest('hex')
 }
 
 describe('md5Hex', () => {

@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 import { PgDialect } from 'drizzle-orm/pg-core'
 import { BLOCKED_GENRE_SLUGS, PAGE_SIZE, formatSeason, statusCondition } from './shared'
 

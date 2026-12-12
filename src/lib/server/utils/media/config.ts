@@ -1,4 +1,4 @@
-import { envValue } from '../env'
+import { requireEnv } from '../env'
 
 interface MediaConfig {
   accessKeyId: string
@@ -8,17 +8,12 @@ interface MediaConfig {
   bucket: string
 }
 
-function value(name: string, fallback = ''): string {
-  const env = envValue(name)
-  return env.length > 0 ? env : fallback
-}
-
 export function mediaConfig(): MediaConfig {
   return {
-    accessKeyId: value('AWS_ACCESS_KEY_ID'),
-    secretAccessKey: value('AWS_SECRET_ACCESS_KEY'),
-    endpoint: value('AWS_ENDPOINT_URL_S3'),
-    region: value('AWS_REGION', 'us-east-1'),
-    bucket: value('MEDIA_BUCKET', 'nimeplay'),
+    accessKeyId: requireEnv('AWS_ACCESS_KEY_ID'),
+    secretAccessKey: requireEnv('AWS_SECRET_ACCESS_KEY'),
+    endpoint: requireEnv('AWS_ENDPOINT_URL_S3'),
+    region: requireEnv('AWS_REGION'),
+    bucket: requireEnv('MEDIA_BUCKET'),
   }
 }

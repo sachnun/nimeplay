@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 import { chunkValues, episodeNumber, resolveEpisodeNumber } from './util'
 import { staleEpisodeIds } from './persist'
 

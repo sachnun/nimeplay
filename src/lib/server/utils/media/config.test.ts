@@ -1,11 +1,16 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 import { mediaConfig } from './config'
 
+const KEYS = ['AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_ENDPOINT_URL_S3', 'AWS_REGION', 'MEDIA_BUCKET']
+
+function clear(): void {
+  for (const key of KEYS) delete process.env[key]
+}
+
 describe('mediaConfig', () => {
-  test('falls back to defaults for optional values', () => {
-    const config = mediaConfig()
-    expect(config.region.length).toBeGreaterThan(0)
-    expect(config.bucket.length).toBeGreaterThan(0)
+  test('fails loudly when a value is missing', () => {
+    clear()
+    expect(() => mediaConfig()).toThrow(/AWS_ACCESS_KEY_ID is not set/)
   })
 
   test('reads values from the environment', () => {
@@ -23,11 +28,7 @@ describe('mediaConfig', () => {
         bucket: 'bucket',
       })
     } finally {
-      delete process.env.AWS_ACCESS_KEY_ID
-      delete process.env.AWS_SECRET_ACCESS_KEY
-      delete process.env.AWS_ENDPOINT_URL_S3
-      delete process.env.AWS_REGION
-      delete process.env.MEDIA_BUCKET
+      clear()
     }
   })
 })

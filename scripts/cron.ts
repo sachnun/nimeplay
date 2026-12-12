@@ -1,26 +1,20 @@
-import { SQL } from 'bun'
-import { BunRuntime } from '@effect/platform-bun'
 import { Cause, Clock, Effect } from 'effect'
-import { drizzle } from 'drizzle-orm/bun-sql'
-import * as schema from '../src/lib/server/database/schema'
-import { setNodeDatabase } from '../src/lib/server/utils/db'
-import { runCatalog } from '../src/lib/server/utils/jobs'
-import { enableProxy } from '../src/lib/server/utils/media/proxy'
-import { NetStatsService } from '../src/lib/server/utils/net/stats'
-import { AppLayer } from '../src/lib/server/utils/runtime'
+import { NodeRuntime } from '@effect/platform-node'
+import { runCatalog } from './jobs'
+import { createNodeDatabase } from './node-db'
+import { setNodeDatabase } from '#lib/server/utils/db'
+import { enableProxy } from '#lib/server/utils/media/proxy'
+import { NetStatsService } from '#lib/server/utils/net/stats'
+import { AppLayer } from '#lib/server/utils/runtime'
 
 const POOL_MAX = 32
 
 const databaseUrl = process.env.DATABASE_URL
 if (!databaseUrl) throw new Error('DATABASE_URL is not set')
 
-const client = new SQL({ url: databaseUrl, max: POOL_MAX })
-setNodeDatabase(drizzle({ client, schema }))
+const database = createNodeDatabase(databaseUrl, POOL_MAX)
+setNodeDatabase(database.db)
 enableProxy()
-
-function closeClient(): void {
-  void client.close().catch(() => {})
-}
 
 const program = Effect.gen(function* () {
   const stats = yield* NetStatsService
@@ -38,9 +32,9 @@ const program = Effect.gen(function* () {
   ),
   Effect.ensuring(
     Effect.sync(() => {
-      closeClient()
+      void database.close().catch(() => {})
     }),
   ),
 )
 
-BunRuntime.runMain(program, { disableErrorReporting: true })
+NodeRuntime.runMain(program, { disableErrorReporting: true })

@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 import { isNekoclouds } from './nekoclouds'
 import { isOdcloud } from './odcloud'
 import { isPuterin } from './puterin'

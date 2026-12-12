@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 import { malSearchVariants, seasonNumber } from './season'
 
 describe('seasonNumber', () => {

@@ -1,8 +1,8 @@
 import { Data, Duration, Effect, Schedule } from 'effect'
-import { plainGetBinary } from '../net/fetch'
-import { getSpoofHeaders } from '../net/spoof'
+import { plainGetBinary } from '#lib/server/utils/net/fetch'
+import { getSpoofHeaders } from '#lib/server/utils/net/spoof'
 import { optimizeImage } from './image'
-import { putMedia } from './index'
+import { putMedia } from '#lib/server/utils/media/index'
 
 const MAL_REFERER = 'https://myanimelist.net/'
 const FETCH_TIMEOUT_MS = 15000

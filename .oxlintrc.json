@@ -4,19 +4,38 @@
     "correctness": "error",
     "suspicious": "warn"
   },
-  "plugins": ["typescript", "unicorn", "oxc", "react"],
+  "plugins": [
+    "typescript",
+    "unicorn",
+    "oxc",
+    "react"
+  ],
   "rules": {
     "typescript/no-explicit-any": "warn",
     "typescript/no-non-null-assertion": "error",
-    "typescript/array-type": ["error", { "default": "array" }],
-    "typescript/consistent-type-imports": ["error", { "disallowTypeAnnotations": false }],
+    "typescript/array-type": [
+      "error",
+      {
+        "default": "array"
+      }
+    ],
+    "typescript/consistent-type-imports": [
+      "error",
+      {
+        "disallowTypeAnnotations": false
+      }
+    ],
     "unicorn/prefer-export-from": "error",
-    "one-var": ["error", "never"],
+    "one-var": [
+      "error",
+      "never"
+    ],
     "react/react-in-jsx-scope": "off"
   },
   "ignorePatterns": [
     ".next",
-    ".open-next",
+    ".cloudflare",
+    ".vinext",
     ".wrangler",
     "build",
     "dist",

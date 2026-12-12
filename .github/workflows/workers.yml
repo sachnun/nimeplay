@@ -7,13 +7,12 @@ on:
       - src/**
       - scripts/**
       - public/**
-      - next.config.ts
-      - open-next.config.ts
+      - vite.config.ts
+      - cloudflare.config.ts
       - postcss.config.mjs
-      - wrangler.jsonc
       - tsconfig.json
       - package.json
-      - bun.lock
+      - package-lock.json
       - .oxlintrc.json
       - .github/workflows/workers.yml
   workflow_dispatch:
@@ -31,16 +30,15 @@ jobs:
     environment: workers
     steps:
       - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
         with:
-          bun-version-file: package.json
-      - run: bun install --frozen-lockfile
-      - run: bun run lint
-      - run: bun run check
-      - run: bun test
-      - run: bunx opennextjs-cloudflare build
-      - run: bunx wrangler deploy --var PAGE_CACHE_VERSION:${{ github.sha }}
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run check
+      - run: npm test
+      - run: npm run deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          NEXT_TELEMETRY_DISABLED: '1'

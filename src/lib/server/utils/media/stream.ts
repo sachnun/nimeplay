@@ -1,4 +1,4 @@
-import { SHORT_LINK_TTL_MS, isShortLinkId, recallStreamLink, rememberStreamLink } from './stream-links'
+import { createStreamToken, isStreamToken, readStreamToken, STREAM_TOKEN_TTL_MS } from './stream-token'
 
 const STREAM_PATH = '/api/stream'
 const FILE_EXTENSIONS = new Set([
@@ -18,8 +18,8 @@ const FILE_EXTENSIONS = new Set([
 export async function openStreamRequest(
   value: string,
 ): Promise<{ url: string; headers: Record<string, string>; megaKey?: string } | null> {
-  if (!isShortLinkId(value)) return null
-  const link = await recallStreamLink(value)
+  if (!isStreamToken(value)) return null
+  const link = await readStreamToken(value)
   if (!link) return null
   return { url: link.url, headers: link.headers ?? {}, megaKey: link.megaKey }
 }
@@ -50,14 +50,14 @@ export async function streamPlayPath(
   url: string,
   headers?: Record<string, string>,
   megaKey?: string,
-  ttlMs: number = SHORT_LINK_TTL_MS,
+  ttlMs: number = STREAM_TOKEN_TTL_MS,
 ): Promise<string> {
-  const id = await rememberStreamLink(url, headers, megaKey, ttlMs)
+  const id = await createStreamToken(url, headers, megaKey, ttlMs)
   return proxiedStreamPath(id, streamFileExtension(url))
 }
 
 export async function proxiedStreamUrl(rawUrl: string, baseUrl?: string): Promise<string> {
-  return streamPlayPath(new URL(rawUrl, baseUrl).toString(), undefined, undefined, SHORT_LINK_TTL_MS)
+  return streamPlayPath(new URL(rawUrl, baseUrl).toString(), undefined, undefined, STREAM_TOKEN_TTL_MS)
 }
 
 export async function rewriteHlsPlaylist(

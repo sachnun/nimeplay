@@ -176,8 +176,6 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
     event.stopPropagation()
   }
 
-  if (genres.length === 0) return null
-
   return (
     <div className="mb-6 select-none relative">
       <div
@@ -199,7 +197,7 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
         <button
           ref={menuButtonRef}
           type="button"
-          className={`chip shrink-0 cursor-pointer ${
+          className={`chip shrink-0 cursor-pointer flex items-center justify-center ${
             menuOpen
               ? 'gloss-light bg-white text-black'
               : 'gloss bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100'

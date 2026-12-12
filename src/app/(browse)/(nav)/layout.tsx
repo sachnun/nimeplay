@@ -24,8 +24,8 @@ async function NavChrome({ children }: { children: ReactNode }) {
 function BrowseChromeFallback() {
   return (
     <div className="px-6 pb-8">
-      <div className="mb-6 flex gap-2 overflow-hidden pt-8">
-        <div className="h-7 w-10 shrink-0 rounded-full bg-white/10 animate-pulse" />
+      <div className="mb-6 flex gap-2 overflow-hidden pt-8 pb-2 pl-1 pr-12">
+        <div className="h-7 w-[30px] shrink-0 rounded-full bg-white/10 animate-pulse" />
         {Array.from({ length: 8 }, (_, index) => (
           <div key={index} className="h-7 w-20 shrink-0 rounded-full bg-white/10 animate-pulse" />
         ))}

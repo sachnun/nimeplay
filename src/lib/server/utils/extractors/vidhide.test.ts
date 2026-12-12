@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 import { extractVidhide } from './vidhide'
 
 const EMBED = 'https://vidhide.com/e/abc'

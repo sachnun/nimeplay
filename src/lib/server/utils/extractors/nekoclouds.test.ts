@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterEach, describe, expect, vi, test } from 'vitest'
 import { extractNekoclouds } from './nekoclouds'
 
 const EMBED = 'https://nekoclouds.com/embed/abc123'
@@ -13,7 +13,7 @@ interface Mocked {
 function mockFetch(mocked: Mocked): { authorizeCalls: { url: string; init?: RequestInit }[] } {
   const authorizeCalls: { url: string; init?: RequestInit }[] = []
   spies.push(
-    spyOn(globalThis, 'fetch').mockImplementation((async (url: string, init?: RequestInit) => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((async (url: string, init?: RequestInit) => {
       if (url.includes('/authorize')) {
         authorizeCalls.push({ url, init })
         return mocked.authorize ?? new Response('', { status: 404 })

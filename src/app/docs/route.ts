@@ -23,9 +23,6 @@ export function GET(): Response {
   </body>
 </html>`
   return new Response(html, {
-    headers: {
-      'Content-Type': 'text/html; charset=utf-8',
-      'cache-control': 'public, max-age=86400, s-maxage=86400',
-    },
+    headers: { 'Content-Type': 'text/html; charset=utf-8' },
   })
 }

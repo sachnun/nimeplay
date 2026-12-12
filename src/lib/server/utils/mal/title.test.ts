@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 import { cleanTitle, isMovieTitle, isSeasonTitle, movieSeasonClash, normalizeTitleKey } from './title'
 
 describe('normalizeTitleKey', () => {

@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 import { getProgressMapSnapshot, syncProgressMap } from './progress-map'
 
 const fallback = [

@@ -1,10 +1,12 @@
 'use client'
 
+import dynamic from 'next/dynamic'
 import { usePathname } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
 import type { Genre } from '#lib/shared/types'
-import { GenreFilter } from './GenreFilter'
 import { SearchBar } from './SearchBar'
+
+const GenreFilter = dynamic(() => import('./GenreFilter').then(module => module.GenreFilter), { ssr: false })
 
 export function BrowseChrome({ genres, children }: { genres: Genre[]; children: ReactNode }) {
   const [searchOpen, setSearchOpen] = useState(false)

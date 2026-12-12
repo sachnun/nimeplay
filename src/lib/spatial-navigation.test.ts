@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 import { findBestCandidate, resolveDirection, type SpatialNode, type SpatialRect } from './spatial-navigation'
 
 function rect(left: number, top: number, width = 100, height = 100): SpatialRect {

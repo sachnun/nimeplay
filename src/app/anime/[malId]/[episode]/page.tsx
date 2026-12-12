@@ -9,6 +9,8 @@ import { preloadPoster } from '#lib/server/preload'
 import { breadcrumbJsonLd } from '#lib/server/structured-data'
 import { episodeDescription, SITE_NAME } from '#lib/shared/site'
 
+type EpisodePageProps = { params: Promise<{ malId: string; episode: string }> }
+
 async function loadEpisodeHeader(rawMalId: string, rawEpisode: string) {
   const malId = Number(rawMalId) || 0
   const episodeNumber = Number(rawEpisode) || 0
@@ -32,7 +34,7 @@ async function loadEpisodeHeader(rawMalId: string, rawEpisode: string) {
   }
 }
 
-export async function generateMetadata({ params }: PageProps<'/anime/[malId]/[episode]'>): Promise<Metadata> {
+export async function generateMetadata({ params }: EpisodePageProps): Promise<Metadata> {
   const { malId, episode } = await params
   const malIdNumber = Number(malId) || 0
   const episodeNumber = Number(episode) || 0
@@ -67,9 +69,7 @@ export async function generateMetadata({ params }: PageProps<'/anime/[malId]/[ep
   }
 }
 
-export const revalidate = 300
-
-export default function EpisodePage({ params }: PageProps<'/anime/[malId]/[episode]'>) {
+export default function EpisodePage({ params }: EpisodePageProps) {
   return (
     <Suspense fallback={<LoadingShell message="Menyiapkan player..." />}>
       <EpisodePageContent params={params} />
@@ -77,7 +77,7 @@ export default function EpisodePage({ params }: PageProps<'/anime/[malId]/[episo
   )
 }
 
-async function EpisodePageContent({ params }: { params: PageProps<'/anime/[malId]/[episode]'>['params'] }) {
+async function EpisodePageContent({ params }: { params: EpisodePageProps['params'] }) {
   const { malId, episode } = await params
   const header = await loadEpisodeHeader(malId, episode)
   if (!header.data) redirect(`/anime/${header.malId}`)

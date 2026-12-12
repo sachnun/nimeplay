@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, jest, test } from 'bun:test'
+import { afterEach, describe, expect, vi, test } from 'vitest'
 import { ControlsVisibility, type ControlsHost } from './controls'
 
 interface State {
@@ -24,7 +24,7 @@ function setup(overrides: Partial<State> = {}) {
 }
 
 afterEach(() => {
-  jest.useRealTimers()
+  vi.useRealTimers()
 })
 
 describe('ControlsVisibility', () => {
@@ -47,35 +47,35 @@ describe('ControlsVisibility', () => {
   })
 
   test('hides controls after the idle delay', () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     const { state, controls } = setup()
     controls.resetIdle(1000)
 
-    jest.advanceTimersByTime(999)
+    vi.advanceTimersByTime(999)
     expect(controls.showControls).toBe(true)
 
-    jest.advanceTimersByTime(1)
+    vi.advanceTimersByTime(1)
     expect(controls.showControls).toBe(false)
     expect(state.emits).toBeGreaterThan(0)
   })
 
   test('keeps controls while seeking, in the episodes panel, or paused', () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     const { state, controls } = setup()
     state.seeking = true
     controls.resetIdle(1000)
-    jest.advanceTimersByTime(2000)
+    vi.advanceTimersByTime(2000)
     expect(controls.showControls).toBe(true)
 
     state.seeking = false
     controls.toggleEpisodes()
     expect(controls.showEpisodes).toBe(true)
-    jest.advanceTimersByTime(2000)
+    vi.advanceTimersByTime(2000)
     expect(controls.showControls).toBe(true)
 
     controls.toggleEpisodes()
     state.paused = true
-    jest.advanceTimersByTime(2000)
+    vi.advanceTimersByTime(2000)
     expect(controls.showControls).toBe(true)
   })
 
@@ -97,45 +97,45 @@ describe('ControlsVisibility', () => {
   })
 
   test('uses the short start delay after first playback', () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     const { controls } = setup()
     controls.prepareStartHide()
     controls.onPlaybackStarted()
 
-    jest.advanceTimersByTime(1199)
+    vi.advanceTimersByTime(1199)
     expect(controls.showControls).toBe(true)
-    jest.advanceTimersByTime(1)
+    vi.advanceTimersByTime(1)
     expect(controls.showControls).toBe(false)
   })
 
   test('shows paused controls and clears the idle timer', () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     const { controls } = setup()
     controls.hideNow()
     controls.resetIdle(500)
     controls.showPaused()
 
-    jest.advanceTimersByTime(1000)
+    vi.advanceTimersByTime(1000)
     expect(controls.showControls).toBe(true)
   })
 
   test('clears the idle timer on close of the episodes panel', () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     const { controls } = setup()
     controls.showEpisodes = true
     controls.toggleEpisodes()
     expect(controls.showEpisodes).toBe(false)
 
-    jest.advanceTimersByTime(3000)
+    vi.advanceTimersByTime(3000)
     expect(controls.showControls).toBe(false)
   })
 
   test('clearIdle cancels a scheduled hide', () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     const { controls } = setup()
     controls.resetIdle(500)
     controls.clearIdle()
-    jest.advanceTimersByTime(2000)
+    vi.advanceTimersByTime(2000)
     expect(controls.showControls).toBe(true)
   })
 })

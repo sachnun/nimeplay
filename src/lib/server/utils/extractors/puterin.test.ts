@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 import { extractPuterin } from './puterin'
 
 const EMBED = 'https://puterin.biz/e/abc'

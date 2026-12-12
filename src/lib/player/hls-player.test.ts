@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, vi, test } from 'vitest'
 import { HlsAttachment } from './hls-player'
 
 interface FakeHls {
@@ -10,10 +10,10 @@ interface FakeHls {
 
 function fakeHls(): FakeHls {
   return {
-    destroy: jest.fn(),
+    destroy: vi.fn(),
     config: { maxBufferLength: 60 },
-    recoverMediaError: jest.fn(),
-    startLoad: jest.fn(),
+    recoverMediaError: vi.fn(),
+    startLoad: vi.fn(),
   }
 }
 
@@ -33,7 +33,7 @@ afterEach(() => {
 
 describe('HlsAttachment', () => {
   test('falls back when no hls instance exists', () => {
-    const triggerFallback = jest.fn()
+    const triggerFallback = vi.fn()
     const attachment = new HlsAttachment({ canRecoverNow: () => true, triggerFallback })
 
     attachment.handleVideoError(null)
@@ -43,7 +43,7 @@ describe('HlsAttachment', () => {
   })
 
   test('recovers decode errors when the cooldown allows it', () => {
-    const triggerFallback = jest.fn()
+    const triggerFallback = vi.fn()
     const attachment = new HlsAttachment({ canRecoverNow: () => true, triggerFallback })
     const hls = fakeHls()
     setInstance(attachment, hls)
@@ -55,7 +55,7 @@ describe('HlsAttachment', () => {
   })
 
   test('does not recover or fall back when the cooldown blocks it', () => {
-    const triggerFallback = jest.fn()
+    const triggerFallback = vi.fn()
     const attachment = new HlsAttachment({ canRecoverNow: () => false, triggerFallback })
     const hls = fakeHls()
     setInstance(attachment, hls)

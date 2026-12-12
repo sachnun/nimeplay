@@ -6,24 +6,24 @@
       "dom.iterable",
       "esnext"
     ],
-    "allowJs": true,
+    "allowJs": false,
     "skipLibCheck": true,
     "strict": true,
     "noEmit": true,
     "esModuleInterop": true,
-    "module": "esnext",
+    "module": "preserve",
     "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "jsx": "react-jsx",
+    "jsx": "preserve",
     "incremental": true,
-    "plugins": [
-      {
-        "name": "next"
-      }
-    ],
     "forceConsistentCasingInFileNames": true,
     "sourceMap": true,
+    "types": [
+      "vinext/types",
+      "node"
+    ],
     "paths": {
       "@/*": [
         "./src/*"
@@ -31,28 +31,22 @@
       "#lib/*": [
         "./src/lib/*"
       ]
-    },
-    "types": [
-      "bun",
-      "node"
-    ]
+    }
   },
   "include": [
-    "next-env.d.ts",
     "**/*.ts",
     "**/*.tsx",
-    ".next/types/**/*.ts",
-    "scripts",
+    "cloudflare.config.ts",
     "drizzle.config.ts",
-    "next.config.ts",
-    "open-next.config.ts",
-    ".next/dev/types/**/*.ts"
+    "vite.config.ts",
+    "vitest.config.ts"
   ],
   "exclude": [
-    "node_modules",
-    "drizzle",
+    ".cloudflare",
     ".next",
-    ".open-next",
-    "worker.ts"
+    ".vinext",
+    "drizzle",
+    "node_modules",
+    "scripts"
   ]
 }

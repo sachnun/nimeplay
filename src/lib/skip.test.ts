@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterEach, describe, expect, vi, test } from 'vitest'
 import { fetchSkipTimes } from './skip'
 import type { SkipTime } from './types'
 
@@ -8,7 +8,7 @@ const captured: { url: string; init?: RequestInit } = { url: '' }
 
 function mockFetch(handler: (url: string, init?: RequestInit) => Promise<Response>): void {
   spies.push(
-    spyOn(globalThis, 'fetch').mockImplementation((async (url: string, init?: RequestInit) => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((async (url: string, init?: RequestInit) => {
       captured.url = url
       captured.init = init
       return handler(url, init)

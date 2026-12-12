@@ -8,11 +8,20 @@ type MediaType = 'posters' | 'characters' | 'voiceactors'
 
 let s3: AwsClient | null = null
 let base: string | null = null
+let configWarned = false
 
 function mediaClient(): AwsClient | null {
   if (s3) return s3
-  const config = mediaConfig()
-  if (!config.accessKeyId || !config.secretAccessKey || !config.endpoint) return null
+  let config: ReturnType<typeof mediaConfig>
+  try {
+    config = mediaConfig()
+  } catch (error) {
+    if (!configWarned) {
+      configWarned = true
+      console.error('[media] configuration incomplete:', error instanceof Error ? error.message : error)
+    }
+    return null
+  }
   base = `${config.endpoint.replace(/\/$/, '')}/${config.bucket}`
   s3 = new AwsClient({
     accessKeyId: config.accessKeyId,
@@ -94,7 +103,7 @@ export async function putMedia(key: string, data: ArrayBuffer, contentType: stri
   if (!client || !url) return
   await client.fetch(url, {
     method: 'PUT',
-    headers: { 'Content-Type': contentType, 'Cache-Control': 'public, max-age=31536000, immutable' },
+    headers: { 'Content-Type': contentType },
     body: data,
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   })

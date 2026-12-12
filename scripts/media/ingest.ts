@@ -1,9 +1,9 @@
 import { Effect } from 'effect'
 import { inArray } from 'drizzle-orm'
-import { media } from '../../database/schema'
-import { db } from '../db'
-import { warn } from '../log'
-import type { MediaRef } from './index'
+import { media } from '#lib/server/database/schema'
+import { db } from '#lib/server/utils/db'
+import { warn } from '#lib/server/utils/log'
+import type { MediaRef } from '#lib/server/utils/media/index'
 import { fetchRemoteMedia, storeMedia } from './store'
 
 async function ingestOne(ref: MediaRef): Promise<string | null> {

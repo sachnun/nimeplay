@@ -8,7 +8,7 @@ import { animeMetadata } from '#lib/server/metadata'
 import { preloadPoster } from '#lib/server/preload'
 import { animeJsonLd, breadcrumbJsonLd } from '#lib/server/structured-data'
 
-export const revalidate = 300
+type AnimePageProps = { params: Promise<{ malId: string }> }
 
 async function loadAnime(rawMalId: string) {
   const malId = Number(rawMalId) || 0
@@ -16,11 +16,11 @@ async function loadAnime(rawMalId: string) {
   return animeDetail(malId)
 }
 
-export async function generateMetadata({ params }: PageProps<'/anime/[malId]'>): Promise<Metadata> {
+export async function generateMetadata({ params }: AnimePageProps): Promise<Metadata> {
   return animeMetadata((await params).malId)
 }
 
-export default function AnimePage({ params }: PageProps<'/anime/[malId]'>) {
+export default function AnimePage({ params }: AnimePageProps) {
   return (
     <Suspense fallback={<AnimeDetailSkeleton />}>
       <AnimePageContent params={params} />
@@ -28,7 +28,7 @@ export default function AnimePage({ params }: PageProps<'/anime/[malId]'>) {
   )
 }
 
-async function AnimePageContent({ params }: { params: PageProps<'/anime/[malId]'>['params'] }) {
+async function AnimePageContent({ params }: { params: AnimePageProps['params'] }) {
   const detail = await loadAnime((await params).malId)
   if (!detail) redirect('/')
   preloadPoster(detail.thumbnail)

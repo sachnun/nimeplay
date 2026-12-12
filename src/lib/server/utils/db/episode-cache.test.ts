@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 import { encodeSourceRef } from '../sources/ref'
 import { mirrorsArePlayable } from './episode-cache'
 

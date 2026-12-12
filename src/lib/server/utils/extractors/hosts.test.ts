@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterEach, describe, expect, vi, test } from 'vitest'
 import {
   asHttpUrl,
   embedPageHeadersFor,
@@ -25,7 +25,7 @@ import {
 const spies: { mockRestore(): void }[] = []
 
 function mockRandom(value: number): void {
-  spies.push(spyOn(Math, 'random').mockReturnValue(value))
+  spies.push(vi.spyOn(Math, 'random').mockReturnValue(value))
 }
 
 afterEach(() => {

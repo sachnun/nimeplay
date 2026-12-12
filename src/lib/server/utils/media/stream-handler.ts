@@ -1,3 +1,4 @@
+import { env } from 'cloudflare:workers'
 import { openStreamRequest, rewriteHlsPlaylist, proxiedStreamUrl } from './stream'
 import { streamMega } from './mega'
 import { upstreamHeadersFor } from '../extractors/hosts'
@@ -12,6 +13,18 @@ const MEDIA_TYPES: Record<string, string> = {
   webm: 'video/webm',
   mkv: 'video/x-matroska',
   mov: 'video/quicktime',
+}
+
+interface RateLimiter {
+  limit(input: { key: string }): Promise<{ success: boolean }>
+}
+
+async function isRateLimited(request: Request): Promise<boolean> {
+  const limiter = (env as unknown as { STREAM_RATE_LIMIT?: RateLimiter }).STREAM_RATE_LIMIT
+  if (!limiter) return false
+  const key = request.headers.get('cf-connecting-ip') ?? 'anonymous'
+  const { success } = await limiter.limit({ key }).catch(() => ({ success: true }))
+  return !success
 }
 
 function fetchUpstream(target: URL, headers: Record<string, string>): Promise<Response | null> {
@@ -98,6 +111,11 @@ function finalize(response: Response, cacheControl: string, cors: boolean): Resp
 
 export async function streamResponse(request: Request, token: string): Promise<Response> {
   if (!token) return finalize(jsonError(400, 'Missing stream token'), 'no-store', true)
+  if (await isRateLimited(request)) {
+    const limited = jsonError(429, 'Too many requests')
+    limited.headers.set('retry-after', '60')
+    return finalize(limited, 'no-store', true)
+  }
 
   const streamRequest = await openStreamRequest(token)
   if (!streamRequest) return finalize(jsonError(403, 'Invalid or expired stream token'), 'no-store', true)

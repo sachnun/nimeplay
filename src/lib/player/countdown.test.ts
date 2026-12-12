@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, jest, test } from 'bun:test'
+import { afterEach, describe, expect, vi, test } from 'vitest'
 import { AutoNextCountdown, type CountdownHost } from './countdown'
 
 function setup(overrides: Partial<{ fullscreen: boolean; hasNext: boolean; goNext: () => void }> = {}) {
@@ -23,51 +23,51 @@ function setup(overrides: Partial<{ fullscreen: boolean; hasNext: boolean; goNex
 }
 
 afterEach(() => {
-  jest.useRealTimers()
+  vi.useRealTimers()
 })
 
 describe('AutoNextCountdown', () => {
   test('starts at five and counts down every second', () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     const { countdown, calls } = setup()
     countdown.start()
 
     expect(countdown.countdown).toBe(5)
     expect(calls.emits).toBe(1)
 
-    jest.advanceTimersByTime(1000)
+    vi.advanceTimersByTime(1000)
     expect(countdown.countdown).toBe(4)
-    jest.advanceTimersByTime(3000)
+    vi.advanceTimersByTime(3000)
     expect(countdown.countdown).toBe(1)
   })
 
   test('goes to the next episode at zero and stops when cancelled', () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     const { countdown, calls } = setup()
     countdown.start()
 
-    jest.advanceTimersByTime(5000)
+    vi.advanceTimersByTime(5000)
     expect(calls.goNext).toBe(1)
     expect(countdown.countdown).toBe(1)
   })
 
   test('cancels when fullscreen is left', () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     const { countdown, calls } = setup({ fullscreen: false })
     countdown.start()
-    jest.advanceTimersByTime(1000)
+    vi.advanceTimersByTime(1000)
 
     expect(countdown.countdown).toBeNull()
     expect(calls.goNext).toBe(0)
   })
 
   test('cancel clears the timer and countdown', () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     const { countdown, calls } = setup()
     countdown.start()
     countdown.cancel()
 
-    jest.advanceTimersByTime(10_000)
+    vi.advanceTimersByTime(10_000)
     expect(countdown.countdown).toBeNull()
     expect(calls.goNext).toBe(0)
   })

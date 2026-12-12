@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import type { ReactNode } from 'react'
 import { JsonLd } from '#lib/components/JsonLd'
 import { websiteJsonLd } from '#lib/server/structured-data'
 import { fontVariables } from '#lib/shared/fonts'
@@ -35,7 +36,7 @@ export const viewport: Viewport = {
   initialScale: 1,
 }
 
-export default function RootLayout({ children }: LayoutProps<'/'>) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="id"

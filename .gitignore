@@ -53,3 +53,5 @@ logs
 .dev.vars
 .dev.vars.*
 .neon
+.vinext/
+.cloudflare/

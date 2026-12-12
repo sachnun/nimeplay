@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { db, resultRows } from '../db'
+import { db, resultRows } from '#lib/server/utils/db'
 
 const COOLDOWN_MS = 30 * 60 * 1000
 

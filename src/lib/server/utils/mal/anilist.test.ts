@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 import { Effect, Layer, Ref } from 'effect'
 import { AniList, AniListTransport, aliasMediaQuery, aliasSearchQuery } from './anilist'
 

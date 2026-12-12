@@ -19,6 +19,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx src/lib/server/database/seed.ts",
+    "postinstall": "patch-package",
     "cron": "tsx scripts/cron.ts"
   },
   "trustedDependencies": [
@@ -59,6 +60,7 @@
     "cf": "^1.1.0",
     "drizzle-kit": "^0.31.11",
     "oxlint": "1.94.0",
+    "patch-package": "^8.0.1",
     "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",

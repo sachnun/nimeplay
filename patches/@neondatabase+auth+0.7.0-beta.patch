@@ -1,0 +1,41 @@
+diff --git a/node_modules/@neondatabase/auth/dist/adapter-core-N_pQf5vS.mjs b/node_modules/@neondatabase/auth/dist/adapter-core-N_pQf5vS.mjs
+index 17143fa..cd35d6a 100644
+--- a/node_modules/@neondatabase/auth/dist/adapter-core-N_pQf5vS.mjs
++++ b/node_modules/@neondatabase/auth/dist/adapter-core-N_pQf5vS.mjs
+@@ -376,7 +376,8 @@ const anonymousTokenClient = () => {
+ 
+ //#endregion
+ //#region src/core/better-auth-methods.ts
+-const CURRENT_TAB_CLIENT_ID = crypto.randomUUID();
++let CURRENT_TAB_CLIENT_ID;
++const getTabClientId = () => (CURRENT_TAB_CLIENT_ID ??= crypto.randomUUID());
+ const BETTER_AUTH_METHODS_IN_FLIGHT_REQUESTS = new InFlightRequestManager();
+ const BETTER_AUTH_METHODS_CACHE = new SessionCacheManager();
+ const BETTER_AUTH_ANONYMOUS_TOKEN_CACHE = new AnonymousTokenCacheManager();
+@@ -563,7 +564,7 @@ async function emitAuthEvent(event) {
+ 	if (trigger) getGlobalBroadcastChannel().post({
+ 		event: "session",
+ 		data: { trigger },
+-		clientId: CURRENT_TAB_CLIENT_ID
++		clientId: getTabClientId()
+ 	});
+ 	getGlobalBroadcastChannel().post({
+ 		event: "session",
+@@ -571,7 +572,7 @@ async function emitAuthEvent(event) {
+ 			trigger: eventType,
+ 			sessionData
+ 		},
+-		clientId: CURRENT_TAB_CLIENT_ID
++		clientId: getTabClientId()
+ 	});
+ }
+ /** Maps internal event types to NeonAuthChangeEvent */
+@@ -650,7 +651,7 @@ function initBroadcastChannel() {
+ 		}
+ 	}
+ 	getGlobalBroadcastChannel().subscribe((message) => {
+-		if (message.clientId === CURRENT_TAB_CLIENT_ID) return;
++		if (message.clientId === getTabClientId()) return;
+ 		const trigger = message.data?.trigger;
+ 		if (trigger === "signout" || trigger === "updateUser" || trigger === "getSession") BETTER_AUTH_METHODS_CACHE.clearSessionCache();
+ 	});

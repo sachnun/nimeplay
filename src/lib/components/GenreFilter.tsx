@@ -175,6 +175,7 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
         {knownHistory ? (
           <Link
             href="/history"
+            replace
             prefetch={false}
             title="History"
             aria-label="History"

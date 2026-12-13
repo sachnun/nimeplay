@@ -86,6 +86,7 @@ export function HistoryView() {
       <div className="flex items-center gap-2 mb-6">
         <Link
           href="/"
+          replace
           prefetch={false}
           title="Kembali"
           aria-label="Kembali"

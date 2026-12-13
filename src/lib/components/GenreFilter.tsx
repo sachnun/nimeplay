@@ -1,5 +1,6 @@
 'use client'
 
+import { autoUpdate, flip, offset, shift, useDismiss, useFloating, useInteractions } from '@floating-ui/react'
 import { BookOpen, ExternalLink, History, LogOut, Menu, Search, User } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -21,40 +22,24 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
   const router = useRouter()
   const { data: session } = authClient.useSession()
   const scrollRef = useRef<HTMLDivElement | null>(null)
-  const menuButtonRef = useRef<HTMLButtonElement | null>(null)
-  const menuRef = useRef<HTMLDivElement | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [menuStyle, setMenuStyle] = useState<{ top: string; left: string }>({ top: '0px', left: '0px' })
   const [hasMoreLeft, setHasMoreLeft] = useState(false)
   const [hasMoreRight, setHasMoreRight] = useState(false)
   const [hasHistory, setHasHistory] = useState<boolean | null>(historyCache)
   const knownHistory = hasHistory ?? historyCache
   const { events: dragEvents } = useDraggable(scrollRef as React.MutableRefObject<HTMLElement>, { safeDisplacement: 4 })
-  const menuOpenRef = useRef(false)
+  const { refs: floating, floatingStyles, context } = useFloating({
+    open: menuOpen,
+    onOpenChange: setMenuOpen,
+    placement: 'bottom-start',
+    strategy: 'fixed',
+    middleware: [offset(8), flip({ padding: 8 }), shift({ padding: 8 })],
+    whileElementsMounted: autoUpdate,
+  })
+  const dismiss = useDismiss(context)
+  const { getFloatingProps } = useInteractions([dismiss])
 
-  const positionMenu = useCallback(() => {
-    const button = menuButtonRef.current
-    if (!button) return
-    const rect = button.getBoundingClientRect()
-    const width = menuRef.current?.offsetWidth ?? 160
-    const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))
-    setMenuStyle({ top: `${rect.bottom + 8}px`, left: `${left}px` })
-  }, [])
-
-  const closeMenu = useCallback(() => {
-    menuOpenRef.current = false
-    setMenuOpen(false)
-  }, [])
-
-  const toggleMenu = useCallback(() => {
-    if (menuOpenRef.current) {
-      closeMenu()
-      return
-    }
-    positionMenu()
-    menuOpenRef.current = true
-    setMenuOpen(true)
-  }, [closeMenu, positionMenu])
+  const toggleMenu = useCallback(() => setMenuOpen(open => !open), [])
 
   const updateOverflow = useCallback(() => {
     const el = scrollRef.current
@@ -124,13 +109,6 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
       if (delta === 0) return
       event.preventDefault()
       node.scrollLeft = Math.min(max, Math.max(0, node.scrollLeft + delta))
-      if (menuOpenRef.current) positionMenu()
-    }
-
-    function onClickOutside(event: MouseEvent) {
-      const target = event.target as Node
-      if (menuRef.current?.contains(target) || menuButtonRef.current?.contains(target)) return
-      closeMenu()
     }
 
     function onVisibility() {
@@ -145,19 +123,12 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
             setHasHistory(false)
           })
       }
-      if (menuOpenRef.current) positionMenu()
-      updateOverflow()
-    }
-
-    function onResize() {
-      if (menuOpenRef.current) positionMenu()
       updateOverflow()
     }
 
     el.addEventListener('wheel', onWheel, { passive: false })
-    document.addEventListener('click', onClickOutside)
     document.addEventListener('visibilitychange', onVisibility)
-    window.addEventListener('resize', onResize)
+    window.addEventListener('resize', updateOverflow)
     const observer = new ResizeObserver(updateOverflow)
     observer.observe(el)
     requestAnimationFrame(() => {
@@ -167,12 +138,11 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
 
     return () => {
       el.removeEventListener('wheel', onWheel)
-      document.removeEventListener('click', onClickOutside)
       document.removeEventListener('visibilitychange', onVisibility)
-      window.removeEventListener('resize', onResize)
+      window.removeEventListener('resize', updateOverflow)
       observer.disconnect()
     }
-  }, [centerSelected, closeMenu, positionMenu, updateOverflow])
+  }, [centerSelected, updateOverflow])
 
   return (
     <div className="mb-4 select-none relative">
@@ -181,14 +151,11 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
         data-genre-scroll
         role="presentation"
         className="flex gap-2 overflow-x-auto pt-8 -ml-1 pl-1 pr-12 pb-2 [scroll-padding-inline:2.5rem] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [-webkit-overflow-scrolling:touch]"
-        onScroll={() => {
-          if (menuOpenRef.current) positionMenu()
-          updateOverflow()
-        }}
+        onScroll={updateOverflow}
         {...dragEvents}
       >
         <button
-          ref={menuButtonRef}
+          ref={node => floating.setReference(node)}
           type="button"
           className={`chip shrink-0 cursor-pointer flex items-center justify-center ${
             menuOpen
@@ -197,6 +164,8 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
           }`}
           title="Menu"
           aria-label="Menu"
+          aria-haspopup="true"
+          aria-expanded={menuOpen}
           onClick={toggleMenu}
         >
           <Menu className="w-3.5 h-3.5" strokeWidth={2.5} />
@@ -246,11 +215,12 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
 
       {menuOpen ? (
         <div
-          ref={menuRef}
-          className="fixed w-40 bg-zinc-900 border border-zinc-800 rounded-xl shadow-2xl p-2 z-50 origin-top-left animate-[fadeSlideIn_120ms_ease-out]"
-          style={menuStyle}
+          ref={node => floating.setFloating(node)}
+          className="w-40 bg-zinc-900 border border-zinc-800 rounded-xl shadow-2xl p-2 z-50 origin-top-left animate-[fadeSlideIn_120ms_ease-out]"
+          style={floatingStyles}
           role="presentation"
-          onClick={closeMenu}
+          {...getFloatingProps()}
+          onClick={() => setMenuOpen(false)}
         >
           <button type="button" className="menu-item cursor-pointer" onClick={onsearch}>
             <Search className="w-4 h-4" />

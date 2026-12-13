@@ -28,6 +28,7 @@
   ],
   "dependencies": {
     "@bbc/tv-lrud-spatial": "^0.0.18",
+    "@floating-ui/react": "^0.27.20",
     "@neondatabase/auth": "^0.7.0-beta",
     "@neondatabase/serverless": "^1.2.2",
     "@tanstack/react-query": "^5.108.4",

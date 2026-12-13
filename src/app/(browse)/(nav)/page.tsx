@@ -7,6 +7,8 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
 }
 
+export const dynamic = 'force-dynamic'
+
 export default async function HomePage() {
   const initialData = await animePage('ONGOING', 1).catch(() => undefined)
   return (

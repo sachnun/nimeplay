@@ -8,7 +8,6 @@ export default defineConfig({
     compatibilityFlags: ['global_fetch_strictly_public'],
     placement: { mode: 'targeted', region: 'gcp:asia-southeast2' },
     domains: ['nimeplay.web.id'],
-    cache: { enabled: true },
     observability: {
       enabled: true,
       logs: { enabled: true, invocationLogs: true, persist: true },

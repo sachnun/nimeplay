@@ -207,12 +207,12 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
   }
 
   return (
-    <div className="mb-6 select-none relative">
+    <div className="mb-4 select-none relative">
       <div
         ref={scrollRef}
         data-genre-scroll
         role="presentation"
-        className="flex gap-2 overflow-x-auto pt-8 pl-1 pr-12 pb-2 [scroll-padding-inline:2.5rem] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [-webkit-overflow-scrolling:touch]"
+        className="flex gap-2 overflow-x-auto pt-8 -ml-1 pl-1 pr-12 pb-2 [scroll-padding-inline:2.5rem] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [-webkit-overflow-scrolling:touch]"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}

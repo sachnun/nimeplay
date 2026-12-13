@@ -17,6 +17,8 @@ const securityHeaders = [
   { key: 'strict-transport-security', value: 'max-age=31536000; includeSubDomains' },
 ]
 
+const mediaHeaders = [{ key: 'cache-control', value: 'public, max-age=31536000, immutable' }]
+
 const nextConfig = {
   images: { unoptimized: true },
   serverExternalPackages: ['aws4fetch', 'cheerio', 'google-translate-api-x'],
@@ -24,6 +26,7 @@ const nextConfig = {
     const cors = ['/api/:path*', '/openapi.json', '/docs']
     return [
       { source: '/:path*', headers: securityHeaders },
+      { source: '/media/:path*', headers: mediaHeaders },
       ...cors.map(source => ({ source, headers: corsHeaders })),
     ]
   },

@@ -16,7 +16,6 @@ interface MirrorGroup {
 
 export function resolveStreamFromMirrors(
   mirrors: MirrorGroup[],
-  preferredServer: string,
   preferredQuality: string,
   limit = 3,
 ): Effect.Effect<EpisodeStream | null, never, Http> {
@@ -24,13 +23,13 @@ export function resolveStreamFromMirrors(
     const candidates = mirrors.flatMap(mirror =>
       mirror.sources.map(source => ({ dataContent: source.dataContent, quality: mirror.quality, name: source.name })),
     )
-    const ordered = orderCandidates(candidates, mirrors, preferredServer, preferredQuality)
+    const ordered = orderCandidates(candidates, mirrors, preferredQuality)
     for (const candidate of ordered.slice(0, limit)) {
       const result = yield* prepareMirror(candidate.dataContent).pipe(
         Effect.catch(() => Effect.succeed({ playUrl: null, kind: null, ok: false })),
       )
       if (result.ok && result.playUrl && result.kind) {
-        return { playUrl: result.playUrl, kind: result.kind, quality: candidate.quality, server: candidate.name }
+        return { playUrl: result.playUrl, kind: result.kind, quality: candidate.quality }
       }
     }
     return null

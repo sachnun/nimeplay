@@ -19,35 +19,40 @@ const candidates = mirrors.flatMap(mirror =>
 
 describe('orderCandidates', () => {
   test('promotes the default candidate to the front', () => {
-    const ordered = orderCandidates(candidates, mirrors, '', '')
+    const ordered = orderCandidates(candidates, mirrors, '')
     expect(ordered[0]?.dataContent).toBe('720-animeverse')
     expect(ordered).toHaveLength(candidates.length)
   })
 
   test('keeps every candidate exactly once', () => {
-    const ordered = orderCandidates(candidates, mirrors, '', '')
+    const ordered = orderCandidates(candidates, mirrors, '')
     expect([...ordered].map(c => c.dataContent).toSorted()).toEqual(
       candidates.map(c => c.dataContent).toSorted(),
     )
   })
 
-  test('honours a matching server and quality preference', () => {
-    const ordered = orderCandidates(candidates, mirrors, 'mega', '1080p')
+  test('honours a matching quality preference', () => {
+    const ordered = orderCandidates(candidates, mirrors, '1080p')
     expect(ordered).toEqual([{ dataContent: '1080-mega', quality: '1080p', name: 'mega' }])
   })
 
-  test('matches the server case insensitively', () => {
-    const ordered = orderCandidates(candidates, mirrors, 'animeverse', '')
-    expect(ordered[0]?.dataContent).toBe('720-animeverse')
+  test('keeps every mirror of the preferred quality for server side fallback', () => {
+    const ordered = orderCandidates(candidates, mirrors, '720p')
+    expect(ordered.map(candidate => candidate.dataContent)).toEqual(['720-animeverse', '720-mega'])
+  })
+
+  test('promotes the preferred quality over the default', () => {
+    const ordered = orderCandidates(candidates, mirrors, '480p')
+    expect(ordered).toEqual([{ dataContent: '480-mega', quality: '480p', name: 'mega' }])
   })
 
   test('falls back to the default when the preference matches nothing', () => {
-    const ordered = orderCandidates(candidates, mirrors, 'nope', '144p')
+    const ordered = orderCandidates(candidates, mirrors, '144p')
     expect(ordered[0]?.dataContent).toBe('720-animeverse')
   })
 
   test('returns the original list when no default can be selected', () => {
-    const ordered = orderCandidates(candidates, [], '', '')
+    const ordered = orderCandidates(candidates, [], '')
     expect(ordered).toEqual(candidates)
   })
 })

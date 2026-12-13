@@ -1,6 +1,6 @@
 import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from 'react'
 import { fetchEpisodeInfo, fetchEpisodeStream } from '#lib/api'
-import type { EpisodeInfo, EpisodeMeta, EpisodeStream, MirrorCandidate, SkipTime } from '#lib/types'
+import type { EpisodeInfo, EpisodeMeta, EpisodeStream, SkipTime } from '#lib/types'
 import {
   RECOVERY_COOLDOWN_MS,
   attachNativeSource,
@@ -8,7 +8,7 @@ import {
   shouldSkipSegment,
   type SeekIndicator,
 } from './dom'
-import { bufferedEndAt, buildFallbackOrder, findDefaultMirror, hasFiniteDuration, listQualityLevels } from './media'
+import { bufferedEndAt, buildFallbackOrder, findDefaultQuality, hasFiniteDuration, listQualityLevels } from './media'
 import { ControlsVisibility } from './controls'
 import { GestureController } from './gestures'
 import { createPlayerKeyHandler } from './keys'
@@ -89,6 +89,7 @@ export class EpisodePlayer {
   directUrl: string | null = null
   directKind: 'hls' | 'file' | null = null
   resolvedStream: EpisodeStream | null = null
+  private resolvedQuality: string | null = null
   resolving = true
   videoLoading = true
   loadingMessage = 'Menyiapkan player...'
@@ -124,7 +125,7 @@ export class EpisodePlayer {
     this.props = props
     this.onNavigate = onNavigate
     this.onReplaceUrl = onReplaceUrl
-    this.episode = { ...props.episode, sources: [...props.episode.sources] }
+    this.episode = { ...props.episode, qualities: [...props.episode.qualities] }
     this.currentEpisodeNum = props.episodeNumber
     this.hlsAttachment = new HlsAttachment({
       canRecoverNow: () => this.canRecoverNow(),
@@ -236,8 +237,8 @@ export class EpisodePlayer {
 
   getSnapshot = (): EpisodePlayerSnapshot => this.snapshot
 
-  get qualityLevels(): MirrorCandidate[] {
-    return listQualityLevels(this.episode.sources)
+  get qualityLevels(): string[] {
+    return listQualityLevels(this.episode.qualities)
   }
 
   get showNative(): boolean {
@@ -312,43 +313,39 @@ export class EpisodePlayer {
     return sessionId === this.playbackSession
   }
 
-  private async prepareCandidate(candidate: MirrorCandidate): Promise<{ prepared: EpisodeStream | null } | null> {
+  private async prepareQuality(quality: string): Promise<{ prepared: EpisodeStream | null } | null> {
     const cached = this.resolvedStream
-    if (cached && cached.server === candidate.server && cached.quality === candidate.quality) {
-      return { prepared: cached }
-    }
+    if (cached && this.resolvedQuality === quality) return { prepared: cached }
     try {
-      const stream = await fetchEpisodeStream(
-        this.props.malId,
-        this.currentEpisodeNum,
-        candidate.server,
-        candidate.quality,
-      )
-      if (stream) this.resolvedStream = stream
+      const stream = await fetchEpisodeStream(this.props.malId, this.currentEpisodeNum, quality)
+      if (stream) {
+        this.resolvedStream = stream
+        this.resolvedQuality = quality
+      }
       return { prepared: stream }
     } catch {
       return null
     }
   }
 
-  private async tryMirror(candidate: MirrorCandidate, sessionId: number): Promise<boolean> {
+  private async tryQuality(quality: string, sessionId: number): Promise<boolean> {
     if (!this.isCurrentSession(sessionId)) return false
-    const result = await this.prepareCandidate(candidate)
+    const result = await this.prepareQuality(quality)
     if (!result || !this.isCurrentSession(sessionId)) return false
     return this.activateDirectUrl(result.prepared?.playUrl, result.prepared?.kind ?? null)
   }
 
-  private async resolveCandidateAt(candidates: MirrorCandidate[], index: number, sessionId: number) {
+  private async resolveCandidateAt(candidates: string[], index: number, sessionId: number) {
     if (!this.isCurrentSession(sessionId)) return { stop: true, nextIndex: index }
     this.loadingMessage = 'Mencoba sumber video lain...'
     this.emit()
     const next = candidates[index]
     if (!next) return { stop: true, nextIndex: index + 1 }
-    const resolved = await this.tryMirror(next, sessionId)
+    const resolved = await this.tryQuality(next, sessionId)
     return { stop: !this.isCurrentSession(sessionId) || resolved, nextIndex: index + 1 }
   }
 
-  private async resolveCandidateList(candidates: MirrorCandidate[], startIndex: number, sessionId: number) {
+  private async resolveCandidateList(candidates: string[], startIndex: number, sessionId: number) {
     for (let index = startIndex; index < candidates.length; index++) {
       const result = await this.resolveCandidateAt(candidates, index, sessionId)
       if (result.stop) return { nextIndex: result.nextIndex }
@@ -364,8 +361,9 @@ export class EpisodePlayer {
     this.emit()
   }
 
-  private fallbackCandidates(startCandidate: MirrorCandidate): MirrorCandidate[] {
-    return [startCandidate, ...buildFallbackOrder(this.episode.sources, startCandidate.quality, startCandidate)]
+  private fallbackCandidates(startQuality: string): string[] {
+    const rest = buildFallbackOrder(this.episode.qualities, startQuality).filter(quality => quality !== startQuality)
+    return [startQuality, ...rest]
   }
 
   private startPlaybackResolution(): number {
@@ -381,19 +379,19 @@ export class EpisodePlayer {
   }
 
   private async resolveInitialPlayback(
-    startCandidate: MirrorCandidate,
-    candidates: MirrorCandidate[],
+    startQuality: string,
+    candidates: string[],
     fallbackIdx: number,
     sessionId: number,
   ) {
-    const initialResolved = await this.tryMirror(startCandidate, sessionId)
+    const initialResolved = await this.tryQuality(startQuality, sessionId)
     if (!this.isCurrentSession(sessionId) || initialResolved) return { nextIndex: fallbackIdx }
     const result = await this.resolveCandidateList(candidates, fallbackIdx, sessionId)
     return { nextIndex: result.nextIndex }
   }
 
   private installFallbackHandler(
-    candidates: MirrorCandidate[],
+    candidates: string[],
     sessionId: number,
     getFallbackIdx: () => number,
     setFallbackIdx: (index: number) => void,
@@ -442,9 +440,9 @@ export class EpisodePlayer {
     this.fallbackFn?.()
   }
 
-  private async playWithFallback(startCandidate: MirrorCandidate): Promise<void> {
+  private async playWithFallback(startQuality: string): Promise<void> {
     const sessionId = this.startPlaybackResolution()
-    const candidates = this.fallbackCandidates(startCandidate)
+    const candidates = this.fallbackCandidates(startQuality)
     let fallbackIdx = 1
     this.installFallbackHandler(
       candidates,
@@ -465,7 +463,7 @@ export class EpisodePlayer {
         fallbackIdx = 1
       }
 
-      const result = await this.resolveInitialPlayback(startCandidate, candidates, 1, sessionId)
+      const result = await this.resolveInitialPlayback(startQuality, candidates, 1, sessionId)
       fallbackIdx = result.nextIndex
       if (!this.isCurrentSession(sessionId)) return
       if (this.showNative) break
@@ -773,7 +771,7 @@ export class EpisodePlayer {
 
   private loadEpisodeSource(): void {
     if (typeof window === 'undefined') return
-    const def = findDefaultMirror(this.episode) ?? this.qualityLevels[0]
+    const def = findDefaultQuality(this.episode) ?? this.qualityLevels[0]
     if (!def) {
       this.resolving = false
       this.emit()
@@ -793,14 +791,14 @@ export class EpisodePlayer {
 
   retry = (): void => {
     if (this.resolving) return
-    if (this.episode.sources.length === 0) {
+    if (this.episode.qualities.length === 0) {
       this.resolving = true
       this.loadingMessage = 'Menyiapkan player...'
       this.emit()
       void this.hydrateEpisodeSources()
       return
     }
-    const def = findDefaultMirror(this.episode) ?? this.qualityLevels[0]
+    const def = findDefaultQuality(this.episode) ?? this.qualityLevels[0]
     if (!def) return
     void this.playWithFallback(def)
   }
@@ -815,6 +813,7 @@ export class EpisodePlayer {
     this.autoPlayOnLoad = shouldAutoPlay
     this.progressTracker.resumeTime = 0
     this.resolvedStream = null
+    this.resolvedQuality = null
     this.detachVideoSource()
     const video = this.videoRef
     if (video) {
@@ -829,7 +828,7 @@ export class EpisodePlayer {
       this.emit()
       return
     }
-    this.episode = { title: data.episode.title, thumbnail: data.episode.thumbnail, sources: data.episode.sources }
+    this.episode = { title: data.episode.title, thumbnail: data.episode.thumbnail, qualities: data.episode.qualities }
     this.currentEpisodeNum = data.episodeNumber
     this.onReplaceUrl(`/anime/${this.props.malId}/${data.episodeNumber}`)
     document.title = `${data.episode.title} - Nimeplay`
@@ -1040,7 +1039,7 @@ export class EpisodePlayer {
     this.installMediaHandlers()
     this.updateMediaMetadata()
     void this.resetForEpisode().then(() => {
-      if (this.episode.sources.length > 0) this.loadEpisodeSource()
+      if (this.episode.qualities.length > 0) this.loadEpisodeSource()
       else void this.hydrateEpisodeSources()
     })
   }
@@ -1052,7 +1051,7 @@ export class EpisodePlayer {
       this.emit()
       return
     }
-    this.episode = { title: data.episode.title, thumbnail: data.episode.thumbnail, sources: data.episode.sources }
+    this.episode = { title: data.episode.title, thumbnail: data.episode.thumbnail, qualities: data.episode.qualities }
     this.emit()
     this.loadEpisodeSource()
   }

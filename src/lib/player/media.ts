@@ -1,57 +1,26 @@
-import { qualityRank, sourcePriority } from '#lib/shared/utils/mirror'
-import type { EpisodeMeta, EpisodeSource, MirrorCandidate } from '#lib/types'
+import { qualityRank } from '#lib/shared/utils/quality'
+import type { EpisodeMeta } from '#lib/types'
 
 export function hasFiniteDuration(video: HTMLVideoElement | null | undefined) {
   return Boolean(video?.duration && Number.isFinite(video.duration))
 }
 
-function sortSources(sources: EpisodeSource[]): EpisodeSource[] {
-  return sources.toSorted(
-    (a, b) => qualityRank(a.quality) - qualityRank(b.quality) || sourcePriority(a.server) - sourcePriority(b.server),
-  )
+function sortQualities(qualities: string[]): string[] {
+  return [...new Set(qualities)].toSorted((a, b) => qualityRank(a) - qualityRank(b))
 }
 
-function toCandidates(sources: EpisodeSource[]): MirrorCandidate[] {
-  const seen = new Set<string>()
-  const candidates: MirrorCandidate[] = []
-  for (const source of sources) {
-    const key = `${source.quality}\u0000${source.server}`
-    if (seen.has(key)) continue
-    seen.add(key)
-    candidates.push({ server: source.server, quality: source.quality })
-  }
-  return candidates
-}
-
-function reorderSources(sources: EpisodeSource[], startQuality: string) {
-  const sorted = sortSources(sources)
-  const startIdx = sorted.findIndex(source => source.quality === startQuality)
+export function buildFallbackOrder(qualities: string[], startQuality: string): string[] {
+  const sorted = sortQualities(qualities)
+  const startIdx = sorted.indexOf(startQuality)
   return startIdx > 0 ? [...sorted.slice(startIdx), ...sorted.slice(0, startIdx)] : sorted
 }
 
-export function buildFallbackOrder(
-  sources: EpisodeSource[],
-  startQuality: string,
-  exclude?: MirrorCandidate,
-): MirrorCandidate[] {
-  return toCandidates(reorderSources(sources, startQuality)).filter(
-    candidate => !exclude || candidate.server !== exclude.server || candidate.quality !== exclude.quality,
-  )
+export function findDefaultQuality(episode: Pick<EpisodeMeta, 'qualities'>): string | null {
+  return buildFallbackOrder(episode.qualities, '720p')[0] ?? null
 }
 
-export function findDefaultMirror(episode: Pick<EpisodeMeta, 'sources'>): MirrorCandidate | null {
-  return buildFallbackOrder(episode.sources, '720p')[0] ?? null
-}
-
-export function listQualityLevels(sources: EpisodeSource[]): MirrorCandidate[] {
-  const seen = new Set<string>()
-  const levels: MirrorCandidate[] = []
-  for (const candidate of toCandidates(sortSources(sources))) {
-    if (seen.has(candidate.quality)) continue
-    seen.add(candidate.quality)
-    levels.push(candidate)
-  }
-  return levels
+export function listQualityLevels(qualities: string[]): string[] {
+  return sortQualities(qualities)
 }
 
 export function bufferedEndAt(video: HTMLVideoElement): number {

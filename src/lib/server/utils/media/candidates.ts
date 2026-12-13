@@ -1,3 +1,4 @@
+import { sourcePriority } from '#lib/shared/utils/mirror'
 import { selectDefaultCandidate } from './prepare'
 
 export interface EpisodeCandidate {
@@ -9,18 +10,14 @@ export interface EpisodeCandidate {
 export function orderCandidates(
   candidates: EpisodeCandidate[],
   mirrors: Parameters<typeof selectDefaultCandidate>[0],
-  preferredServer: string,
   preferredQuality: string,
 ): EpisodeCandidate[] {
-  const requested =
-    preferredServer || preferredQuality
-      ? candidates.find(
-          candidate =>
-            (!preferredServer || candidate.name.toLowerCase() === preferredServer) &&
-            (!preferredQuality || candidate.quality === preferredQuality),
-        )
-      : undefined
-  if (requested) return [requested]
+  const requested = preferredQuality
+    ? candidates
+        .filter(candidate => candidate.quality === preferredQuality)
+        .toSorted((a, b) => sourcePriority(a.name) - sourcePriority(b.name))
+    : []
+  if (requested.length > 0) return requested
   const best = selectDefaultCandidate(mirrors)
   const match = best && candidates.find(candidate => candidate.dataContent === best.dataContent)
   if (!match) return candidates

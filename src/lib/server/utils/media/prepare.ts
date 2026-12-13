@@ -1,5 +1,6 @@
 import { Effect } from 'effect'
-import { qualityRank, sourcePriority } from '#lib/shared/utils/mirror'
+import { sourcePriority } from '#lib/shared/utils/mirror'
+import { qualityRank } from '#lib/shared/utils/quality'
 import { extractStreamUrl, probeStream } from '../extractors'
 import { isPlaceholderStreamUrl } from '../extractors/hosts'
 import { megaKeyFromUrl } from './mega'

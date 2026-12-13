@@ -1,24 +1,15 @@
 import { describe, expect, test } from 'vitest'
-import type { EpisodeMeta, EpisodeSource } from '#lib/types'
+import type { EpisodeMeta } from '#lib/types'
 import {
   bufferedEndAt,
   buildFallbackOrder,
-  findDefaultMirror,
+  findDefaultQuality,
   formatTime,
   hasFiniteDuration,
   listQualityLevels,
 } from './media'
 
-function source(server: string, quality: string): EpisodeSource {
-  return { server, quality }
-}
-
-const sources: EpisodeSource[] = [
-  source('mega', '480p'),
-  source('mega', '1080p'),
-  source('animeverse', '1080p'),
-  source('mega', '720p'),
-]
+const qualities = ['480p', '1080p', '1080p', '720p']
 
 function video(currentTime: number, ranges: [number, number][]): HTMLVideoElement {
   return {
@@ -65,24 +56,15 @@ describe('formatTime', () => {
 
 describe('buildFallbackOrder', () => {
   test('starts at the requested quality then rotates through the rest', () => {
-    expect(buildFallbackOrder(sources, '720p')).toEqual([
-      { server: 'mega', quality: '720p' },
-      { server: 'mega', quality: '480p' },
-      { server: 'animeverse', quality: '1080p' },
-      { server: 'mega', quality: '1080p' },
-    ])
+    expect(buildFallbackOrder(qualities, '480p')).toEqual(['480p', '1080p', '720p'])
   })
 
-  test('deduplicates server and quality pairs', () => {
-    const duplicated = [...sources, source('mega', '1080p')]
-    const order = buildFallbackOrder(duplicated, '1080p')
-    expect(order).toHaveLength(4)
-    expect(new Set(order.map(candidate => `${candidate.server}:${candidate.quality}`)).size).toBe(4)
+  test('deduplicates repeated qualities', () => {
+    expect(buildFallbackOrder(qualities, '1080p')).toEqual(['1080p', '720p', '480p'])
   })
 
-  test('excludes the provided candidate', () => {
-    const order = buildFallbackOrder(sources, '1080p', { server: 'mega', quality: '1080p' })
-    expect(order).not.toContainEqual({ server: 'mega', quality: '1080p' })
+  test('keeps the sorted order when the requested quality is unknown', () => {
+    expect(buildFallbackOrder(qualities, '144p')).toEqual(['1080p', '720p', '480p'])
   })
 
   test('returns an empty list for no sources', () => {
@@ -91,23 +73,18 @@ describe('buildFallbackOrder', () => {
 })
 
 describe('listQualityLevels', () => {
-  test('returns one candidate per quality ordered best first', () => {
-    expect(listQualityLevels(sources)).toEqual([
-      { server: 'animeverse', quality: '1080p' },
-      { server: 'mega', quality: '720p' },
-      { server: 'mega', quality: '480p' },
-    ])
+  test('returns one entry per quality ordered best first', () => {
+    expect(listQualityLevels(qualities)).toEqual(['1080p', '720p', '480p'])
   })
 })
 
-describe('findDefaultMirror', () => {
+describe('findDefaultQuality', () => {
   test('prefers 720p then falls back', () => {
-    const episode = { sources } as unknown as EpisodeMeta
-    expect(findDefaultMirror(episode)).toEqual({ server: 'mega', quality: '720p' })
+    expect(findDefaultQuality({ qualities } as unknown as EpisodeMeta)).toBe('720p')
   })
 
-  test('returns null when there are no sources', () => {
-    expect(findDefaultMirror({ sources: [] } as unknown as EpisodeMeta)).toBeNull()
+  test('returns null when there are no qualities', () => {
+    expect(findDefaultQuality({ qualities: [] } as unknown as EpisodeMeta)).toBeNull()
   })
 })
 

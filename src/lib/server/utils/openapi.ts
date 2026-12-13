@@ -157,27 +157,18 @@ const components = {
         characters: { type: 'array', items: ref('Character') },
       },
     },
-    EpisodeServer: {
-      type: 'object',
-      required: ['server', 'quality'],
-      properties: {
-        server: { type: 'string', example: 'blogger' },
-        quality: { type: 'string', example: '720p' },
-      },
-    },
     Stream: {
       type: 'object',
-      required: ['playUrl', 'kind', 'quality', 'server'],
+      required: ['playUrl', 'kind', 'quality'],
       properties: {
         playUrl: { type: 'string', format: 'uri-reference', example: '/api/stream/abc123/index.m3u8' },
         kind: { type: 'string', enum: ['hls', 'file'], example: 'hls' },
         quality: { type: 'string', example: '720p' },
-        server: { type: 'string', example: 'blogger' },
       },
     },
     EpisodeResponse: {
       type: 'object',
-      required: ['anime', 'episodeNumber', 'title', 'thumbnail', 'episodes', 'servers', 'stream'],
+      required: ['anime', 'episodeNumber', 'title', 'thumbnail', 'episodes', 'qualities', 'stream'],
       properties: {
         anime: {
           type: 'object',
@@ -192,7 +183,7 @@ const components = {
         title: { type: 'string', example: 'Sousou no Frieren Episode 1' },
         thumbnail,
         episodes: { type: 'array', items: { type: 'integer' }, example: [1, 2, 3] },
-        servers: { type: 'array', items: ref('EpisodeServer') },
+        qualities: { type: 'array', items: { type: 'string' }, example: ['1080p', '720p', '480p'] },
         stream: {
           description: 'Null when stream=0 or no mirror resolves',
           allOf: [ref('Stream')],
@@ -297,17 +288,10 @@ export const openApiDocument = {
       get: {
         tags: ['Anime'],
         summary: 'Watch episode',
-        description: 'Resolve an episode to a playable stream, defaulting to the best server.',
+        description: 'Resolve an episode to a playable stream, defaulting to the best quality.',
         parameters: [
           { $ref: '#/components/parameters/malId' },
           { $ref: '#/components/parameters/episode' },
-          {
-            name: 'server',
-            in: 'query',
-            schema: { type: 'string' },
-            description: 'Preferred server name, see servers in the response',
-            example: 'blogger',
-          },
           {
             name: 'quality',
             in: 'query',

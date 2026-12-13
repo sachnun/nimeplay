@@ -1,21 +1,15 @@
 export type { AnimeCard, AnimeCharacter, AnimeDetail, Genre, GenreAnimeCard, SearchResult } from '#lib/shared/types'
 
-export interface EpisodeSource {
-  server: string
-  quality: string
-}
-
 export interface EpisodeStream {
   playUrl: string
   kind: 'hls' | 'file'
   quality: string
-  server: string
 }
 
 export interface EpisodeMeta {
   title: string
   thumbnail: string
-  sources: EpisodeSource[]
+  qualities: string[]
 }
 
 export interface EpisodeInfo {
@@ -63,7 +57,7 @@ export interface EpisodeResponse {
   title: string
   thumbnail: string
   episodes: number[]
-  servers: EpisodeSource[]
+  qualities: string[]
   stream: EpisodeStream | null
 }
 
@@ -78,7 +72,3 @@ export interface WatchProgress {
   latestEpisode?: number
 }
 
-export interface MirrorCandidate {
-  server: string
-  quality: string
-}

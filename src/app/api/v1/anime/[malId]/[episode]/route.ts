@@ -1,4 +1,5 @@
 import { Effect } from 'effect'
+import { qualityRank } from '#lib/shared/utils/quality'
 import { getEpisodeNumbers, resolveEpisode } from '#lib/server/utils/db/queries/episodes'
 import { loadEpisodeData } from '#lib/server/utils/db/episode-cache'
 import { resolveStreamFromMirrors } from '#lib/server/utils/media/stream-resolve'
@@ -17,7 +18,6 @@ export async function GET(
   }
 
   const url = new URL(request.url)
-  const preferredServer = (url.searchParams.get('server') || '').toLowerCase().trim()
   const preferredQuality = (url.searchParams.get('quality') || '').trim()
   const resolveStream = !['0', 'false'].includes((url.searchParams.get('stream') ?? '').toLowerCase())
 
@@ -35,11 +35,11 @@ export async function GET(
   )
   if (!scraped) return jsonError(404, 'Episode unavailable')
 
-  const servers = scraped.mirrors.flatMap(mirror =>
-    mirror.sources.map(source => ({ server: source.name, quality: mirror.quality })),
+  const qualities = [...new Set(scraped.mirrors.map(mirror => mirror.quality))].toSorted(
+    (a, b) => qualityRank(a) - qualityRank(b),
   )
   const stream = resolveStream
-    ? await runApp(resolveStreamFromMirrors(scraped.mirrors, preferredServer, preferredQuality))
+    ? await runApp(resolveStreamFromMirrors(scraped.mirrors, preferredQuality))
     : null
 
   return Response.json({
@@ -48,7 +48,7 @@ export async function GET(
     title: `${resolved.anime.title} Episode ${episodeNumber}`,
     thumbnail: scraped.thumbnail || resolved.anime.thumbnail,
     episodes: episodeNumbers,
-    servers,
+    qualities,
     stream,
   })
 }

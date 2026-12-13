@@ -64,11 +64,9 @@ export function fetchEpisodeInfo(malId: number, episodeNumber: number): Promise<
 export function fetchEpisodeStream(
   malId: number,
   episodeNumber: number,
-  server?: string,
   quality?: string,
 ): Promise<EpisodeStream | null> {
   const params = new URLSearchParams({ stream: '1' })
-  if (server) params.set('server', server)
   if (quality) params.set('quality', quality)
   return fetchJson<EpisodeResponse>(`/api/v1/anime/${malId}/${episodeNumber}?${params.toString()}`).then(
     response => response.stream,
@@ -82,7 +80,7 @@ function toEpisodeInfo(response: EpisodeResponse): EpisodeInfo {
     episode: {
       title: response.title,
       thumbnail: response.thumbnail,
-      sources: response.servers,
+      qualities: response.qualities,
     },
     episodes: response.episodes,
   }

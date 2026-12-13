@@ -188,7 +188,7 @@ export async function upsertCanonicalAnime(mal: MalAnime): Promise<number> {
   const characterRefs = mal.characters.map(c => mediaRef(c.imageUrl, 'characters'))
   const refs = [posterRef, ...characterRefs].filter((ref): ref is MediaRef => ref !== null && isValidMediaKey(ref.key))
   const mediaKeys = await ingestMedia(refs)
-  const imageKey = (ref: MediaRef | null): string | null => (ref ? (mediaKeys.get(ref.sourceUrl) ?? ref.key) : null)
+  const imageKey = (ref: MediaRef | null): string | null => (ref ? (mediaKeys.get(ref.sourceUrl) ?? null) : null)
 
   const posterKey = imageKey(posterRef)
   const synopsisOriginal = mal.synopsis

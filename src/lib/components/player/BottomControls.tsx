@@ -1,5 +1,6 @@
 'use client'
 
+import { ChevronsLeft, ChevronsRight, FastForward, Maximize, Minimize, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { SkipTime } from '#lib/types'
 import { formatTime } from '#lib/player/media'
@@ -174,27 +175,19 @@ export function BottomControls({
         <div className="flex items-center gap-1 md:gap-2">
           <button className="w-9 h-9 player-btn text-white hover:text-white/80" aria-label={isPlaying ? 'Pause' : 'Play'} onClick={ontogglePlay}>
             {isPlaying ? (
-              <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z" />
-              </svg>
+              <Pause className="w-6 h-6" fill="currentColor" />
             ) : (
-              <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M8 5v14l11-7z" />
-              </svg>
+              <Play className="w-6 h-6" fill="currentColor" />
             )}
           </button>
           {prevEpisode ? (
             <button className="w-8 h-8 player-btn text-white/70 hover:text-white" aria-label="Episode sebelumnya" onClick={() => onnavigate(prevEpisode.num)}>
-              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M6 6h2v12H6V6zm3.5 6l8.5 6V6l-8.5 6z" />
-              </svg>
+              <ChevronsLeft className="w-5 h-5" fill="currentColor" />
             </button>
           ) : null}
           {nextEpisode ? (
             <button className="w-8 h-8 player-btn text-white/70 hover:text-white" aria-label="Episode selanjutnya" onClick={() => onnavigate(nextEpisode.num)}>
-              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M16 18h2V6h-2v12zM4 18l8.5-6L4 6v12z" />
-              </svg>
+              <ChevronsRight className="w-5 h-5" fill="currentColor" />
             </button>
           ) : null}
           <span className="text-xs text-white/70 font-mono font-medium tabular-nums select-none whitespace-nowrap">
@@ -218,23 +211,13 @@ export function BottomControls({
               }`}
               onClick={ontoggleAutoSkip}
             >
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
-              </svg>
+              <FastForward className="w-3.5 h-3.5" />
               <span className="hidden md:inline">Auto Skip</span>
             </button>
           ) : null}
           <div className="group/vol relative flex items-center" role="group" aria-label="Volume">
             <button className="w-9 h-9 player-btn text-white/70 hover:text-white" aria-label="Mute" onClick={ontoggleMute}>
-              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                <path
-                  d={
-                    isMuted || volume === 0
-                      ? 'M4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z'
-                      : 'M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z'
-                  }
-                />
-              </svg>
+              {isMuted || volume === 0 ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
             </button>
             <div className="hidden md:flex items-center overflow-hidden transition-all duration-200 w-0 opacity-0 group-hover/vol:w-20 group-hover/vol:opacity-100 group-hover/vol:ml-1">
               <input
@@ -253,17 +236,7 @@ export function BottomControls({
             </div>
           </div>
           <button className="w-9 h-9 player-btn text-white/70 hover:text-white" aria-label="Fullscreen" onClick={ontoggleFullscreen}>
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d={
-                  isFullscreen
-                    ? 'M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25'
-                    : 'M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15'
-                }
-              />
-            </svg>
+            {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
           </button>
         </div>
       </div>

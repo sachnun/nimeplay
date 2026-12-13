@@ -1,5 +1,6 @@
 'use client'
 
+import { BookOpen, ExternalLink, History, LogOut, Menu, Search, User } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -198,9 +199,7 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
           aria-label="Menu"
           onClick={toggleMenu}
         >
-          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
+          <Menu className="w-3.5 h-3.5" strokeWidth={2.5} />
         </button>
 
         {knownHistory ? (
@@ -212,11 +211,7 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
             draggable="false"
             className="gloss px-3 py-1.5 rounded-full bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100 transition-colors shrink-0 flex items-center [-webkit-user-drag:none] animate-[fadeSlideIn_250ms_ease-out]"
           >
-            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 3v5h5" />
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 7v5l4 2" />
-            </svg>
+            <History className="w-3.5 h-3.5" />
           </Link>
         ) : null}
 
@@ -258,9 +253,7 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
           onClick={closeMenu}
         >
           <button type="button" className="menu-item cursor-pointer" onClick={onsearch}>
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
+            <Search className="w-4 h-4" />
             Search
           </button>
           {session?.user ? (
@@ -272,9 +265,7 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
                 router.refresh()
               }}
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-              </svg>
+              <LogOut className="w-4 h-4" />
               Sign Out
             </button>
           ) : (
@@ -288,20 +279,14 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
                 })
               }}
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-              </svg>
+              <User className="w-4 h-4" />
               Sign In
             </button>
           )}
           <Link href="/docs" target="_blank" rel="noopener" prefetch={false} className="menu-item">
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-            </svg>
+            <BookOpen className="w-4 h-4" />
             API Docs
-            <svg className="w-3 h-3 ml-auto opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-            </svg>
+            <ExternalLink className="w-3 h-3 ml-auto opacity-50" />
           </Link>
           {session?.user ? (
             <div className="mt-1 truncate border-t border-zinc-800 px-3 pt-2 pb-1 text-xs text-zinc-500">

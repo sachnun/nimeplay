@@ -18,6 +18,7 @@ const securityHeaders = [
 ]
 
 const mediaHeaders = [{ key: 'cache-control', value: 'public, max-age=31536000, immutable' }]
+const apiHeaders = [{ key: 'cache-control', value: 'private, no-store' }]
 
 const nextConfig = {
   images: { unoptimized: true },
@@ -27,6 +28,7 @@ const nextConfig = {
     return [
       { source: '/:path*', headers: securityHeaders },
       { source: '/media/:path*', headers: mediaHeaders },
+      { source: '/api/:path*', headers: apiHeaders },
       ...cors.map(source => ({ source, headers: corsHeaders })),
     ]
   },

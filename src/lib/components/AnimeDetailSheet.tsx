@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, type ReactNode } from 'react'
 import { Drawer } from 'vaul'
 import { forgetScroll } from '#lib/scroll-memory'
+import { restoreFocus } from '#lib/spatial-navigation'
 import { useScrollMemory } from '#lib/use-scroll-memory'
 
 interface AnimeDetailSheetProps {
@@ -23,7 +24,10 @@ export function AnimeDetailSheet({ malId, thumbnail, title, children }: AnimeDet
     const detailPath = `/anime/${malId}`
     return () => {
       const path = window.location.pathname
-      if (path !== detailPath && !path.startsWith(`${detailPath}/`)) forgetScroll(scrollKey)
+      if (path !== detailPath && !path.startsWith(`${detailPath}/`)) {
+        forgetScroll(scrollKey)
+        restoreFocus()
+      }
     }
   }, [malId, scrollKey])
 

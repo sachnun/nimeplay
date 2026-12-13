@@ -27,6 +27,7 @@
     "workerd"
   ],
   "dependencies": {
+    "@bbc/tv-lrud-spatial": "^0.0.18",
     "@neondatabase/auth": "^0.7.0-beta",
     "@neondatabase/serverless": "^1.2.2",
     "@tanstack/react-query": "^5.108.4",
@@ -66,7 +67,6 @@
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
     "vite": "8.3.0",
-    "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^5.1.2",
     "ws": "^8.23.2"
   },

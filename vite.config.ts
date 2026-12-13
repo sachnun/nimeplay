@@ -30,6 +30,7 @@ const nextConfig = {
 }
 
 export default defineConfig({
+  resolve: { tsconfigPaths: true },
   server: { cors: true },
   plugins: [
     vinext({ nextConfig }),

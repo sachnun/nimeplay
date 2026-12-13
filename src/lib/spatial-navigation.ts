@@ -1,16 +1,6 @@
+import { getNextFocus } from '@bbc/tv-lrud-spatial'
+
 export type Direction = 'up' | 'down' | 'left' | 'right'
-
-export interface SpatialRect {
-  left: number
-  top: number
-  right: number
-  bottom: number
-}
-
-export interface SpatialNode<T> {
-  value: T
-  rect: SpatialRect
-}
 
 export const NAVIGATION_KEYS = {
   ArrowUp: 'up',
@@ -18,6 +8,13 @@ export const NAVIGATION_KEYS = {
   ArrowLeft: 'left',
   ArrowRight: 'right',
 } as const satisfies Record<string, Direction>
+
+const DIRECTION_KEY_CODES = {
+  up: 38,
+  down: 40,
+  left: 37,
+  right: 39,
+} as const satisfies Record<Direction, number>
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -30,61 +27,14 @@ const FOCUSABLE_SELECTOR = [
 ].join(',')
 
 const HIDDEN_SELECTOR = '[data-spatial-ignore], [inert], [aria-hidden="true"]'
-const MAX_FALLBACK_CROSS_PX = 120
 
 export function resolveDirection(key: string): Direction | null {
   return key in NAVIGATION_KEYS ? NAVIGATION_KEYS[key as keyof typeof NAVIGATION_KEYS] : null
 }
 
-export function rectOf(element: Element): SpatialRect {
-  const rect = element.getBoundingClientRect()
-  return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom }
-}
-
-function crossOverlap(origin: SpatialRect, candidate: SpatialRect, horizontal: boolean): number {
-  if (horizontal) {
-    return Math.min(origin.bottom, candidate.bottom) - Math.max(origin.top, candidate.top)
-  }
-  return Math.min(origin.right, candidate.right) - Math.max(origin.left, candidate.left)
-}
-
-export function findBestCandidate<T>(
-  origin: SpatialRect,
-  nodes: readonly SpatialNode<T>[],
-  direction: Direction,
-): T | null {
-  const horizontal = direction === 'left' || direction === 'right'
-  const sign = direction === 'left' || direction === 'up' ? -1 : 1
-  const originX = (origin.left + origin.right) / 2
-  const originY = (origin.top + origin.bottom) / 2
-  let aligned: { value: T; score: number } | null = null
-  let fallback: { value: T; score: number } | null = null
-
-  for (const node of nodes) {
-    const candidateX = (node.rect.left + node.rect.right) / 2
-    const candidateY = (node.rect.top + node.rect.bottom) / 2
-    const dx = candidateX - originX
-    const dy = candidateY - originY
-    const primary = horizontal ? dx : dy
-    if (primary * sign <= 0) continue
-    const axis = Math.abs(primary)
-    const cross = Math.abs(horizontal ? dy : dx)
-    if (axis === 0 && cross === 0) continue
-    const score = axis + cross * 3
-    const overlaps = crossOverlap(origin, node.rect, horizontal) > 0
-    if (!overlaps && (cross > axis || cross > MAX_FALLBACK_CROSS_PX)) continue
-    const current = overlaps ? aligned : fallback
-    if (current && current.score <= score) continue
-    if (overlaps) aligned = { value: node.value, score }
-    else fallback = { value: node.value, score }
-  }
-
-  return (aligned ?? fallback)?.value ?? null
-}
-
-export function activeScope(): ParentNode {
+export function activeScope(): HTMLElement {
   const scopes = document.querySelectorAll<HTMLElement>('[data-spatial-scope]')
-  return scopes.length > 0 ? scopes[scopes.length - 1] : document
+  return scopes.length > 0 ? scopes[scopes.length - 1] : document.body
 }
 
 export function isSpatialNavigationDisabled(): boolean {
@@ -114,12 +64,33 @@ export function focusElement(element: HTMLElement): void {
   element.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' })
 }
 
-function findActiveElement(focusables: readonly HTMLElement[]): HTMLElement | null {
+let lastPageFocus: HTMLElement | null = null
+
+export function trackFocus(target: EventTarget | null): void {
+  if (!(target instanceof HTMLElement)) return
+  if (target.closest('[data-spatial-scope]')) return
+  if (!target.matches(FOCUSABLE_SELECTOR)) return
+  lastPageFocus = target
+}
+
+export function recallFocus(scope: HTMLElement): HTMLElement | null {
+  const remembered = lastPageFocus
+  if (!remembered || !remembered.isConnected) return null
+  return scope.contains(remembered) && isVisible(remembered) ? remembered : null
+}
+
+export function restoreFocus(): void {
+  const remembered = lastPageFocus
+  if (!remembered || !remembered.isConnected || !isVisible(remembered)) return
+  focusElement(remembered)
+}
+
+function findActiveElement(scope: HTMLElement): HTMLElement | null {
   const active = document.activeElement
-  if (!(active instanceof HTMLElement)) return null
-  if (focusables.includes(active)) return active
-  const closest = active.closest(FOCUSABLE_SELECTOR)
-  return closest instanceof HTMLElement && focusables.includes(closest) ? closest : null
+  if (!(active instanceof HTMLElement) || active === document.body) return null
+  const element = active.matches(FOCUSABLE_SELECTOR) ? active : active.closest(FOCUSABLE_SELECTOR)
+  if (!(element instanceof HTMLElement) || !scope.contains(element)) return null
+  return isVisible(element) ? element : null
 }
 
 function defaultFocus(focusables: readonly HTMLElement[], direction: Direction): HTMLElement {
@@ -139,21 +110,28 @@ export function handleSpatialNavigation(event: KeyboardEvent): boolean {
     direction === 'down' && event.target instanceof HTMLElement && Boolean(event.target.closest('[data-spatial-input-down]'))
   if (isSpatialNavigationDisabled() || (isTypingTarget(event.target) && !allowTypingExit)) return false
 
-  const focusables = collectFocusables(activeScope())
-  if (focusables.length === 0) return false
+  const scope = activeScope()
+  const keyCode = DIRECTION_KEY_CODES[direction]
+  const active = findActiveElement(scope)
 
-  const active = findActiveElement(focusables)
   if (!active) {
-    focusElement(defaultFocus(focusables, direction))
+    const remembered = recallFocus(scope)
+    if (remembered) {
+      const next = getNextFocus(remembered, keyCode, scope)
+      focusElement(next ?? remembered)
+      event.preventDefault()
+      return true
+    }
+    const focusables = collectFocusables(scope)
+    const fallback = defaultFocus(focusables, direction)
+    if (!fallback) return false
+    focusElement(fallback)
     event.preventDefault()
     return true
   }
 
-  const nodes = focusables
-    .filter(element => element !== active && !active.contains(element) && !element.contains(active))
-    .map(element => ({ value: element, rect: rectOf(element) }))
-  const next = findBestCandidate(rectOf(active), nodes, direction)
-  if (!next) return false
+  const next = getNextFocus(active, keyCode, scope)
+  if (!next || next === active) return false
 
   focusElement(next)
   event.preventDefault()

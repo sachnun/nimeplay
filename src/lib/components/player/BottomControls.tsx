@@ -1,7 +1,8 @@
 'use client'
 
+import * as Slider from '@radix-ui/react-slider'
 import { ChevronsLeft, ChevronsRight, FastForward, Maximize, Minimize, Pause, Play, Volume2, VolumeX } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import type { SkipTime } from '#lib/types'
 import { formatTime } from '#lib/player/media'
 import { ProgressTrack } from './ProgressTrack'
@@ -65,56 +66,25 @@ export function BottomControls({
   ontoggleMute,
   ontogglePlay,
 }: BottomControlsProps) {
-  const trackRef = useRef<HTMLDivElement | null>(null)
-  const activePointerRef = useRef<number | null>(null)
-  const [dragging, setDragging] = useState(false)
+  const commitRef = useRef(false)
 
-  function timeAtX(clientX: number): number | null {
-    const el = trackRef.current
-    if (!el || !duration) return null
-    const rect = el.getBoundingClientRect()
-    if (rect.width <= 0) return null
-    const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width))
-    return ratio * duration
-  }
-
-  function onSeekPointerDown(event: React.PointerEvent<HTMLDivElement>) {
-    if (event.button !== 0 || !duration || !trackRef.current) return
-    event.preventDefault()
-    activePointerRef.current = event.pointerId
-    setDragging(true)
-    try {
-      trackRef.current.setPointerCapture(event.pointerId)
-    } catch (error) {
-      console.warn('setPointerCapture failed', error)
-    }
+  function onSeekPointerDown() {
+    commitRef.current = false
     onseekStart()
-    const time = timeAtX(event.clientX)
-    if (time !== null) onseekPreview(time)
   }
 
-  function onSeekPointerMove(event: React.PointerEvent<HTMLDivElement>) {
-    if (!dragging || event.pointerId !== activePointerRef.current) return
-    const time = timeAtX(event.clientX)
-    if (time !== null) onseekPreview(time)
-  }
-
-  function onSeekPointerUp(event: React.PointerEvent<HTMLDivElement>) {
-    if (!dragging || event.pointerId !== activePointerRef.current) return
-    const time = timeAtX(event.clientX)
-    setDragging(false)
-    activePointerRef.current = null
-    if (time !== null) onseekCommit(time)
-  }
-
-  function onSeekPointerCancel() {
-    if (!dragging) return
-    setDragging(false)
-    activePointerRef.current = null
+  function onSeekRelease() {
+    if (commitRef.current) return
+    commitRef.current = true
     onseekCommit(currentTime)
   }
 
-  function onSeekKeydown(event: React.KeyboardEvent<HTMLDivElement>) {
+  function onSeekCommitValue(values: number[]) {
+    commitRef.current = true
+    onseekCommit(values[0])
+  }
+
+  function onSeekKeydown(event: React.KeyboardEvent<HTMLElement>) {
     const step = event.key === 'ArrowLeft' ? -5 : event.key === 'ArrowRight' ? 5 : 0
     if (!step) return
     event.preventDefault()
@@ -139,30 +109,36 @@ export function BottomControls({
           controlsVisible ? 'pointer-events-auto' : 'pointer-events-none'
         }`}
       >
-        <div
-          ref={trackRef}
-          className="group/prog relative w-full cursor-pointer py-3 touch-none"
-          role="slider"
-          tabIndex={0}
+        <Slider.Root
+          className="group/prog relative flex h-7 w-full cursor-pointer touch-none select-none items-center"
+          value={[Math.min(currentTime, duration || 0)]}
+          min={0}
+          max={duration || 1}
+          step={0.1}
+          disabled={duration <= 0}
           aria-label="Seek"
-          aria-valuemin={0}
-          aria-valuemax={duration || 0}
-          aria-valuenow={currentTime}
           onPointerDown={onSeekPointerDown}
-          onPointerMove={onSeekPointerMove}
-          onPointerUp={onSeekPointerUp}
-          onPointerCancel={onSeekPointerCancel}
-          onKeyDown={onSeekKeydown}
+          onPointerUp={onSeekRelease}
+          onPointerCancel={onSeekRelease}
+          onValueChange={([value]) => onseekPreview(value)}
+          onValueCommit={onSeekCommitValue}
+          onKeyDownCapture={onSeekKeydown}
         >
-          <ProgressTrack
-            bufferedPct={bufferedPct}
-            duration={duration}
-            progress={progress}
-            sizeClass={barHeight}
-            skipTimes={skipTimes}
-            thumbClass={isSeeking ? 'opacity-100 scale-110' : 'opacity-0 group-hover/prog:opacity-100'}
+          <Slider.Track className="relative h-3.5 flex-1">
+            <ProgressTrack
+              bufferedPct={bufferedPct}
+              duration={duration}
+              progress={progress}
+              sizeClass={barHeight}
+              skipTimes={skipTimes}
+            />
+          </Slider.Track>
+          <Slider.Thumb
+            className={`block h-3.5 w-3.5 rounded-full bg-white shadow-md transition-[opacity,scale] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white ${
+              isSeeking ? 'scale-110 opacity-100' : 'opacity-0 group-hover/prog:opacity-100'
+            }`}
           />
-          {dragging ? (
+          {isSeeking ? (
             <div
               className="absolute bottom-full -translate-x-1/2 mb-1 px-2 py-0.5 rounded bg-black/80 text-white text-xs font-mono font-medium tabular-nums pointer-events-none"
               style={{ left: `${Math.min(96, Math.max(4, progress))}%` }}
@@ -170,7 +146,7 @@ export function BottomControls({
               {formatTime(currentTime)}
             </div>
           ) : null}
-        </div>
+        </Slider.Root>
 
         <div className="flex items-center gap-1 md:gap-2">
           <button className="w-9 h-9 player-btn text-white hover:text-white/80" aria-label={isPlaying ? 'Pause' : 'Play'} onClick={ontogglePlay}>

@@ -28,11 +28,12 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
   const [hasHistory, setHasHistory] = useState<boolean | null>(historyCache)
   const knownHistory = hasHistory ?? historyCache
   const { events: dragEvents } = useDraggable(scrollRef as React.MutableRefObject<HTMLElement>, { safeDisplacement: 4 })
-  const { refs: floating, floatingStyles, context } = useFloating({
+  const { refs: floating, floatingStyles, context, isPositioned } = useFloating({
     open: menuOpen,
     onOpenChange: setMenuOpen,
     placement: 'bottom-start',
     strategy: 'fixed',
+    transform: false,
     middleware: [offset(8), flip({ padding: 8 }), shift({ padding: 8 })],
     whileElementsMounted: autoUpdate,
   })
@@ -216,7 +217,9 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
       {menuOpen ? (
         <div
           ref={node => floating.setFloating(node)}
-          className="w-40 bg-zinc-900 border border-zinc-800 rounded-xl shadow-2xl p-2 z-50 origin-top-left animate-[fadeSlideIn_120ms_ease-out]"
+          className={`w-40 bg-zinc-900 border border-zinc-800 rounded-xl shadow-2xl p-2 z-50 origin-top-left ${
+            isPositioned ? 'animate-[fadeIn_120ms_ease-out]' : 'invisible'
+          }`}
           style={floatingStyles}
           role="presentation"
           {...getFloatingProps()}

@@ -93,18 +93,11 @@ function findActiveElement(scope: HTMLElement): HTMLElement | null {
   return isVisible(element) ? element : null
 }
 
-function focusableInside(focusables: readonly HTMLElement[], selector: string): HTMLElement | undefined {
-  const container = document.querySelector(selector)
-  if (!container) return undefined
-  return focusables.find(element => container.contains(element))
-}
-
 function defaultFocus(focusables: readonly HTMLElement[], direction: Direction): HTMLElement {
-  const episode = focusableInside(focusables, '[data-episode-grid]')
-  if (episode) return episode
   if (direction === 'down' || direction === 'right') {
-    const content = focusableInside(focusables, '[data-spatial-content]')
-    if (content) return content
+    const content = document.querySelector('[data-spatial-content]')
+    const preferred = content ? focusables.find(element => content.contains(element)) : undefined
+    if (preferred) return preferred
   }
   return focusables[0]
 }

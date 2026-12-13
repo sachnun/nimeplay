@@ -36,6 +36,7 @@ export function EpisodeList({ episodes, malId }: { episodes: number[]; malId: nu
             key={number}
             href={`/anime/${malId}/${number}`}
             prefetch={false}
+            draggable={false}
             className={`episode-cell gloss ${episodeClass(number)}`}
             style={{ opacity: episodeOpacity(ratio(number)) }}
             onPointerEnter={loadPlayerChunk}

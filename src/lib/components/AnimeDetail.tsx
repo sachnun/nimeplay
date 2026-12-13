@@ -5,6 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { AnimeCharacter, OtakudesuInfo } from '#lib/types'
+import { useDraggable } from 'react-use-draggable-scroll'
 import { canGoBack } from '#lib/navigation'
 import { useScrollMemory } from '#lib/use-scroll-memory'
 import { CharacterList } from './CharacterList'
@@ -40,6 +41,9 @@ export function AnimeDetailView({
   const setEpisodesScrollMemory = useScrollMemory<HTMLDivElement>(`episodes:${malId}`)
   const [hasMoreTop, setHasMoreTop] = useState(false)
   const [hasMoreBottom, setHasMoreBottom] = useState(false)
+  const { events: episodeDragEvents } = useDraggable(episodesScrollRef as React.MutableRefObject<HTMLElement>, {
+    safeDisplacement: 4,
+  })
 
   const setEpisodesScroll = useCallback(
     (element: HTMLDivElement | null) => {
@@ -180,8 +184,9 @@ export function AnimeDetailView({
                 <div className="relative flex min-h-0 flex-1 flex-col">
                   <div
                     ref={setEpisodesScroll}
-                    className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [-webkit-overflow-scrolling:touch]"
+                    className="min-h-0 flex-1 select-none overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [-webkit-overflow-scrolling:touch]"
                     onScroll={updateEpisodesOverflow}
+                    {...episodeDragEvents}
                   >
                     <EpisodeList episodes={episodes} malId={malId} />
                   </div>

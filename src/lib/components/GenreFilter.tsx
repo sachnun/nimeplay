@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Genre } from '#lib/shared/types'
+import { useDraggable } from 'react-use-draggable-scroll'
 import { authClient } from '#lib/auth/client'
 import { getContinueWatching } from '#lib/storage'
 
@@ -27,7 +28,7 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
   const [hasMoreRight, setHasMoreRight] = useState(false)
   const [hasHistory, setHasHistory] = useState<boolean | null>(historyCache)
   const knownHistory = hasHistory ?? historyCache
-  const dragRef = useRef({ dragging: false, moved: false, startX: 0, startScroll: 0 })
+  const { events: dragEvents } = useDraggable(scrollRef as React.MutableRefObject<HTMLElement>, { safeDisplacement: 4 })
   const menuOpenRef = useRef(false)
 
   const positionMenu = useCallback(() => {
@@ -172,40 +173,6 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
     }
   }, [centerSelected, closeMenu, positionMenu, updateOverflow])
 
-  function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
-    if (event.pointerType !== 'mouse' || event.button !== 0) return
-    const el = scrollRef.current
-    if (!el) return
-    dragRef.current = { dragging: true, moved: false, startX: event.clientX, startScroll: el.scrollLeft }
-  }
-
-  function onPointerMove(event: React.PointerEvent<HTMLDivElement>) {
-    const el = scrollRef.current
-    const drag = dragRef.current
-    if (!drag.dragging || !el) return
-    const dx = event.clientX - drag.startX
-    if (!drag.moved && Math.abs(dx) > 4) {
-      drag.moved = true
-      el.setPointerCapture(event.pointerId)
-    }
-    if (drag.moved) el.scrollLeft = drag.startScroll - dx
-  }
-
-  function onPointerUp(event: React.PointerEvent<HTMLDivElement>) {
-    const el = scrollRef.current
-    const drag = dragRef.current
-    if (!drag.dragging) return
-    drag.dragging = false
-    if (el?.hasPointerCapture(event.pointerId)) el.releasePointerCapture(event.pointerId)
-  }
-
-  function onClickCapture(event: React.MouseEvent<HTMLDivElement>) {
-    if (!dragRef.current.moved) return
-    dragRef.current.moved = false
-    event.preventDefault()
-    event.stopPropagation()
-  }
-
   return (
     <div className="mb-4 select-none relative">
       <div
@@ -213,16 +180,11 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
         data-genre-scroll
         role="presentation"
         className="flex gap-2 overflow-x-auto pt-8 -ml-1 pl-1 pr-12 pb-2 [scroll-padding-inline:2.5rem] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [-webkit-overflow-scrolling:touch]"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
         onScroll={() => {
           if (menuOpenRef.current) positionMenu()
           updateOverflow()
         }}
-        onDragStart={event => event.preventDefault()}
-        onClickCapture={onClickCapture}
+        {...dragEvents}
       >
         <button
           ref={menuButtonRef}

@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { GenreGrid } from '#lib/components/GenreGrid'
-import { genreList, genrePage } from '#lib/server/data'
-import { SITE_NAME } from '#lib/shared/site'
+import { GenreGrid } from '@/components/browse/GenreGrid'
+import { genreList, genrePage } from '@/modules/read-model'
+import { SITE_NAME } from '@/shared/site'
 
 type GenrePageProps = { params: Promise<{ genreSlug: string }> }
 

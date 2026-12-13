@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
-import { AnimeGrid } from '#lib/components/AnimeGrid'
-import { animePage } from '#lib/server/data'
-import { SITE_NAME } from '#lib/shared/site'
+import { AnimeGrid } from '@/components/anime/AnimeGrid'
+import { animePage } from '@/modules/read-model'
+import { SITE_NAME } from '@/shared/site'
 
 export const metadata: Metadata = {
   alternates: { canonical: '/' },

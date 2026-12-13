@@ -1,4 +1,4 @@
-import { openApiDocument } from '#lib/server/utils/openapi'
+import { openApiDocument } from '@/server/openapi'
 
 export function GET(): Response {
   return Response.json(openApiDocument)

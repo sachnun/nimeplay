@@ -1,6 +1,6 @@
-import { jsonError } from '#lib/server/http'
-import { decode, MalIdParam } from '#lib/server/request'
-import { getAnimeDetail } from '#lib/server/utils/db/queries/detail'
+import { jsonError } from '@/server/http/responses'
+import { decode, MalIdParam } from '@/server/http/validate'
+import { getAnimeDetail } from '@/modules/catalog/queries'
 
 export async function GET(
   _request: Request,

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { animeMetadata } from '#lib/server/metadata'
+import { animeMetadata } from '@/modules/catalog/metadata'
 import { AnimeSheet } from './AnimeSheet'
 
 type AnimePageProps = { params: Promise<{ malId: string }> }

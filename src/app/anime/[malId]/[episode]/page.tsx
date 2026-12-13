@@ -1,13 +1,13 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
-import { EpisodePlayer } from '#lib/components/EpisodePlayer'
-import { JsonLd } from '#lib/components/JsonLd'
-import { LoadingShell } from '#lib/components/player/LoadingShell'
-import { episodeNumbers as loadEpisodeNumbers, resolvedEpisode } from '#lib/server/data'
-import { preloadPoster } from '#lib/server/preload'
-import { breadcrumbJsonLd } from '#lib/server/structured-data'
-import { episodeDescription, SITE_NAME } from '#lib/shared/site'
+import { EpisodePlayer } from '@/components/player/EpisodePlayer'
+import { JsonLd } from '@/components/ui/JsonLd'
+import { LoadingShell } from '@/components/player/LoadingShell'
+import { episodeNumbers as loadEpisodeNumbers, resolvedEpisode } from '@/modules/read-model'
+import { preloadPoster } from '@/server/preload'
+import { breadcrumbJsonLd } from '@/modules/catalog/structured-data'
+import { episodeDescription, SITE_NAME } from '@/shared/site'
 
 type EpisodePageProps = { params: Promise<{ malId: string; episode: string }> }
 

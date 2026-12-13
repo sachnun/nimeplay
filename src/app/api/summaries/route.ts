@@ -1,5 +1,5 @@
-import { animeSummaries } from '#lib/server/data'
-import { decode, MalIdParam } from '#lib/server/request'
+import { animeSummaries } from '@/modules/read-model'
+import { decode, MalIdParam } from '@/server/http/validate'
 
 const MAX_IDS = 100
 

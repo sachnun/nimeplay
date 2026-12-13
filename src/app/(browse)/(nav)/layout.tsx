@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from 'react'
-import { BrowseChrome } from '#lib/components/BrowseChrome'
-import type { Genre } from '#lib/shared/types'
-import { genreList } from '#lib/server/data'
+import { BrowseChrome } from '@/components/browse/BrowseChrome'
+import type { Genre } from '@/shared/types'
+import { genreList } from '@/modules/read-model'
 
 export default function NavLayout({ children }: { children: ReactNode }) {
   return (

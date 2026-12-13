@@ -1,7 +1,7 @@
 import { Schema } from 'effect'
-import { jsonError } from '#lib/server/http'
-import { decodeQuery, PageParam } from '#lib/server/request'
-import { getGenreAnimePage } from '#lib/server/utils/db/queries/genres'
+import { jsonError } from '@/server/http/responses'
+import { decodeQuery, PageParam } from '@/server/http/validate'
+import { getGenreAnimePage } from '@/modules/catalog/genres'
 
 const GenreQuery = Schema.Struct({ page: Schema.optionalKey(PageParam) })
 

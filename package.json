@@ -3,9 +3,6 @@
   "type": "module",
   "private": true,
   "packageManager": "npm@11.21.3",
-  "imports": {
-    "#lib/*": "./src/lib/*"
-  },
   "scripts": {
     "dev": "vite dev --port 3000",
     "build": "vite build",
@@ -14,13 +11,14 @@
     "deploy": "vinext-cloudflare deploy",
     "cf-typegen": "cf workers types",
     "lint": "oxlint .",
-    "check": "tsc --noEmit && tsc -p tsconfig.scripts.json",
+    "check": "tsc --noEmit && tsc -p tsconfig.scripts.json && tsx scripts/cli/boundaries.ts",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx scripts/seed.ts",
     "postinstall": "patch-package",
-    "cron": "tsx scripts/cron.ts"
+    "cron": "tsx scripts/cron.ts",
+    "check:boundaries": "tsx scripts/cli/boundaries.ts"
   },
   "trustedDependencies": [
     "esbuild",

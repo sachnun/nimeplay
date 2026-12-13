@@ -1,7 +1,7 @@
 import { Schema } from 'effect'
-import { plainGet } from '#lib/server/utils/net/fetch'
-import { jsonError } from '#lib/server/http'
-import { decode } from '#lib/server/request'
+import { fetchText } from '@/server/net/http'
+import { jsonError } from '@/server/http/responses'
+import { decode } from '@/server/http/validate'
 
 const ANISKIP_TIMEOUT_MS = 6000
 const SKIP_TYPES = ['op', 'ed', 'mixed-op', 'mixed-ed', 'recap'] as const
@@ -38,7 +38,7 @@ async function requestSkipTimes(malId: number, episode: number, episodeLength: n
   for (const type of SKIP_TYPES) params.append('types', type)
   params.append('episodeLength', String(Math.floor(episodeLength)))
   const url = `https://api.aniskip.com/v2/skip-times/${malId}/${episode}?${params.toString()}`
-  const response = await plainGet(url, { timeoutMs: ANISKIP_TIMEOUT_MS })
+  const response = await fetchText(url, { timeoutMs: ANISKIP_TIMEOUT_MS })
   if (response?.status !== 200) return []
   try {
     const data = JSON.parse(response.text) as AniskipResponse

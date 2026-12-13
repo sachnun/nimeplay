@@ -1,0 +1,76 @@
+'use client'
+
+import { useInfiniteQuery } from '@tanstack/react-query'
+import { fetchGenrePage } from '@/shared/api'
+import { useProgressMap } from '@/shared/progress-map'
+import type { GenreAnimeCard, PageData } from '@/shared/types/player'
+import { useInfiniteScroll } from '@/hooks/use-infinite-scroll'
+import { AnimePosterCard } from '@/components/anime/AnimePosterCard'
+import { EmptyState } from '@/components/ui/EmptyState'
+
+function nextPageParam(last: PageData<GenreAnimeCard>, all: PageData<GenreAnimeCard>[]) {
+  return all.length < last.totalPages ? all.length + 1 : undefined
+}
+
+export function GenreGrid({ genreSlug, initialData }: { genreSlug: string; initialData?: PageData<GenreAnimeCard> }) {
+  const progressMap = useProgressMap()
+
+  const query = useInfiniteQuery({
+    queryKey: ['genre', genreSlug],
+    queryFn: ({ pageParam }) => fetchGenrePage(genreSlug, pageParam),
+    initialPageParam: 1,
+    initialData: initialData ? { pages: [initialData], pageParams: [1] } : undefined,
+    getNextPageParam: nextPageParam,
+  })
+
+  const cards = query.data?.pages.flatMap(page => page.anime) ?? []
+  const showPlane = query.isError && cards.length === 0
+
+  const loadMore = () => void query.fetchNextPage({ cancelRefetch: false })
+  const canLoadMore = Boolean(query.hasNextPage) && !query.isFetching && !query.isError
+
+  const sentinelRef = useInfiniteScroll(loadMore, canLoadMore)
+
+  const animeCards = cards.map(anime => {
+    const progress = progressMap.get(anime.malId)
+    const latest = Number(anime.episodes?.match(/\d+/)?.[0])
+    return {
+      anime,
+      to: `/anime/${anime.malId}`,
+      badge: anime.episodes && /\d/.test(anime.episodes) ? anime.episodes : '',
+      newEpisode: progress?.latestEpisode !== undefined && Number.isFinite(latest) && latest > progress.latestEpisode,
+      resumeTo: progress ? `/anime/${anime.malId}/${progress.episodeNumber}` : undefined,
+      subtitle: progress ? `Lanjutkan EP ${progress.episodeNumber}` : anime.date,
+      progressPct: progress && progress.duration > 0 ? (progress.currentTime / progress.duration) * 100 : undefined,
+    }
+  })
+
+  return (
+    <div>
+      <div className="anime-grid">
+        {animeCards.map((card, index) => (
+          <AnimePosterCard
+            key={`${card.anime.malId}-${index}`}
+            to={card.to}
+            thumbnail={card.anime.thumbnail}
+            title={card.anime.title}
+            badge={card.badge}
+            newEpisode={card.newEpisode}
+            subtitle={card.subtitle}
+            resumeTo={card.resumeTo}
+            progressPct={card.progressPct}
+            priority={index < 10}
+          />
+        ))}
+      </div>
+      {showPlane ? <EmptyState /> : null}
+      <div ref={sentinelRef} className="py-4">
+        {query.isError && !showPlane ? (
+          <button type="button" className="retry-link" onClick={loadMore}>
+            Gagal memuat anime. Coba lagi
+          </button>
+        ) : null}
+      </div>
+    </div>
+  )
+}

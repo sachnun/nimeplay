@@ -2,10 +2,10 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'next/navigation'
-import { fetchAnimeDetail } from '#lib/api'
-import { AnimeDetailContent } from '#lib/components/AnimeDetailContent'
-import { AnimeDetailSheet } from '#lib/components/AnimeDetailSheet'
-import { formatAnimeTitle } from '#lib/shared/site'
+import { fetchAnimeDetail } from '@/shared/api'
+import { AnimeDetailContent } from '@/components/anime/AnimeDetailContent'
+import { AnimeDetailSheet } from '@/components/anime/AnimeDetailSheet'
+import { formatAnimeTitle } from '@/shared/site'
 
 export function AnimeSheet() {
   const params = useParams<{ malId: string }>()

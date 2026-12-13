@@ -1,0 +1,131 @@
+'use client'
+
+import { useInfiniteQuery } from '@tanstack/react-query'
+import { fetchAnimePage, type AnimeStatus } from '@/shared/api'
+import { useProgressMap } from '@/shared/progress-map'
+import type { AnimeCard, PageData } from '@/shared/types/player'
+import { useInfiniteScroll } from '@/hooks/use-infinite-scroll'
+import { AnimePosterCard } from '@/components/anime/AnimePosterCard'
+import { EmptyState } from '@/components/ui/EmptyState'
+
+interface AnimeGridProps {
+  pageType: AnimeStatus
+  initialData?: PageData<AnimeCard>
+  showDay?: boolean
+  nextPageType?: AnimeStatus
+  nextShowDay?: boolean
+}
+
+function nextPageParam(last: PageData<AnimeCard>, all: PageData<AnimeCard>[]) {
+  return all.length < last.totalPages ? all.length + 1 : undefined
+}
+
+export function AnimeGrid({
+  pageType,
+  initialData,
+  showDay = true,
+  nextPageType,
+  nextShowDay = false,
+}: AnimeGridProps) {
+  const progressMap = useProgressMap()
+
+  const primary = useInfiniteQuery({
+    queryKey: ['anime', pageType],
+    queryFn: ({ pageParam }) => fetchAnimePage(pageType, pageParam),
+    initialPageParam: 1,
+    initialData: initialData ? { pages: [initialData], pageParams: [1] } : undefined,
+    getNextPageParam: nextPageParam,
+  })
+
+  const primaryEnd = !primary.hasNextPage
+
+  const next = useInfiniteQuery({
+    queryKey: ['anime', nextPageType],
+    queryFn: ({ pageParam }) => fetchAnimePage(nextPageType ?? pageType, pageParam),
+    initialPageParam: 1,
+    enabled: Boolean(nextPageType) && primaryEnd,
+    getNextPageParam: nextPageParam,
+  })
+
+  const primaryAnime = primary.data?.pages.flatMap(page => page.anime) ?? []
+  const nextAnime = primaryEnd ? (next.data?.pages.flatMap(page => page.anime) ?? []) : []
+  const hasAnyCard = primaryAnime.length > 0 || nextAnime.length > 0
+  const loading = primary.isFetching || next.isFetching
+  const hasError = primary.isError || next.isError
+  const showPlane = hasError && !hasAnyCard
+  const showSkeleton = !hasAnyCard && loading
+
+  const loadMore = () => {
+    if (primary.hasNextPage) void primary.fetchNextPage({ cancelRefetch: false })
+    else if (nextPageType && next.hasNextPage) void next.fetchNextPage({ cancelRefetch: false })
+  }
+
+  const canLoadMore =
+    !loading && !hasError && (Boolean(primary.hasNextPage) || (Boolean(nextPageType) && Boolean(next.hasNextPage)))
+
+  const sentinelRef = useInfiniteScroll(loadMore, canLoadMore)
+
+  const displayCards = [
+    ...primaryAnime.map(anime => ({ anime, isFromNext: false })),
+    ...nextAnime.map(anime => ({ anime, isFromNext: true })),
+  ].map(({ anime, isFromNext }, index) => {
+    const progress = progressMap.get(anime.malId)
+    const resumeTo = progress ? `/anime/${anime.malId}/${progress.episodeNumber}` : undefined
+    const showDate = anime.day && (isFromNext ? nextShowDay : showDay)
+    const latest = Number(anime.episode.match(/\d+/)?.[0])
+    const num = anime.episode.match(/\d+/)?.[0]
+    return {
+      key: `${anime.malId}-${index}`,
+      anime,
+      badge: num ? `${num} Eps` : '',
+      newEpisode: progress?.latestEpisode !== undefined && Number.isFinite(latest) && latest > progress.latestEpisode,
+      to: `/anime/${anime.malId}`,
+      resumeTo,
+      subtitle: progress
+        ? `Lanjutkan EP ${progress.episodeNumber}`
+        : showDate
+          ? anime.date
+            ? `${anime.day} · ${anime.date}`
+            : anime.day
+          : anime.date,
+      progressPct: progress && progress.duration > 0 ? (progress.currentTime / progress.duration) * 100 : undefined,
+    }
+  })
+
+  return (
+    <div>
+      <div className="anime-grid">
+        {showSkeleton
+          ? Array.from({ length: 12 }, (_, index) => (
+              <div
+                key={`skeleton-${index}`}
+                className="aspect-[3/4] w-full max-w-[200px] animate-pulse rounded-t-lg bg-white/10"
+              />
+            ))
+          : null}
+        {displayCards.map((card, index) => (
+          <AnimePosterCard
+            key={card.key}
+            to={card.to}
+            thumbnail={card.anime.thumbnail}
+            title={card.anime.title}
+            badge={card.badge}
+            newEpisode={card.newEpisode}
+            subtitle={card.subtitle}
+            resumeTo={card.resumeTo}
+            progressPct={card.progressPct}
+            priority={index < 6}
+          />
+        ))}
+      </div>
+      {showPlane ? <EmptyState /> : null}
+      <div ref={sentinelRef} className="py-4">
+        {hasError && !showPlane ? (
+          <button type="button" className="retry-link" onClick={loadMore}>
+            Gagal memuat anime. Coba lagi
+          </button>
+        ) : null}
+      </div>
+    </div>
+  )
+}

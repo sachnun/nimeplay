@@ -1,11 +1,11 @@
 import { Cause, Clock, Effect, Exit } from 'effect'
 import { NodeRuntime } from '@effect/platform-node'
-import { runCatalog } from './jobs'
+import { runCatalog } from '@/jobs'
 import { createNodeDatabase } from './node-db'
-import { setNodeDatabase } from '#lib/server/utils/db'
-import { enableProxy } from '#lib/server/utils/media/proxy'
-import { NetStatsService } from '#lib/server/utils/net/stats'
-import { AppLayer } from '#lib/server/utils/runtime'
+import { setNodeDatabase } from '@/server/db/client'
+import { enableProxy } from '@/modules/media/proxy'
+import { NetStatsService } from '@/server/net/stats'
+import { AppLayer } from '@/server/runtime'
 
 const POOL_MAX = 32
 

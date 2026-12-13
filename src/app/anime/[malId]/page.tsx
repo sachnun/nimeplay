@@ -1,12 +1,12 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
-import { AnimeDetailContent } from '#lib/components/AnimeDetailContent'
-import { JsonLd } from '#lib/components/JsonLd'
-import { animeDetail } from '#lib/server/data'
-import { animeMetadata } from '#lib/server/metadata'
-import { preloadPoster } from '#lib/server/preload'
-import { animeJsonLd, breadcrumbJsonLd } from '#lib/server/structured-data'
+import { AnimeDetailContent } from '@/components/anime/AnimeDetailContent'
+import { JsonLd } from '@/components/ui/JsonLd'
+import { animeDetail } from '@/modules/read-model'
+import { animeMetadata } from '@/modules/catalog/metadata'
+import { preloadPoster } from '@/server/preload'
+import { animeJsonLd, breadcrumbJsonLd } from '@/modules/catalog/structured-data'
 
 type AnimePageProps = { params: Promise<{ malId: string }> }
 

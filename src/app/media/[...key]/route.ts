@@ -1,5 +1,5 @@
-import { getCachedMedia, isValidMediaKey } from '#lib/server/utils/media'
-import { jsonError } from '#lib/server/http'
+import { getCachedMedia, isValidMediaKey } from '@/modules/media/storage'
+import { jsonError } from '@/server/http/responses'
 
 export async function GET(
   _request: Request,

@@ -1,9 +1,9 @@
 import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import { Schema } from 'effect'
-import { authSession } from '#lib/auth/server'
-import { watchProgress } from '#lib/server/database/schema'
-import { db } from '#lib/server/utils/db'
-import { decode, MalIdParam } from '#lib/server/request'
+import { authSession } from '@/server/auth/server'
+import { watchProgress } from '@/server/db/schema'
+import { db } from '@/server/db/client'
+import { decode, MalIdParam } from '@/server/http/validate'
 
 export const dynamic = 'force-dynamic'
 

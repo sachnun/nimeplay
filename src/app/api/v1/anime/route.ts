@@ -1,8 +1,8 @@
 import { Schema } from 'effect'
-import { listAnimePage } from '#lib/server/utils/db/queries/catalog'
-import { searchAnime } from '#lib/server/utils/db/queries/search'
-import { jsonError } from '#lib/server/http'
-import { decodeQuery, PageParam } from '#lib/server/request'
+import { listAnimePage } from '@/modules/catalog/pages'
+import { searchAnime } from '@/modules/catalog/search'
+import { jsonError } from '@/server/http/responses'
+import { decodeQuery, PageParam } from '@/server/http/validate'
 
 const AnimeQuery = Schema.Struct({
   q: Schema.optionalKey(Schema.String),

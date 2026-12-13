@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { SheetSlot } from '#lib/components/SheetSlot'
+import { SheetSlot } from '@/components/ui/SheetSlot'
 
 export default function BrowseLayout({ children, sheet }: { children: ReactNode; sheet: ReactNode }) {
   return (

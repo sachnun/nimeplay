@@ -1,12 +1,12 @@
 import { Effect, Schema } from 'effect'
-import type { EpisodeStream } from '#lib/types'
-import { qualityRank } from '#lib/shared/utils/quality'
-import { decode, decodeQuery, EpisodeParam, MalIdParam } from '#lib/server/request'
-import { getEpisodeNumbers, resolveEpisode } from '#lib/server/utils/db/queries/episodes'
-import { loadEpisodeData } from '#lib/server/utils/db/episode-cache'
-import { resolveStreamFromMirrors } from '#lib/server/utils/media/stream-resolve'
-import { runApp } from '#lib/server/utils/runtime'
-import { jsonError } from '#lib/server/http'
+import type { EpisodeStream } from '@/shared/types/player'
+import { qualityRank } from '@/shared/utils/quality'
+import { decode, decodeQuery, EpisodeParam, MalIdParam } from '@/server/http/validate'
+import { getEpisodeNumbers, resolveEpisode } from '@/modules/episodes/queries'
+import { loadEpisodeData } from '@/modules/episodes/cache'
+import { resolveStreamFromMirrors } from '@/modules/media/stream-resolve'
+import { runApp } from '@/server/runtime'
+import { jsonError } from '@/server/http/responses'
 
 const EpisodeQuery = Schema.Struct({
   quality: Schema.optionalKey(Schema.String),

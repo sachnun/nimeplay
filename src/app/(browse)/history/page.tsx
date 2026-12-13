@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { HistoryView } from '#lib/components/HistoryView'
+import { HistoryView } from '@/components/browse/HistoryView'
 
 export const metadata: Metadata = { title: 'History', robots: { index: false, follow: true } }
 

@@ -1,9 +1,9 @@
 import { eq, inArray, sql } from 'drizzle-orm'
 import { createNodeDatabase } from './node-db'
-import { db, setNodeDatabase } from '#lib/server/utils/db'
-import { anime, animeGenres, animeSources, characters, episodes, genres } from '#lib/server/database/schema'
-import { ingestMedia } from './media/ingest'
-import { isValidMediaKey, mediaRef, type MediaRef } from '#lib/server/utils/media'
+import { db, setNodeDatabase } from '@/server/db/client'
+import { anime, animeGenres, animeSources, characters, episodes, genres } from '@/server/db/schema'
+import { ingestMedia } from '@/modules/media/ingest'
+import { isValidMediaKey, mediaRef, type MediaRef } from '@/modules/media/storage'
 
 const databaseUrl = process.env.DATABASE_URL
 if (!databaseUrl) throw new Error('DATABASE_URL is not set')

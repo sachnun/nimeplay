@@ -1,4 +1,4 @@
-import { neonAuth } from '#lib/auth/server'
+import { neonAuth } from '@/server/auth/server'
 
 interface AuthRouteContext {
   params: Promise<{ path: string[] }>

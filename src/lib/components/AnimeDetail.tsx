@@ -82,16 +82,20 @@ export function AnimeDetailView({
     return () => observer.disconnect()
   }, [updateEpisodesOverflow])
 
+  const backdropHeight = hideBack ? 'h-[80vh]' : 'h-[140vh]'
+
   return (
     <div className="relative overflow-hidden min-h-full">
-      <div className="absolute inset-0 z-0 overflow-hidden">
+      <div
+        className={`pointer-events-none absolute inset-x-0 top-0 z-0 overflow-hidden ${backdropHeight} [mask-image:linear-gradient(to_bottom,black_60%,transparent)]`}
+      >
         <Image
           src={thumbnail}
           alt=""
           aria-hidden="true"
           fill
-          sizes="100vw"
-          className="object-cover scale-105 blur-xl opacity-15 pointer-events-none transform-gpu will-change-transform [contain:strict]"
+          sizes="20vw"
+          className="object-cover blur-xl opacity-15 pointer-events-none transform-gpu [contain:strict]"
         />
       </div>
       <div className="absolute inset-0 z-[1] bg-[linear-gradient(to_bottom,rgba(0,0,0,0.2)_0%,rgba(0,0,0,0.35)_15%,rgba(0,0,0,0.55)_30%,rgba(0,0,0,0.75)_45%,rgba(0,0,0,0.9)_60%,rgba(0,0,0,1)_75%)] lg:bg-[linear-gradient(to_bottom,rgba(0,0,0,0.15)_0%,rgba(0,0,0,0.3)_15%,rgba(0,0,0,0.45)_30%,rgba(0,0,0,0.6)_45%,rgba(0,0,0,0.8)_60%,rgba(0,0,0,0.95)_75%,rgba(0,0,0,1)_85%)]" />

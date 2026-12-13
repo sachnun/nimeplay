@@ -53,7 +53,7 @@ export function AnimeDetailSheet({ malId, thumbnail, title, children }: AnimeDet
                 aria-hidden="true"
                 fill
                 sizes="100vw"
-                className="object-cover blur-xl opacity-15 pointer-events-none transform-gpu [contain:strict]"
+                className="object-cover blur-xl opacity-15 pointer-events-none transform-gpu will-change-transform [contain:strict]"
               />
             ) : null}
             <div className="relative w-10 h-1.5 rounded-full bg-zinc-600" />

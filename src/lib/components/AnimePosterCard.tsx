@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, type ReactNode } from 'react'
 import { plainClick, useFocusTarget } from '#lib/focus-target'
+import { scrollOnNavigate } from '#lib/navigation'
 
 interface AnimePosterCardProps {
   to: string
@@ -37,7 +38,7 @@ export function AnimePosterCard({
 }: AnimePosterCardProps) {
   const router = useRouter()
   const focusKey = focusId ? `card-${focusId}` : `card-${to}`
-  const open = useCallback(() => router.push(to), [router, to])
+  const open = useCallback(() => router.push(to, { scroll: scrollOnNavigate(to) }), [router, to])
   const { ref } = useFocusTarget({ focusKey, onEnterPress: open })
 
   function openResume(event: React.MouseEvent) {

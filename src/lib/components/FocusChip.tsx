@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, type ReactNode } from 'react'
 import { plainClick, useFocusTarget } from '#lib/focus-target'
+import { scrollOnNavigate } from '#lib/navigation'
 
 interface FocusChipBase {
   focusKey: string
@@ -33,7 +34,7 @@ export function FocusChip({ focusKey, className, title, children, ...rest }: Foc
   const href = 'href' in rest ? rest.href : undefined
   const newTab = 'newTab' in rest && rest.newTab === true
   const open = useCallback(() => {
-    if (href) router.push(href)
+    if (href) router.push(href, { scroll: scrollOnNavigate(href) })
   }, [href, router])
 
   const { ref } = useFocusTarget({

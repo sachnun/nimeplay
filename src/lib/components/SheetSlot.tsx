@@ -2,8 +2,7 @@
 
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
-
-const SHEET_PATH_RE = /^\/anime\/\d+\/?$/
+import { SHEET_PATH_RE } from '#lib/navigation'
 
 export function SheetSlot({ children }: { children: ReactNode }) {
   const pathname = usePathname()

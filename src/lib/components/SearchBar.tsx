@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useDebounceValue, useMediaQuery } from 'usehooks-ts'
 import { searchAnime } from '#lib/api'
 import { FocusScope, plainClick, useFocusTarget, useMountFocus } from '#lib/focus-target'
+import { scrollOnNavigate } from '#lib/navigation'
 
 interface SearchBarProps {
   open: boolean
@@ -176,7 +177,7 @@ function SearchResult({ malId, title, status, genres, thumbnail, onclose }: Sear
   const href = `/anime/${malId}`
   const open = () => {
     onclose()
-    router.push(href)
+    router.push(href, { scroll: scrollOnNavigate(href) })
   }
   const { ref, focused } = useFocusTarget({ focusKey: `search-result-${malId}`, onEnterPress: open })
 

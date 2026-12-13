@@ -23,7 +23,7 @@ export interface NetStats {
   trips: number
 }
 
-export interface GuardOptions<A> {
+interface GuardOptions<A> {
   readonly url: string
   readonly task: (signal: AbortSignal) => Promise<A>
   readonly timeoutMs: number
@@ -32,7 +32,7 @@ export interface GuardOptions<A> {
   readonly attempts?: number
 }
 
-export interface NetGuardOptions {
+interface NetGuardOptions {
   readonly perHost?: number
   readonly breakerThreshold?: number
   readonly breakerOpenMs?: number
@@ -85,7 +85,7 @@ export function retryAfterMs(value: unknown, now: number, capMs = 8000): number 
   return Number.isFinite(at) ? Math.min(Math.max(0, at - now), capMs) : 0
 }
 
-export class NetGuard {
+class NetGuard {
   private readonly options: ResolvedOptions
   private readonly runtime: ManagedRuntime.ManagedRuntime<
     CircuitBreaker.CircuitBreaker | RateLimiter.RateLimiter,
@@ -242,7 +242,7 @@ export class NetGuard {
   }
 }
 
-export const netGuard = new NetGuard({
+const netGuard = new NetGuard({
   perHost: Number(process.env.FETCH_PER_HOST ?? 3),
   breakerThreshold: Number(process.env.FETCH_BREAKER_THRESHOLD ?? 6),
   retryAttempts: Number(process.env.FETCH_RETRY_ATTEMPTS ?? 3),

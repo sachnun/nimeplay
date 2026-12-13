@@ -28,7 +28,7 @@ import { extractOdcloud, isOdcloud } from './odcloud'
 import { extractPuterin, isPuterin } from './puterin'
 import { extractVidhide, isVidhide } from './vidhide'
 
-export interface HostExtractor {
+interface HostExtractor {
   readonly matches: (url: string) => boolean
   readonly extract: (url: string, html: string) => Promise<string | null> | string | null
 }
@@ -50,7 +50,7 @@ const HOST_EXTRACTORS: HostExtractor[] = [
   { matches: isHydrax, extract: extractHydrax },
 ]
 
-export class ExtractorRegistry {
+class ExtractorRegistry {
   private readonly extractors: readonly HostExtractor[]
 
   constructor(extractors: readonly HostExtractor[] = HOST_EXTRACTORS) {
@@ -68,7 +68,7 @@ export class ExtractorRegistry {
   }
 }
 
-export const extractorRegistry = new ExtractorRegistry()
+const extractorRegistry = new ExtractorRegistry()
 
 async function fetchEmbedHtml(embedUrl: string): Promise<string> {
   try {

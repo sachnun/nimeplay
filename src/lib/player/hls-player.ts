@@ -2,7 +2,7 @@ import type Hls from 'hls.js'
 import { attachNativeSource } from './dom'
 import { loadHls } from './hls'
 
-export interface HlsHost {
+interface HlsHost {
   readonly canRecoverNow: () => boolean
   readonly triggerFallback: () => void
 }

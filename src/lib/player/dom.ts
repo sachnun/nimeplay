@@ -1,16 +1,16 @@
 export const CONTROLS_IDLE_MS = 3000
-export const MOBILE_CONTROLS_IDLE_MS = 5000
+const MOBILE_CONTROLS_IDLE_MS = 5000
 export const START_CONTROLS_IDLE_MS = 1200
-export const CENTER_ICON_PX = 64
-export const CENTER_MARGIN_PX = 32
+const CENTER_ICON_PX = 64
+const CENTER_MARGIN_PX = 32
 export const CENTER_HIT_PX = CENTER_ICON_PX + CENTER_MARGIN_PX * 2
-export const CENTER_BAND_RATIO = 0.3
+const CENTER_BAND_RATIO = 0.3
 export const RECOVERY_COOLDOWN_MS = 5000
-export const SWIPE_THRESHOLD_PX = 48
+const SWIPE_THRESHOLD_PX = 48
 
 export type SeekIndicator = { side: 'left' | 'right'; seconds: number } | null
 export type TapZone = 'left' | 'center' | 'right'
-export type SwipeDirection = 'up' | 'down' | 'left' | 'right'
+type SwipeDirection = 'up' | 'down' | 'left' | 'right'
 
 export function isInteractiveTarget(target: EventTarget | null): boolean {
   if (!target) return false

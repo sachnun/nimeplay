@@ -1,6 +1,6 @@
 import { getNextFocus } from '@bbc/tv-lrud-spatial'
 
-export type Direction = 'up' | 'down' | 'left' | 'right'
+type Direction = 'up' | 'down' | 'left' | 'right'
 
 export const NAVIGATION_KEYS = {
   ArrowUp: 'up',
@@ -32,16 +32,16 @@ export function resolveDirection(key: string): Direction | null {
   return key in NAVIGATION_KEYS ? NAVIGATION_KEYS[key as keyof typeof NAVIGATION_KEYS] : null
 }
 
-export function activeScope(): HTMLElement {
+function activeScope(): HTMLElement {
   const scopes = document.querySelectorAll<HTMLElement>('[data-spatial-scope]')
   return scopes.length > 0 ? scopes[scopes.length - 1] : document.body
 }
 
-export function isSpatialNavigationDisabled(): boolean {
+function isSpatialNavigationDisabled(): boolean {
   return document.querySelector('[data-spatial-disabled]') !== null
 }
 
-export function isTypingTarget(target: EventTarget | null): boolean {
+function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
   if (target.isContentEditable) return true
   return ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
@@ -55,11 +55,11 @@ function isVisible(element: HTMLElement): boolean {
   return rect.width > 0 && rect.height > 0
 }
 
-export function collectFocusables(scope: ParentNode): HTMLElement[] {
+function collectFocusables(scope: ParentNode): HTMLElement[] {
   return Array.from(scope.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(isVisible)
 }
 
-export function focusElement(element: HTMLElement): void {
+function focusElement(element: HTMLElement): void {
   element.focus({ preventScroll: true })
   element.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' })
 }
@@ -73,7 +73,7 @@ export function trackFocus(target: EventTarget | null): void {
   lastPageFocus = target
 }
 
-export function recallFocus(scope: HTMLElement): HTMLElement | null {
+function recallFocus(scope: HTMLElement): HTMLElement | null {
   const remembered = lastPageFocus
   if (!remembered || !remembered.isConnected) return null
   return scope.contains(remembered) && isVisible(remembered) ? remembered : null

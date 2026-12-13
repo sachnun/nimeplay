@@ -18,7 +18,7 @@ const SOURCES: Record<string, AnimeSource> = {
 
 const SOURCE_ORDER = ['otakudesu', 'ylnime', 'sokuja', 'animein', 'nakanime', 'astronime']
 
-export class SourceRegistry {
+class SourceRegistry {
   private readonly sources: Record<string, AnimeSource>
   private readonly order: readonly string[]
 
@@ -58,7 +58,7 @@ export class SourceRegistry {
   }
 }
 
-export const sourceRegistry = new SourceRegistry()
+const sourceRegistry = new SourceRegistry()
 
 export function sourceRank(id: string): number {
   return sourceRegistry.rank(id)

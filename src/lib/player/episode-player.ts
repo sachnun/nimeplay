@@ -41,7 +41,7 @@ function delay(ms: number): Promise<void> {
 
 type Listener = () => void
 
-export interface EpisodePlayerSnapshot {
+interface EpisodePlayerSnapshot {
   episode: EpisodeMeta
   currentEpisodeNum: number
   autoNextCountdown: number | null

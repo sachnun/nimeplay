@@ -23,9 +23,9 @@ export const PLAYER_KEYBINDINGS = {
   KeyF: 'toggleFullscreen',
 } as const satisfies Record<string, PlayerAction>
 
-export const ignoreWhileTyping: KeybindingFilter = event => event.isComposing || isInteractiveTarget(event.target)
+const ignoreWhileTyping: KeybindingFilter = event => event.isComposing || isInteractiveTarget(event.target)
 
-export function createPlayerKeys(handlers: PlayerActionHandlers): KeybindingsMap {
+function createPlayerKeys(handlers: PlayerActionHandlers): KeybindingsMap {
   return Object.fromEntries(
     Object.entries(PLAYER_KEYBINDINGS).map(([binding, action]) => [
       binding,

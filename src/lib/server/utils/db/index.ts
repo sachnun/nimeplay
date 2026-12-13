@@ -9,7 +9,7 @@ const QUERY_TIMEOUT_MS = 15000
 neonConfig.fetchFunction = ((input: RequestInfo | URL, init?: RequestInit) =>
   fetch(input, { ...init, signal: AbortSignal.timeout(QUERY_TIMEOUT_MS) })) as typeof fetch
 
-export type Database = NeonHttpDatabase<typeof schema>
+type Database = NeonHttpDatabase<typeof schema>
 
 interface DbState {
   node?: Database

@@ -5,7 +5,7 @@ const TOKEN_PATTERN = /^[A-Za-z0-9_-]{24,4096}$/
 
 export const STREAM_TOKEN_TTL_MS = TTL_MS
 
-export interface StreamLink {
+interface StreamLink {
   url: string
   headers?: Record<string, string>
   megaKey?: string

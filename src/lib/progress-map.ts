@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { getContinueWatching, getEpisodeProgressMap } from '#lib/storage'
 import { pullProgress } from '#lib/progress-sync'
 
-export interface ProgressEntry {
+interface ProgressEntry {
   malId: number
   episodeNumber: number
   currentTime: number
@@ -22,7 +22,7 @@ function emit(): void {
   for (const listener of listeners) listener()
 }
 
-export function subscribeProgressMap(listener: () => void): () => void {
+function subscribeProgressMap(listener: () => void): () => void {
   listeners.add(listener)
   return () => listeners.delete(listener)
 }
@@ -31,7 +31,7 @@ export function getProgressMapSnapshot(): ReadonlyMap<number, ProgressEntry> {
   return snapshot
 }
 
-export function getProgressMapServerSnapshot(): ReadonlyMap<number, ProgressEntry> {
+function getProgressMapServerSnapshot(): ReadonlyMap<number, ProgressEntry> {
   return EMPTY
 }
 

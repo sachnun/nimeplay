@@ -3,7 +3,7 @@ import { anime } from '../../../database/schema'
 import { db } from '../../db'
 import { CATALOG_READY } from './shared'
 
-export interface CatalogEntry {
+interface CatalogEntry {
   malId: number
   updatedAt: Date
 }

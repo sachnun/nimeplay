@@ -32,12 +32,12 @@ function pathnameOf(rawUrl: string): string {
   }
 }
 
-export function streamFileExtension(rawUrl: string, fallback = 'ts'): string {
+function streamFileExtension(rawUrl: string, fallback = 'ts'): string {
   const ext = pathnameOf(rawUrl).toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] ?? ''
   return FILE_EXTENSIONS.has(ext) ? ext : fallback
 }
 
-export function proxiedStreamPath(token: string, extension?: string): string {
+function proxiedStreamPath(token: string, extension?: string): string {
   return `${STREAM_PATH}/${token}${extension ? `.${extension}` : ''}`
 }
 

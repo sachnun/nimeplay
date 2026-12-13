@@ -4,7 +4,7 @@ import { db, resultRows } from '../../db'
 import { posterSrc } from '../../media'
 import { notBlockedGenre, playableEpisodeExists } from './shared'
 
-export interface SearchOptions {
+interface SearchOptions {
   query: string
   genreSlug?: string
 }

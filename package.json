@@ -18,7 +18,7 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "tsx src/lib/server/database/seed.ts",
+    "db:seed": "tsx scripts/seed.ts",
     "postinstall": "patch-package",
     "cron": "tsx scripts/cron.ts"
   },

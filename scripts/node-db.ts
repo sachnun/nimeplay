@@ -5,7 +5,7 @@ import * as schema from '#lib/server/database/schema'
 
 neonConfig.webSocketConstructor = ws
 
-export interface NodeDatabase {
+interface NodeDatabase {
   db: ReturnType<typeof drizzle<typeof schema>>
   close: () => Promise<void>
 }

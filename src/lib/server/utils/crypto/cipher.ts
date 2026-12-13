@@ -4,7 +4,7 @@ import { Cipher, SecureRandom } from 'effect/crypto'
 const runtime = ManagedRuntime.make(Cipher.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)))
 const cipher = runtime.runSync(Cipher.Cipher)
 
-export interface CtrCipher {
+interface CtrCipher {
   readonly encrypt: (iv: Uint8Array, data: Uint8Array) => Promise<Uint8Array>
   readonly decrypt: (iv: Uint8Array, data: Uint8Array) => Promise<Uint8Array>
 }

@@ -91,7 +91,7 @@ function decodeJson(response: Response, url: string): Effect.Effect<Record<strin
   })
 }
 
-export interface HttpShape {
+interface HttpShape {
   readonly html: (url: string, timeoutMs?: number, options?: PlainOptions) => Effect.Effect<string, NetError>
   readonly form: (
     url: string,

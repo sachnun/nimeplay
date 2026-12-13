@@ -8,7 +8,7 @@ const DEFAULT_BASE_DELAY_MS = 700
 const DEFAULT_TARGET = 'id'
 const DEFAULT_SOURCE = 'auto'
 
-export interface TranslateOptions {
+interface TranslateOptions {
   to?: string
   from?: string
   chunkSize?: number

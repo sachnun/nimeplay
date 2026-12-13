@@ -116,18 +116,6 @@ export async function getAllProgress(): Promise<WatchProgress[]> {
   }
 }
 
-export async function mergeProgress(items: WatchProgress[]): Promise<WatchProgress[]> {
-  if (!isBrowser() || items.length === 0) return getAllProgress()
-  const db = await getDb()
-  for (const item of items) {
-    if (!Number.isFinite(item.malId) || !Number.isFinite(item.episodeNumber)) continue
-    const key = progressKey(item.malId, item.episodeNumber)
-    const local = (await db.get('progress', key)) as WatchProgress | undefined
-    if (!local || item.updatedAt > local.updatedAt) await db.put('progress', item, key)
-  }
-  return getAllProgress()
-}
-
 function getProgressRatio(progress: Pick<WatchProgress, 'currentTime' | 'duration'> | null): number {
   if (!progress?.duration || progress.duration <= 0) return 0
   return Math.min(progress.currentTime / progress.duration, 1)

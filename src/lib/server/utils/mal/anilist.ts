@@ -18,7 +18,7 @@ export interface TitleNames {
   native?: string | null
 }
 
-export interface AniListSearchMedia {
+interface AniListSearchMedia {
   id: number
   idMal: number | null
   format?: string | null
@@ -172,7 +172,7 @@ function chunk<T>(items: T[], size: number): T[][] {
 class AniListSearchRequest extends Request.Class<{ readonly search: string }, AniListSearchMedia[], never, never> {}
 class AniListMediaRequest extends Request.Class<{ readonly idMal: number }, AniListMedia | null, never, never> {}
 
-export interface AniListShape {
+interface AniListShape {
   readonly search: (query: string) => Effect.Effect<AniListSearchMedia[]>
   readonly media: (idMal: number) => Effect.Effect<AniListMedia | null>
   readonly mediaById: (id: number) => Effect.Effect<AniListMedia | null>

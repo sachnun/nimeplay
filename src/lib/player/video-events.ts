@@ -1,4 +1,4 @@
-export interface VideoEventHandlers {
+interface VideoEventHandlers {
   readonly onPlay: () => void
   readonly onPause: () => void
   readonly onPlaying: () => void

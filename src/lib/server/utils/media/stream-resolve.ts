@@ -17,14 +17,13 @@ interface MirrorGroup {
 export function resolveStreamFromMirrors(
   mirrors: MirrorGroup[],
   preferredQuality: string,
-  limit = 3,
 ): Effect.Effect<EpisodeStream | null, never, Http> {
   return Effect.gen(function* () {
     const candidates = mirrors.flatMap(mirror =>
       mirror.sources.map(source => ({ dataContent: source.dataContent, quality: mirror.quality, name: source.name })),
     )
     const ordered = orderCandidates(candidates, mirrors, preferredQuality)
-    for (const candidate of ordered.slice(0, limit)) {
+    for (const candidate of ordered) {
       const result = yield* prepareMirror(candidate.dataContent).pipe(
         Effect.catch(() => Effect.succeed({ playUrl: null, kind: null, ok: false })),
       )

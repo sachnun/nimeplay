@@ -168,7 +168,7 @@ const components = {
     },
     EpisodeResponse: {
       type: 'object',
-      required: ['anime', 'episodeNumber', 'title', 'thumbnail', 'episodes', 'qualities', 'stream'],
+      required: ['anime', 'episodeNumber', 'title', 'episodes', 'qualities', 'stream'],
       properties: {
         anime: {
           type: 'object',
@@ -181,7 +181,6 @@ const components = {
         },
         episodeNumber: { type: 'integer', example: 1 },
         title: { type: 'string', example: 'Sousou no Frieren Episode 1' },
-        thumbnail,
         episodes: { type: 'array', items: { type: 'integer' }, example: [1, 2, 3] },
         qualities: { type: 'array', items: { type: 'string' }, example: ['1080p', '720p', '480p'] },
         stream: {

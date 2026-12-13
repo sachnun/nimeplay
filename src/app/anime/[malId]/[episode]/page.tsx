@@ -26,7 +26,6 @@ async function loadEpisodeHeader(rawMalId: string, rawEpisode: string) {
       episodeNumber,
       episode: {
         title: `${resolved.anime.title} Episode ${episodeNumber}`,
-        thumbnail: resolved.anime.thumbnail,
         qualities: [],
       },
       episodes: episodes.length > 0 ? episodes : [],

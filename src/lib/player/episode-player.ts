@@ -630,7 +630,7 @@ export class EpisodePlayer {
 
 
   private artwork(): MediaImage[] {
-    return mediaArtwork(this.episode.thumbnail, this.props.animeThumbnail)
+    return mediaArtwork('', this.props.animeThumbnail)
   }
 
   private updateMediaMetadata(): void {
@@ -828,7 +828,7 @@ export class EpisodePlayer {
       this.emit()
       return
     }
-    this.episode = { title: data.episode.title, thumbnail: data.episode.thumbnail, qualities: data.episode.qualities }
+    this.episode = { title: data.episode.title, qualities: data.episode.qualities }
     this.currentEpisodeNum = data.episodeNumber
     this.onReplaceUrl(`/anime/${this.props.malId}/${data.episodeNumber}`)
     document.title = `${data.episode.title} - Nimeplay`
@@ -1051,7 +1051,7 @@ export class EpisodePlayer {
       this.emit()
       return
     }
-    this.episode = { title: data.episode.title, thumbnail: data.episode.thumbnail, qualities: data.episode.qualities }
+    this.episode = { title: data.episode.title, qualities: data.episode.qualities }
     this.emit()
     this.loadEpisodeSource()
   }

@@ -8,7 +8,6 @@ export interface EpisodeStream {
 
 export interface EpisodeMeta {
   title: string
-  thumbnail: string
   qualities: string[]
 }
 
@@ -55,7 +54,6 @@ export interface EpisodeResponse {
   anime: { malId: number; title: string; thumbnail: string }
   episodeNumber: number
   title: string
-  thumbnail: string
   episodes: number[]
   qualities: string[]
   stream: EpisodeStream | null

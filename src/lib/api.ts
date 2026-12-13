@@ -79,7 +79,6 @@ function toEpisodeInfo(response: EpisodeResponse): EpisodeInfo {
     episodeNumber: response.episodeNumber,
     episode: {
       title: response.title,
-      thumbnail: response.thumbnail,
       qualities: response.qualities,
     },
     episodes: response.episodes,

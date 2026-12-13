@@ -46,7 +46,6 @@ export async function GET(
     anime: { malId, title: resolved.anime.title, thumbnail: resolved.anime.thumbnail },
     episodeNumber,
     title: `${resolved.anime.title} Episode ${episodeNumber}`,
-    thumbnail: scraped.thumbnail || resolved.anime.thumbnail,
     episodes: episodeNumbers,
     qualities,
     stream,

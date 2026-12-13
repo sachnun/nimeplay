@@ -55,7 +55,7 @@
     "@cloudflare/vite-plugin": "^2.0.0-rc.0",
     "@effect/platform-node": "^4.2.1",
     "@tailwindcss/postcss": "^4.3.5",
-    "@types/node": "^24.0.0",
+    "@types/node": "26.6.12",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@types/ws": "^8.18.2",
@@ -63,13 +63,13 @@
     "@vitejs/plugin-rsc": "^0.5.41",
     "cf": "^1.1.0",
     "drizzle-kit": "^0.31.11",
-    "oxlint": "1.94.0",
+    "oxlint": "1.97.0",
     "patch-package": "^8.0.1",
     "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
-    "typescript": "^6.0.3",
-    "vite": "8.3.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
     "vitest": "^5.1.2",
     "ws": "^8.23.2"
   },
@@ -83,5 +83,15 @@
     "esbuild@0.28.2": true,
     "workerd@1.20261208.1": true,
     "core-js": false
+  },
+  "overrides": {
+    "zod": "^4.6.7",
+    "fflate": "^0.8.2",
+    "better-auth": "1.7.30",
+    "@better-auth/core": "1.7.30",
+    "@better-auth/drizzle-adapter": "1.7.30",
+    "@better-auth/utils": "0.4.2",
+    "@better-auth/oauth-provider": "1.7.30",
+    "@better-auth/passkey": "1.7.30"
   }
 }

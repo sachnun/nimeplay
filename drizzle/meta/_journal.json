@@ -155,6 +155,13 @@
       "when": 1797172397398,
       "tag": "0021_schema_tidy",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797172910596,
+      "tag": "0022_media_fk_and_indexes",
+      "breakpoints": true
     }
   ]
 }

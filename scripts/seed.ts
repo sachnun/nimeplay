@@ -2,6 +2,8 @@ import { eq, inArray, sql } from 'drizzle-orm'
 import { createNodeDatabase } from './node-db'
 import { db, setNodeDatabase } from '#lib/server/utils/db'
 import { anime, animeGenres, animeSources, characters, episodes, genres } from '#lib/server/database/schema'
+import { ingestMedia } from './media/ingest'
+import { isValidMediaKey, mediaRef, type MediaRef } from '#lib/server/utils/media'
 
 const databaseUrl = process.env.DATABASE_URL
 if (!databaseUrl) throw new Error('DATABASE_URL is not set')
@@ -206,8 +208,36 @@ function slugify(value: string): string {
     .replace(/(^-|-$)/g, '')
 }
 
-function image(seedValue: string, width: number, height: number): string {
+interface SeedMediaRefs {
+  poster: MediaRef
+  characters: { image: MediaRef; voice: MediaRef | null }[]
+}
+
+function picsum(seedValue: string, width: number, height: number): string {
   return `https://picsum.photos/seed/nimeplay-${seedValue}/${width}/${height}`
+}
+
+function seedRef(url: string, type: 'posters' | 'characters'): MediaRef {
+  const ref = mediaRef(url, type)
+  if (!ref) throw new Error(`invalid seed media url: ${url}`)
+  return ref
+}
+
+function seedMediaRefs(entry: SeedAnime): SeedMediaRefs {
+  return {
+    poster: seedRef(picsum(entry.slug, 460, 650), 'posters'),
+    characters: entry.characters.map(character => ({
+      image: seedRef(picsum(`${entry.slug}-${slugify(character.name)}`, 225, 319), 'characters'),
+      voice: character.voiceActor
+        ? seedRef(picsum(`${entry.slug}-${slugify(character.voiceActor)}`, 225, 319), 'characters')
+        : null,
+    })),
+  }
+}
+
+function refKey(ref: MediaRef | null | undefined, keys: Map<string, string>): string | null {
+  if (!ref || !isValidMediaKey(ref.key)) return null
+  return keys.get(ref.sourceUrl) ?? null
 }
 
 function episodeDate(start: string, number: number): string {
@@ -297,12 +327,12 @@ function buildCatalog(count: number): SeedAnime[] {
 
 const CATALOG = buildCatalog(COUNT)
 
-function animeValues(entry: SeedAnime, malId: number): typeof anime.$inferInsert {
+function animeValues(entry: SeedAnime, malId: number, posterKey: string | null): typeof anime.$inferInsert {
   const last = episodeDate(entry.start, entry.episodes)
   return {
     malId,
     title: entry.title,
-    posterKey: image(entry.slug, 460, 650),
+    posterKey,
     synopsis: entry.synopsis,
     rating: entry.rating,
     season: entry.season,
@@ -334,15 +364,20 @@ function episodeValues(entry: SeedAnime, sourceId: number): (typeof episodes.$in
   })
 }
 
-function characterValues(entry: SeedAnime, animeId: number): (typeof characters.$inferInsert)[] {
+function characterValues(
+  entry: SeedAnime,
+  animeId: number,
+  refs: SeedMediaRefs['characters'],
+  keys: Map<string, string>,
+): (typeof characters.$inferInsert)[] {
   return entry.characters.map((character, index) => ({
     animeId,
     malId: null,
     name: character.name,
     role: character.role,
-    imageKey: image(`${entry.slug}-${slugify(character.name)}`, 225, 319),
+    imageKey: refKey(refs[index]?.image, keys),
     voiceActorName: character.voiceActor ?? null,
-    voiceActorKey: character.voiceActor ? image(`${entry.slug}-${slugify(character.voiceActor)}`, 225, 319) : null,
+    voiceActorKey: refKey(refs[index]?.voice, keys),
     sortOrder: index,
   }))
 }
@@ -368,7 +403,12 @@ async function seed(): Promise<void> {
 
   for (const [index, entry] of CATALOG.entries()) {
     const malId = MAL_BASE + index + 1
-    const values = animeValues(entry, malId)
+    const refs = seedMediaRefs(entry)
+    const mediaKeys = await ingestMedia([
+      refs.poster,
+      ...refs.characters.flatMap(item => [item.image, item.voice].filter((ref): ref is MediaRef => ref !== null)),
+    ])
+    const values = animeValues(entry, malId, refKey(refs.poster, mediaKeys))
     const [stored] = await dbClient
       .insert(anime)
       .values(values)
@@ -402,7 +442,7 @@ async function seed(): Promise<void> {
     await dbClient.insert(episodes).values(episodeValues(entry, sourceId))
 
     await dbClient.delete(characters).where(eq(characters.animeId, animeId))
-    const characterRows = characterValues(entry, animeId)
+    const characterRows = characterValues(entry, animeId, refs.characters, mediaKeys)
     if (characterRows.length > 0) await dbClient.insert(characters).values(characterRows)
 
   }

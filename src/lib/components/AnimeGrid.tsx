@@ -106,7 +106,6 @@ export function AnimeGrid({
         {displayCards.map((card, index) => (
           <AnimePosterCard
             key={card.key}
-            focusId={`${card.anime.malId}-${index}`}
             to={card.to}
             thumbnail={card.anime.thumbnail}
             title={card.anime.title}

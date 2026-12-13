@@ -1,8 +1,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { useEffect, useState, type ReactNode } from 'react'
-import { restorePageFocus } from '#lib/focus-target'
+import { useState, type ReactNode } from 'react'
 import type { Genre } from '#lib/shared/types'
 import { GenreFilter } from './GenreFilter'
 import { SearchBar } from './SearchBar'
@@ -13,12 +12,6 @@ export function BrowseChrome({ genres, children }: { genres: Genre[]; children: 
   const segment = pathname.split('/').filter(Boolean)[0] ?? ''
   const selectedGenre = genres.find(genre => genre.slug === segment) ?? null
 
-  useEffect(() => {
-    if (searchOpen) return
-    const timer = setTimeout(() => restorePageFocus(), 0)
-    return () => clearTimeout(timer)
-  }, [searchOpen])
-
   return (
     <div className="px-6 pb-8">
       <GenreFilter
@@ -27,7 +20,7 @@ export function BrowseChrome({ genres, children }: { genres: Genre[]; children: 
         onsearch={() => setSearchOpen(true)}
       />
 
-      <div>{children}</div>
+      <div data-spatial-content>{children}</div>
 
       <SearchBar
         open={searchOpen}

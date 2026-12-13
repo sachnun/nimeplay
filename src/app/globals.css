@@ -51,15 +51,6 @@ body {
   scroll-margin: 1rem;
 }
 
-@layer base {
-  [data-focused='true'] {
-    outline: 2px solid #fafafa;
-    outline-offset: 2px;
-    position: relative;
-    z-index: 10;
-  }
-}
-
 [data-genre-scroll] > :focus-visible {
   position: relative;
   z-index: 10;

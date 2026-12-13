@@ -1,11 +1,11 @@
 'use client'
 
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Genre } from '#lib/shared/types'
 import { authClient } from '#lib/auth/client'
 import { getContinueWatching } from '#lib/storage'
-import { FocusChip } from './FocusChip'
 
 interface GenreFilterProps {
   genres: Genre[]
@@ -194,23 +194,30 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
         onDragStart={event => event.preventDefault()}
         onClickCapture={onClickCapture}
       >
-        <FocusChip focusKey="menu-button" onClick={toggleMenu} className={`chip shrink-0 cursor-pointer flex items-center justify-center ${
-          menuOpen
-            ? 'gloss-light bg-white text-black'
-            : 'gloss bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100'
-        }`} title="Menu" aria-label="Menu">
+        <button
+          ref={menuButtonRef}
+          type="button"
+          className={`chip shrink-0 cursor-pointer flex items-center justify-center ${
+            menuOpen
+              ? 'gloss-light bg-white text-black'
+              : 'gloss bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100'
+          }`}
+          title="Menu"
+          aria-label="Menu"
+          onClick={toggleMenu}
+        >
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M4 6h16M4 12h16M4 18h16" />
           </svg>
-        </FocusChip>
+        </button>
 
         {hasHistory ? (
-          <FocusChip
-            focusKey="history-link"
+          <Link
             href="/history"
             prefetch={false}
             title="History"
             aria-label="History"
+            draggable="false"
             className="gloss px-3 py-1.5 rounded-full bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100 transition-colors shrink-0 flex items-center [-webkit-user-drag:none] animate-[fadeSlideIn_250ms_ease-out]"
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -218,17 +225,17 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 3v5h5" />
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 7v5l4 2" />
             </svg>
-          </FocusChip>
+          </Link>
         ) : null}
 
         {genres.map(genre => {
           const active = selectedGenre?.slug === genre.slug
           return (
-            <FocusChip
+            <Link
               key={genre.slug}
-              focusKey={`genre-${genre.slug}`}
               href={active ? '/' : `/${genre.slug}`}
               prefetch={false}
+              draggable="false"
               data-active={active ? 'true' : undefined}
               aria-current={active ? 'true' : undefined}
               className={`chip whitespace-nowrap shrink-0 cursor-pointer [-webkit-user-drag:none] ${
@@ -238,7 +245,7 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
               }`}
             >
               {genre.name}
-            </FocusChip>
+            </Link>
           )
         })}
       </div>
@@ -258,15 +265,15 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
           role="presentation"
           onClick={closeMenu}
         >
-          <FocusChip focusKey="menu-search" className="menu-item cursor-pointer" onClick={onsearch}>
+          <button type="button" className="menu-item cursor-pointer" onClick={onsearch}>
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
             Search
-          </FocusChip>
+          </button>
           {session?.user ? (
-            <FocusChip
-              focusKey="menu-auth"
+            <button
+              type="button"
               className="menu-item cursor-pointer"
               onClick={async () => {
                 await authClient.signOut()
@@ -277,10 +284,10 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
               </svg>
               Sign Out
-            </FocusChip>
+            </button>
           ) : (
-            <FocusChip
-              focusKey="menu-auth"
+            <button
+              type="button"
               className="menu-item cursor-pointer"
               onClick={async () => {
                 await authClient.signIn.social({
@@ -293,9 +300,9 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
               </svg>
               Sign In
-            </FocusChip>
+            </button>
           )}
-          <FocusChip focusKey="menu-docs" href="/docs" newTab className="menu-item">
+          <Link href="/docs" target="_blank" rel="noopener" prefetch={false} className="menu-item">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
             </svg>
@@ -303,7 +310,7 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
             <svg className="w-3 h-3 ml-auto opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
             </svg>
-          </FocusChip>
+          </Link>
           {session?.user ? (
             <div className="mt-1 truncate border-t border-zinc-800 px-3 pt-2 pb-1 text-xs text-zinc-500">
               {session.user.name || session.user.email}

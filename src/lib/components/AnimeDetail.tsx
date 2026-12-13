@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { AnimeCharacter, OtakudesuInfo } from '#lib/types'
 import { canGoBack } from '#lib/navigation'
 import { useScrollMemory } from '#lib/use-scroll-memory'
 import { CharacterList } from './CharacterList'
 import { EpisodeList } from './EpisodeList'
-import { FocusChip } from './FocusChip'
 import { SynopsisSection } from './SynopsisSection'
 
 interface AnimeDetailViewProps {
@@ -100,8 +100,8 @@ export function AnimeDetailView({
         <section className={`max-w-6xl mx-auto ${hideBack ? 'px-4 sm:px-6 py-6' : 'px-6 py-8'}`}>
           {!hideBack ? (
             <div className="mb-4">
-              <FocusChip
-                focusKey={`detail-back-${malId}`}
+              <button
+                type="button"
                 className="gloss inline-flex items-center gap-1 text-sm px-3 py-1 rounded-full bg-white/15 text-zinc-200 hover:bg-white/25 transition-colors w-fit cursor-pointer"
                 onClick={goBack}
               >
@@ -109,7 +109,7 @@ export function AnimeDetailView({
                   <path d="m15 18-6-6 6-6" />
                 </svg>
                 Back
-              </FocusChip>
+              </button>
             </div>
           ) : null}
           <div className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,1fr)_minmax(280px,360px)] md:gap-8 xl:gap-10">
@@ -128,14 +128,14 @@ export function AnimeDetailView({
                 </h1>
                 <div className="flex flex-wrap gap-1.5 mt-3">
                   {genres.map(genre => (
-                    <FocusChip
+                    <Link
                       key={genre.slug}
-                      focusKey={`detail-genre-${malId}-${genre.slug}`}
                       href={`/${genre.slug}`}
+                      prefetch={false}
                       className="gloss text-xs px-2 py-0.5 rounded-full bg-white/15 text-zinc-200 hover:bg-white/25 transition-colors"
                     >
                       {genre.name}
-                    </FocusChip>
+                    </Link>
                   ))}
                 </div>
                 <div className="flex items-center gap-1.5 mt-2 text-xs text-zinc-400 md:hidden">
@@ -167,7 +167,7 @@ export function AnimeDetailView({
 
             <div className="md:hidden">
               <h2 className="section-heading mb-2">Episodes</h2>
-              <EpisodeList episodes={episodes} malId={malId} layout="mobile" />
+              <EpisodeList episodes={episodes} malId={malId} />
             </div>
 
             <div className="hidden md:relative md:block md:col-start-2 md:row-start-1">
@@ -179,7 +179,7 @@ export function AnimeDetailView({
                     className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [-webkit-overflow-scrolling:touch]"
                     onScroll={updateEpisodesOverflow}
                   >
-                    <EpisodeList episodes={episodes} malId={malId} layout="desktop" />
+                    <EpisodeList episodes={episodes} malId={malId} />
                   </div>
                   {hasMoreTop ? (
                     <div className="pointer-events-none absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-background to-transparent" aria-hidden="true" />

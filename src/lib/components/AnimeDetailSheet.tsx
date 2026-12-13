@@ -4,8 +4,8 @@ import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useEffect, type ReactNode } from 'react'
 import { Drawer } from 'vaul'
-import { FocusScope, restorePageFocus, useFocusTarget, useMountFocus } from '#lib/focus-target'
 import { forgetScroll } from '#lib/scroll-memory'
+import { restoreFocus } from '#lib/spatial-navigation'
 import { useScrollMemory } from '#lib/use-scroll-memory'
 
 interface AnimeDetailSheetProps {
@@ -19,14 +19,6 @@ export function AnimeDetailSheet({ malId, thumbnail, title, children }: AnimeDet
   const router = useRouter()
   const scrollKey = `sheet:${malId}`
   const setContentScroll = useScrollMemory<HTMLDivElement>(scrollKey)
-  const sheetFocusKey = `sheet-${malId}`
-  const { ref: sheetRef, focusSelf } = useFocusTarget({
-    focusKey: sheetFocusKey,
-    isFocusBoundary: true,
-    saveLastFocusedChild: true,
-  })
-
-  useMountFocus(focusSelf, true, 80)
 
   useEffect(() => {
     const detailPath = `/anime/${malId}`
@@ -34,7 +26,7 @@ export function AnimeDetailSheet({ malId, thumbnail, title, children }: AnimeDet
       const path = window.location.pathname
       if (path !== detailPath && !path.startsWith(`${detailPath}/`)) {
         forgetScroll(scrollKey)
-        restorePageFocus()
+        restoreFocus()
       }
     }
   }, [malId, scrollKey])
@@ -48,10 +40,8 @@ export function AnimeDetailSheet({ malId, thumbnail, title, children }: AnimeDet
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-50 bg-black/60" />
         <Drawer.Content
-          ref={sheetRef}
           aria-describedby={undefined}
           data-spatial-scope
-          data-focus-key={sheetFocusKey}
           className="fixed inset-x-0 bottom-0 z-50 mx-auto flex h-[80vh] w-full max-w-5xl flex-col rounded-t-2xl bg-background shadow-2xl shadow-black/70 overflow-hidden outline-none"
         >
           <Drawer.Title className="sr-only">{title ?? 'Anime detail'}</Drawer.Title>
@@ -72,7 +62,7 @@ export function AnimeDetailSheet({ malId, thumbnail, title, children }: AnimeDet
             ref={setContentScroll}
             className="flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            <FocusScope focusKey={sheetFocusKey}>{children}</FocusScope>
+            {children}
           </div>
         </Drawer.Content>
       </Drawer.Portal>

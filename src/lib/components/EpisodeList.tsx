@@ -1,6 +1,8 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { plainClick, useFocusTarget } from '#lib/focus-target'
 import { useEpisodeProgress } from '#lib/progress-map'
 import { episodeOpacity, progressKey, statusFromRatio } from '#lib/storage'
 
@@ -8,7 +10,15 @@ function loadPlayerChunk() {
   void import('#lib/components/EpisodePlayer').catch(() => {})
 }
 
-export function EpisodeList({ episodes, malId }: { episodes: number[]; malId: number }) {
+export function EpisodeList({
+  episodes,
+  malId,
+  layout = 'default',
+}: {
+  episodes: number[]
+  malId: number
+  layout?: 'mobile' | 'desktop' | 'default'
+}) {
   const episodeProgress = useEpisodeProgress(malId)
   const reversed = episodes.toReversed()
 
@@ -32,20 +42,55 @@ export function EpisodeList({ episodes, malId }: { episodes: number[]; malId: nu
         data-episode-grid
       >
         {reversed.map(number => (
-          <Link
+          <EpisodeCell
             key={number}
-            href={`/anime/${malId}/${number}`}
-            prefetch={false}
+            malId={malId}
+            number={number}
+            layout={layout}
             className={`episode-cell gloss ${episodeClass(number)}`}
-            style={{ opacity: episodeOpacity(ratio(number)) }}
-            onPointerEnter={loadPlayerChunk}
-            onFocus={loadPlayerChunk}
-            onTouchStart={loadPlayerChunk}
-          >
-            {number}
-          </Link>
+            opacity={episodeOpacity(ratio(number))}
+          />
         ))}
       </div>
     </div>
+  )
+}
+
+interface EpisodeCellProps {
+  malId: number
+  number: number
+  layout: 'mobile' | 'desktop' | 'default'
+  className: string
+  opacity: number
+}
+
+function EpisodeCell({ malId, number, layout, className, opacity }: EpisodeCellProps) {
+  const router = useRouter()
+  const href = `/anime/${malId}/${number}`
+  const open = () => {
+    loadPlayerChunk()
+    router.push(href)
+  }
+  const focusKey = `episode-${layout}-${malId}-${number}`
+  const { ref } = useFocusTarget({ focusKey, onEnterPress: open })
+
+  return (
+    <Link
+      ref={ref}
+      href={href}
+      prefetch={false}
+      data-focus-key={focusKey}
+      className={className}
+      style={{ opacity }}
+      onPointerEnter={loadPlayerChunk}
+      onTouchStart={loadPlayerChunk}
+      onClick={event => {
+        if (!plainClick(event)) return
+        event.preventDefault()
+        open()
+      }}
+    >
+      {number}
+    </Link>
   )
 }

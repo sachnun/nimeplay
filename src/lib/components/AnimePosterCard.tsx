@@ -3,10 +3,12 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import type { ReactNode } from 'react'
+import { useCallback, type ReactNode } from 'react'
+import { plainClick, useFocusTarget } from '#lib/focus-target'
 
 interface AnimePosterCardProps {
   to: string
+  focusId?: string
   thumbnail: string
   title: string
   badge?: string
@@ -21,6 +23,7 @@ interface AnimePosterCardProps {
 
 export function AnimePosterCard({
   to,
+  focusId,
   thumbnail,
   title,
   badge = '',
@@ -33,6 +36,9 @@ export function AnimePosterCard({
   overlay,
 }: AnimePosterCardProps) {
   const router = useRouter()
+  const focusKey = focusId ? `card-${focusId}` : `card-${to}`
+  const open = useCallback(() => router.push(to), [router, to])
+  const { ref } = useFocusTarget({ focusKey, onEnterPress: open })
 
   function openResume(event: React.MouseEvent) {
     event.stopPropagation()
@@ -42,8 +48,15 @@ export function AnimePosterCard({
 
   return (
     <Link
+      ref={ref}
       href={to}
       prefetch={false}
+      data-focus-key={focusKey}
+      onClick={event => {
+        if (!plainClick(event)) return
+        event.preventDefault()
+        open()
+      }}
       className={`block w-full max-w-[200px] overflow-hidden bg-card relative group hover:z-10 focus-visible:z-10 [@media(max-height:600px)]:max-w-[150px] ${
         fullRounded ? 'rounded-lg' : 'rounded-t-lg'
       }`}

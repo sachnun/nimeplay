@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useFocusTarget } from '#lib/focus-target'
 
 export function SynopsisSection({ synopsis }: { synopsis?: string }) {
   const [expanded, setExpanded] = useState(false)
@@ -36,16 +37,23 @@ export function SynopsisSection({ synopsis }: { synopsis?: string }) {
         >
           {text}
         </div>
-        {clamped && !expanded ? (
-          <button
-            type="button"
-            className="lg:hidden mt-1 text-xs text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
-            onClick={() => setExpanded(true)}
-          >
-            Read more
-          </button>
-        ) : null}
+        {clamped && !expanded ? <ReadMoreButton onExpand={() => setExpanded(true)} /> : null}
       </div>
     </section>
+  )
+}
+
+function ReadMoreButton({ onExpand }: { onExpand: () => void }) {
+  const { ref, focused } = useFocusTarget({ focusKey: 'synopsis-read-more', onEnterPress: onExpand })
+  return (
+    <button
+      ref={ref}
+      type="button"
+      data-focus-key="synopsis-read-more"
+      className={`lg:hidden mt-1 text-xs text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer ${focused ? 'text-zinc-200' : ''}`}
+      onClick={onExpand}
+    >
+      Read more
+    </button>
   )
 }

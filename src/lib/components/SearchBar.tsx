@@ -4,9 +4,11 @@ import { useQuery } from '@tanstack/react-query'
 import { Loader2, Search, X } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useDebounceValue, useMediaQuery } from 'usehooks-ts'
 import { searchAnime } from '#lib/api'
+import { FocusScope, plainClick, useFocusTarget, useMountFocus } from '#lib/focus-target'
 
 interface SearchBarProps {
   open: boolean
@@ -22,6 +24,31 @@ export function SearchBar({ open, onclose, onopen, genreSlug }: SearchBarProps) 
   const pendingQueryRef = useRef('')
   const isDesktop = useMediaQuery('(hover: hover) and (pointer: fine)', { defaultValue: true })
   const trimmed = debouncedQuery.trim()
+  const moveCaret = useCallback((direction: string) => {
+    const input = inputRef.current
+    if (!input || document.activeElement !== input) return false
+    if (direction !== 'left' && direction !== 'right') return false
+    const start = input.selectionStart ?? 0
+    const end = input.selectionEnd ?? start
+    const next =
+      direction === 'left'
+        ? start === end
+          ? Math.max(0, start - 1)
+          : start
+        : start === end
+          ? Math.min(input.value.length, end + 1)
+          : end
+    input.setSelectionRange(next, next)
+    return true
+  }, [])
+
+  const { ref: panelRef } = useFocusTarget({ focusKey: 'search-scope', isFocusBoundary: true, saveLastFocusedChild: true })
+
+  const inputFocus = useFocusTarget({
+    focusKey: 'search-input',
+    saveLastFocusedChild: true,
+    onArrowPress: direction => !moveCaret(direction),
+  })
 
   const { data: results = [], isFetching } = useQuery({
     queryKey: ['search', trimmed, genreSlug],
@@ -40,9 +67,9 @@ export function SearchBar({ open, onclose, onopen, genreSlug }: SearchBarProps) 
       pendingQueryRef.current = ''
     }
     document.body.style.overflow = 'hidden'
-    const timer = setTimeout(() => inputRef.current?.focus(), 50)
-    return () => clearTimeout(timer)
   }, [open])
+
+  useMountFocus(inputFocus.focusSelf, open, 50)
 
   useEffect(() => {
     function handleKey(event: KeyboardEvent) {
@@ -75,7 +102,6 @@ export function SearchBar({ open, onclose, onopen, genreSlug }: SearchBarProps) 
       role="button"
       tabIndex={-1}
       data-spatial-scope
-      data-spatial-input-down
       onClick={event => {
         if (event.target === event.currentTarget) onclose()
       }}
@@ -83,57 +109,103 @@ export function SearchBar({ open, onclose, onopen, genreSlug }: SearchBarProps) 
         if (event.key === 'Escape') onclose()
       }}
     >
-      <div className="w-full max-w-lg bg-zinc-900 rounded-xl border border-zinc-800 shadow-2xl flex flex-col max-h-[70dvh] sm:max-h-[70vh] cursor-default">
-        <div className="flex items-center gap-3 px-4 py-3">
-          <Search className="w-5 h-5 text-zinc-400 shrink-0" />
-          <input
-            ref={inputRef}
-            value={query}
-            onChange={event => setQuery(event.target.value)}
-            type="text"
-            placeholder="Search anime..."
-            className="flex-1 bg-transparent text-lg text-zinc-100 placeholder-zinc-500 outline-none"
-          />
-          <button
-            type="button"
-            disabled={isFetching}
-            className="text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer disabled:cursor-default"
-            onClick={() => (query ? setQuery('') : onclose())}
-          >
-            {isFetching ? <Loader2 className="w-5 h-5 animate-spin" /> : <X className="w-5 h-5" />}
-          </button>
-        </div>
-
-        {results.length > 0 ? (
-          <div className="overflow-y-auto border-t border-zinc-800 p-4">
-            <div className="flex flex-col divide-y divide-zinc-800">
-              {results.map(result => (
-                <Link
-                  key={result.malId}
-                  href={`/anime/${result.malId}`}
-                  prefetch={false}
-                  className="flex items-center gap-3 px-2 py-2.5 hover:bg-zinc-800/50 rounded-lg transition-colors"
-                  onClick={onclose}
-                >
-                  <Image
-                    src={result.thumbnail}
-                    alt={result.title}
-                    width={48}
-                    height={64}
-                    sizes="48px"
-                    className="w-12 h-16 rounded object-cover shrink-0 [filter:brightness(0.9)]"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-zinc-100 leading-snug line-clamp-1">{result.title}</p>
-                    <p className="text-xs text-zinc-400 mt-0.5">{result.status}</p>
-                    {result.genres ? <p className="text-xs text-zinc-500 mt-0.5 line-clamp-1">{result.genres}</p> : null}
-                  </div>
-                </Link>
-              ))}
-            </div>
+      <div
+        ref={panelRef}
+        data-focus-key="search-scope"
+        className="w-full max-w-lg bg-zinc-900 rounded-xl border border-zinc-800 shadow-2xl flex flex-col max-h-[70dvh] sm:max-h-[70vh] cursor-default"
+      >
+        <FocusScope focusKey="search-scope">
+          <div className="flex items-center gap-3 px-4 py-3">
+            <Search className="w-5 h-5 text-zinc-400 shrink-0" />
+            <input
+              ref={node => {
+                inputRef.current = node
+                inputFocus.ref(node)
+              }}
+              data-focus-key="search-input"
+              value={query}
+              onChange={event => setQuery(event.target.value)}
+              type="text"
+              placeholder="Search anime..."
+              className="flex-1 bg-transparent text-lg text-zinc-100 placeholder-zinc-500 outline-none"
+            />
+            <button
+              type="button"
+              disabled={isFetching}
+              className="text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer disabled:cursor-default"
+              onClick={() => (query ? setQuery('') : onclose())}
+            >
+              {isFetching ? <Loader2 className="w-5 h-5 animate-spin" /> : <X className="w-5 h-5" />}
+            </button>
           </div>
-        ) : null}
+
+          {results.length > 0 ? (
+            <div className="overflow-y-auto border-t border-zinc-800 p-4">
+              <div className="flex flex-col divide-y divide-zinc-800">
+                {results.map(result => (
+                  <SearchResult
+                    key={result.malId}
+                    malId={result.malId}
+                    title={result.title}
+                    status={result.status}
+                    genres={result.genres}
+                    thumbnail={result.thumbnail}
+                    onclose={onclose}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </FocusScope>
       </div>
     </div>
+  )
+}
+
+interface SearchResultProps {
+  malId: number
+  title: string
+  status: string
+  genres?: string
+  thumbnail: string
+  onclose: () => void
+}
+
+function SearchResult({ malId, title, status, genres, thumbnail, onclose }: SearchResultProps) {
+  const router = useRouter()
+  const href = `/anime/${malId}`
+  const open = () => {
+    onclose()
+    router.push(href)
+  }
+  const { ref, focused } = useFocusTarget({ focusKey: `search-result-${malId}`, onEnterPress: open })
+
+  return (
+    <Link
+      ref={ref}
+      href={href}
+      prefetch={false}
+      data-focus-key={`search-result-${malId}`}
+      onClick={event => {
+        if (!plainClick(event)) return
+        event.preventDefault()
+        open()
+      }}
+      className={`flex items-center gap-3 px-2 py-2.5 hover:bg-zinc-800/50 rounded-lg transition-colors ${focused ? 'bg-zinc-800/70' : ''}`}
+    >
+      <Image
+        src={thumbnail}
+        alt={title}
+        width={48}
+        height={64}
+        sizes="48px"
+        className="w-12 h-16 rounded object-cover shrink-0 [filter:brightness(0.9)]"
+      />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium text-zinc-100 leading-snug line-clamp-1">{title}</p>
+        <p className="text-xs text-zinc-400 mt-0.5">{status}</p>
+        {genres ? <p className="text-xs text-zinc-500 mt-0.5 line-clamp-1">{genres}</p> : null}
+      </div>
+    </Link>
   )
 }

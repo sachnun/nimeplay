@@ -1,22 +1,23 @@
 'use client'
 
+import { setFocus } from '@noriginmedia/norigin-spatial-navigation'
 import { useEffect } from 'react'
-import { handleSpatialNavigation, trackFocus } from '#lib/spatial-navigation'
+import { initSpatialNavigation } from '#lib/focus-target'
 
 export function SpatialNavigation() {
   useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      handleSpatialNavigation(event)
+    initSpatialNavigation()
+  }, [])
+
+  useEffect(() => {
+    function syncFromDom(event: FocusEvent) {
+      const target = event.target
+      if (!(target instanceof HTMLElement)) return
+      const key = target.closest<HTMLElement>('[data-focus-key]')?.dataset.focusKey
+      if (key) setFocus(key)
     }
-    function onFocusIn(event: FocusEvent) {
-      trackFocus(event.target)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    document.addEventListener('focusin', onFocusIn)
-    return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      document.removeEventListener('focusin', onFocusIn)
-    }
+    document.addEventListener('focusin', syncFromDom)
+    return () => document.removeEventListener('focusin', syncFromDom)
   }, [])
 
   return null

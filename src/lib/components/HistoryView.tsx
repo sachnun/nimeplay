@@ -1,7 +1,6 @@
 'use client'
 
 import { X } from 'lucide-react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import { fetchSummaries } from '#lib/api'
@@ -9,6 +8,7 @@ import type { WatchProgress } from '#lib/storage'
 import { clearAllProgress, getContinueWatching, removeAnimeProgress } from '#lib/storage'
 import { pullProgress } from '#lib/progress-sync'
 import { AnimePosterCard } from './AnimePosterCard'
+import { FocusChip } from './FocusChip'
 
 interface HistoryItem extends WatchProgress {
   title: string
@@ -84,9 +84,9 @@ export function HistoryView() {
   return (
     <div className="px-6 py-8">
       <div className="flex items-center gap-2 mb-6">
-        <Link
+        <FocusChip
+          focusKey="history-back"
           href="/"
-          prefetch={false}
           title="Kembali"
           aria-label="Kembali"
           className="gloss px-3 py-1.5 rounded-full bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100 transition-colors shrink-0 flex items-center"
@@ -94,24 +94,26 @@ export function HistoryView() {
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 19l-7-7 7-7" />
           </svg>
-        </Link>
+        </FocusChip>
         <h1 className="text-lg font-semibold tracking-[-0.01em] text-zinc-100">History</h1>
         <div className="flex-1" />
-        <button
-          type="button"
-          disabled={clearing || loading || items.length === 0}
-          className="gloss px-3 py-1.5 rounded-full text-xs font-medium bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100 transition-colors cursor-pointer disabled:opacity-50"
-          onClick={() => void clearHistory()}
+        <FocusChip
+          focusKey="history-clear"
+          className="gloss px-3 py-1.5 rounded-full text-xs font-medium bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-default"
+          onClick={() => {
+            if (!clearing && !loading && items.length > 0) void clearHistory()
+          }}
         >
           {clearing ? 'Clearing...' : 'Clear'}
-        </button>
+        </FocusChip>
       </div>
 
       {items.length > 0 ? (
-        <div className="anime-grid" data-spatial-content>
+        <div className="anime-grid">
           {items.map(item => (
             <AnimePosterCard
               key={item.malId}
+              focusId={`history-${item.malId}`}
               to={`/anime/${item.malId}`}
               thumbnail={item.thumbnail}
               title={item.title}

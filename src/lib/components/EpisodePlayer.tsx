@@ -1,5 +1,6 @@
 'use client'
 
+import { pause, resume } from '@noriginmedia/norigin-spatial-navigation'
 import { ChevronsLeft, ChevronsRight, FastForward, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
@@ -40,10 +41,14 @@ export function EpisodePlayer({ malId, episodeNumber, episode, episodes, animeTi
     return () => player.unmount()
   }, [player])
 
+  useEffect(() => {
+    pause()
+    return () => resume()
+  }, [])
+
   return (
     <div
       ref={setContainer}
-      data-spatial-disabled
       className={`player-shell fixed inset-0 bg-black z-50 ${state.controlsVisible ? 'cursor-default' : 'cursor-none'}`}
     >
       <video

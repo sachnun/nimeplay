@@ -27,9 +27,9 @@
     "workerd"
   ],
   "dependencies": {
-    "@bbc/tv-lrud-spatial": "^0.0.18",
     "@neondatabase/auth": "^0.7.0-beta",
     "@neondatabase/serverless": "^1.2.2",
+    "@noriginmedia/norigin-spatial-navigation": "^3.4.0",
     "@tanstack/react-query": "^5.108.4",
     "@vinext/cloudflare": "^1.5.1",
     "aws4fetch": "^1.0.20",

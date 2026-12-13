@@ -2,10 +2,12 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Genre } from '#lib/shared/types'
 import { authClient } from '#lib/auth/client'
 import { getContinueWatching } from '#lib/storage'
+
+let historyCache: boolean | null = null
 
 interface GenreFilterProps {
   genres: Genre[]
@@ -23,7 +25,8 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
   const [menuStyle, setMenuStyle] = useState<{ top: string; left: string }>({ top: '0px', left: '0px' })
   const [hasMoreLeft, setHasMoreLeft] = useState(false)
   const [hasMoreRight, setHasMoreRight] = useState(false)
-  const [hasHistory, setHasHistory] = useState(false)
+  const [hasHistory, setHasHistory] = useState<boolean | null>(historyCache)
+  const knownHistory = hasHistory ?? historyCache
   const dragRef = useRef({ dragging: false, moved: false, startX: 0, startScroll: 0 })
   const menuOpenRef = useRef(false)
 
@@ -76,6 +79,30 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
     return () => cancelAnimationFrame(frame)
   }, [centerSelected, selectedGenre])
 
+  useLayoutEffect(() => {
+    if (knownHistory === null) return
+    centerSelected('auto')
+    updateOverflow()
+  }, [centerSelected, knownHistory, updateOverflow])
+
+  useEffect(() => {
+    let cancelled = false
+    getContinueWatching()
+      .then(items => {
+        if (cancelled) return
+        historyCache = items.length > 0
+        setHasHistory(historyCache)
+      })
+      .catch(() => {
+        if (cancelled) return
+        historyCache = false
+        setHasHistory(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   useEffect(() => {
     if (genres.length === 0) return
     const frame = requestAnimationFrame(updateOverflow)
@@ -107,8 +134,14 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
     function onVisibility() {
       if (document.visibilityState === 'visible') {
         void getContinueWatching()
-          .then(items => setHasHistory(items.length > 0))
-          .catch(() => setHasHistory(false))
+          .then(items => {
+            historyCache = items.length > 0
+            setHasHistory(historyCache)
+          })
+          .catch(() => {
+            historyCache = false
+            setHasHistory(false)
+          })
       }
       if (menuOpenRef.current) positionMenu()
       updateOverflow()
@@ -125,9 +158,6 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
     window.addEventListener('resize', onResize)
     const observer = new ResizeObserver(updateOverflow)
     observer.observe(el)
-    void getContinueWatching()
-      .then(items => setHasHistory(items.length > 0))
-      .catch(() => setHasHistory(false))
     requestAnimationFrame(() => {
       centerSelected('auto')
       updateOverflow()
@@ -211,7 +241,7 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
           </svg>
         </button>
 
-        {hasHistory ? (
+        {knownHistory ? (
           <Link
             href="/history"
             prefetch={false}

@@ -780,6 +780,10 @@ export class EpisodePlayer {
     this.gestures.changeVolume(value)
   }
 
+  handleCenterButtonTap = (): void => {
+    this.gestures.handleCenterButtonTap()
+  }
+
   togglePlay = (): void => {
     const video = this.videoRef
     const playing = video ? !video.paused : this.isPlaying

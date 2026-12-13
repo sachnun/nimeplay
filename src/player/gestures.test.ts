@@ -243,6 +243,41 @@ describe('GestureController taps and long press', () => {
     expect(controls.toggle).not.toHaveBeenCalled()
   })
 
+  test('enters fullscreen on a center button double tap', () => {
+    const { calls, controls, gestures } = setup()
+
+    gestures.handleCenterButtonTap()
+    gestures.handleCenterButtonTap()
+
+    vi.advanceTimersByTime(300)
+    expect(calls.fullscreen).toBe(1)
+    expect(calls.togglePlay).toBe(0)
+    expect(controls.toggle).not.toHaveBeenCalled()
+  })
+
+  test('toggles playback on a single center button tap', () => {
+    const { calls, gestures } = setup()
+
+    gestures.handleCenterButtonTap()
+    expect(calls.togglePlay).toBe(0)
+
+    vi.advanceTimersByTime(300)
+    expect(calls.togglePlay).toBe(1)
+    expect(calls.fullscreen).toBe(0)
+  })
+
+  test('pairs a center button tap with a center overlay tap', () => {
+    const { calls, gestures } = setup()
+
+    gestures.handleCenterButtonTap()
+    gestures.handleVideoTouchStart(touchStart(50, 50))
+    gestures.handleVideoTouchEnd(touchEnd())
+
+    vi.advanceTimersByTime(300)
+    expect(calls.fullscreen).toBe(1)
+    expect(calls.togglePlay).toBe(0)
+  })
+
   test('seeks backwards on a left double tap', () => {
     const { calls, gestures } = setup()
 

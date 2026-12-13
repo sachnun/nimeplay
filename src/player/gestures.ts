@@ -235,6 +235,10 @@ export class GestureController {
     if (this.speedActive()) this.speedStop()
   }
 
+  handleCenterButtonTap = (): void => {
+    this.handleZoneTap('center', true)
+  }
+
   clear(): void {
     this.speedCancelTimer()
     this.cancelPreview()

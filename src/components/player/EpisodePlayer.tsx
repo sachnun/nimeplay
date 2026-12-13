@@ -168,7 +168,7 @@ export function EpisodePlayer({ malId, episodeNumber, episode, episodes, animeTi
           <button
             className="relative w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/15 flex items-center justify-center pointer-events-auto hover:bg-white/25 transition-colors cursor-pointer after:absolute after:-inset-8 after:content-['']"
             aria-label="Play"
-            onClick={player.togglePlay}
+            onClick={player.handleCenterButtonTap}
           >
             <Play className="w-8 h-8 md:w-10 md:h-10 text-white ml-1" fill="currentColor" />
           </button>
@@ -180,7 +180,7 @@ export function EpisodePlayer({ malId, episodeNumber, episode, episodes, animeTi
           <button
             className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/15 flex items-center justify-center pointer-events-auto opacity-0 hover:opacity-100 hover:bg-white/25 transition duration-150 cursor-pointer"
             aria-label="Pause"
-            onClick={player.togglePlay}
+            onClick={player.handleCenterButtonTap}
           >
             <Pause className="w-8 h-8 md:w-10 md:h-10 text-white" fill="currentColor" />
           </button>

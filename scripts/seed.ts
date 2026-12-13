@@ -1,6 +1,5 @@
 import { eq, inArray, sql } from 'drizzle-orm'
 import { createNodeDatabase } from './node-db'
-import { refreshSearchDoc } from './jobs/refresh/persist'
 import { db, setNodeDatabase } from '#lib/server/utils/db'
 import { anime, animeGenres, animeSources, characters, episodes, genres } from '#lib/server/database/schema'
 
@@ -330,7 +329,7 @@ function episodeValues(entry: SeedAnime, sourceId: number): (typeof episodes.$in
       slug: `${PREFIX}${entry.slug}:ep${number}`,
       number,
       title: `Episode ${number}`,
-      releaseDate: episodeDate(entry.start, number),
+      releaseLabel: episodeDate(entry.start, number),
     }
   })
 }
@@ -406,7 +405,6 @@ async function seed(): Promise<void> {
     const characterRows = characterValues(entry, animeId)
     if (characterRows.length > 0) await dbClient.insert(characters).values(characterRows)
 
-    await refreshSearchDoc(animeId)
   }
 
   const episodeTotal = CATALOG.reduce((total, entry) => total + entry.episodes, 0)

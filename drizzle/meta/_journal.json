@@ -134,6 +134,27 @@
       "when": 1796428930172,
       "tag": "0018_useful_proteus",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797172193644,
+      "tag": "0019_wise_vindicator",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797172268824,
+      "tag": "0020_drop_media_fks",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797172397398,
+      "tag": "0021_schema_tidy",
+      "breakpoints": true
     }
   ]
 }

@@ -29,6 +29,8 @@ interface ProgressRow {
   updatedAt: number
 }
 
+type ProgressInsert = Omit<ProgressRow, 'updatedAt'> & { updatedAt: Date }
+
 const PROGRESS_COLUMNS = {
   userId: watchProgress.userId,
   malId: watchProgress.malId,
@@ -39,7 +41,7 @@ const PROGRESS_COLUMNS = {
   updatedAt: watchProgress.updatedAt,
 }
 
-function toRow(userId: string, input: ProgressInput): ProgressRow | null {
+function toRow(userId: string, input: ProgressInput): ProgressInsert | null {
   const malId = Number(input.malId)
   const episodeNumber = Number(input.episodeNumber)
   const currentTime = Number(input.currentTime)
@@ -59,7 +61,7 @@ function toRow(userId: string, input: ProgressInput): ProgressRow | null {
     currentTime,
     duration,
     latestEpisode: Number.isInteger(latestEpisode) ? latestEpisode : null,
-    updatedAt: timestamp,
+    updatedAt: new Date(timestamp),
   }
 }
 
@@ -87,7 +89,7 @@ async function progressEtag(userId: string): Promise<string> {
   const [summary] = await db()
     .select({
       count: sql<string>`count(*)::text`,
-      newest: sql<string>`coalesce(max(${watchProgress.updatedAt}), 0)::text`,
+      newest: sql<string>`coalesce((extract(epoch from max(${watchProgress.updatedAt})) * 1000)::bigint, 0)::text`,
     })
     .from(watchProgress)
     .where(eq(watchProgress.userId, userId))
@@ -116,7 +118,8 @@ export async function GET(request: Request): Promise<Response> {
       .from(watchProgress)
       .where(eq(watchProgress.userId, userId))
       .orderBy(desc(watchProgress.updatedAt))
-    return Response.json({ data: rows }, { headers: { etag, ...NO_STORE } })
+    const data: ProgressRow[] = rows.map(row => ({ ...row, updatedAt: row.updatedAt.getTime() }))
+    return Response.json({ data }, { headers: { etag, ...NO_STORE } })
   } catch {
     return Response.json({ error: 'Failed to load progress' }, { status: 500, headers: NO_STORE })
   }
@@ -133,7 +136,7 @@ export async function PUT(request: Request): Promise<Response> {
     return Response.json({ error: 'Too many items' }, { status: 400, headers: NO_STORE })
   }
 
-  const rows = new Map<string, ProgressRow>()
+  const rows = new Map<string, ProgressInsert>()
   for (const item of body.items) {
     if (!item || typeof item !== 'object') continue
     const row = toRow(userId, item as ProgressInput)

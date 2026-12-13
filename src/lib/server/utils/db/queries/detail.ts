@@ -33,7 +33,7 @@ interface RawCharacter {
 
 interface RawEpisode {
   number: number
-  releaseDate: string | null
+  releaseLabel: string | null
   source: string
 }
 
@@ -71,7 +71,7 @@ async function getAnimeByMalId(malId: number): Promise<AnimeRecord | null> {
         coalesce((
           select json_agg(json_build_object(
             'number', ${episodes.number},
-            'releaseDate', ${episodes.releaseDate},
+            'releaseLabel', ${episodes.releaseLabel},
             'source', ${animeSources.source}
           ))
           from ${episodes}
@@ -117,7 +117,7 @@ export async function getAnimeDetail(malId: number): Promise<AnimeDetail | null>
     const current = chosenPriority.get(entry.number)
     if (current === undefined || priority < current) {
       chosenPriority.set(entry.number, priority)
-      episodeByNumber.set(entry.number, { number: entry.number, date: entry.releaseDate ?? '' })
+      episodeByNumber.set(entry.number, { number: entry.number, date: entry.releaseLabel ?? '' })
     }
   }
   const episodeRows = [...episodeByNumber.values()].toSorted((a, b) => a.number - b.number)

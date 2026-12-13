@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm'
 import {
   bigint,
   bigserial,
+  check,
   customType,
   index,
   integer,
@@ -18,13 +19,27 @@ import type { EpisodeData } from '../utils/sources/types'
 
 const tsvector = customType<{ data: string }>({ dataType: () => 'tsvector' })
 
-export const genres = pgTable('genres', {
-  id: serial('id').primaryKey(),
-  slug: text('slug').notNull().unique(),
-  name: text('name').notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-})
+export const genres = pgTable(
+  'genres',
+  {
+    id: serial('id').primaryKey(),
+    slug: text('slug').notNull(),
+    name: text('name').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  table => [uniqueIndex('genres_slug_key').on(table.slug)],
+)
+
+export const media = pgTable(
+  'media',
+  {
+    key: text('key').primaryKey(),
+    sourceUrl: text('source_url').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  table => [uniqueIndex('media_source_url_key').on(table.sourceUrl)],
+)
 
 export const anime = pgTable(
   'anime',
@@ -61,6 +76,10 @@ export const anime = pgTable(
     index('anime_season_year_idx').on(table.season, table.year),
     index('anime_title_trgm_idx').using('gin', sql`${table.title} gin_trgm_ops`),
     index('anime_search_doc_idx').using('gin', table.searchDoc),
+    check('anime_status_check', sql`${table.status} in ('ONGOING', 'COMPLETED')`),
+    check('anime_type_check', sql`${table.type} in ('TV', 'ONA', 'MOVIE', 'OVA', 'TV_SHORT', 'SPECIAL', 'MUSIC')`),
+    check('anime_season_check', sql`${table.season} in ('winter', 'spring', 'summer', 'fall')`),
+    check('anime_day_check', sql`${table.day} between 0 and 6`),
   ],
 )
 
@@ -87,6 +106,8 @@ export const animeSources = pgTable(
     index('anime_sources_status_idx').on(table.status),
     index('anime_sources_metadata_state_idx').on(table.metadataState),
     index('anime_sources_updated_at_idx').on(table.updatedAt),
+    check('anime_sources_status_check', sql`${table.status} in ('ONGOING', 'COMPLETED')`),
+    check('anime_sources_metadata_state_check', sql`${table.metadataState} in ('unresolved', 'linked')`),
   ],
 )
 
@@ -117,7 +138,7 @@ export const episodes = pgTable(
     slug: text('slug').notNull(),
     number: integer('number').notNull(),
     title: text('title').notNull(),
-    releaseDate: text('release_date'),
+    releaseLabel: text('release_label'),
     cache: jsonb('cache').$type<EpisodeData>(),
     cachedAt: timestamp('cached_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -152,16 +173,6 @@ export const characters = pgTable(
   ],
 )
 
-export const media = pgTable(
-  'media',
-  {
-    key: text('key').primaryKey(),
-    sourceUrl: text('source_url').notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  },
-  table => [uniqueIndex('media_source_url_key').on(table.sourceUrl)],
-)
-
 export const appState = pgTable('app_state', {
   key: text('key').primaryKey(),
   value: text('value').notNull(),
@@ -189,6 +200,7 @@ export const jobs = pgTable(
   table => [
     index('jobs_pick_idx').on(table.status, table.priority, table.runAt),
     uniqueIndex('jobs_dedupe_key').on(table.dedupeKey).where(sql`status in ('waiting', 'active')`),
+    check('jobs_status_check', sql`${table.status} in ('waiting', 'active', 'done', 'dead')`),
   ],
 )
 
@@ -201,7 +213,7 @@ export const watchProgress = pgTable(
     currentTime: real('current_time').notNull(),
     duration: real('duration').notNull(),
     latestEpisode: integer('latest_episode'),
-    updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   table => [
     primaryKey({ columns: [table.userId, table.malId, table.episodeNumber] }),

@@ -1,7 +1,9 @@
 import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+import { Schema } from 'effect'
 import { authSession } from '#lib/auth/server'
 import { watchProgress } from '#lib/server/database/schema'
 import { db } from '#lib/server/utils/db'
+import { decode, MalIdParam } from '#lib/server/request'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,15 +11,6 @@ const MAX_ITEMS = 500
 const MAX_REMOVALS = 200
 const MAX_SECONDS = 1e7
 const NO_STORE = { 'cache-control': 'private, no-store' } as const
-
-interface ProgressInput {
-  malId?: unknown
-  episodeNumber?: unknown
-  currentTime?: unknown
-  duration?: unknown
-  latestEpisode?: unknown
-  updatedAt?: unknown
-}
 
 interface ProgressRow {
   userId: string
@@ -31,6 +24,25 @@ interface ProgressRow {
 
 type ProgressInsert = Omit<ProgressRow, 'updatedAt'> & { updatedAt: Date }
 
+const coercedNumber = Schema.Union([Schema.Finite, Schema.FiniteFromString])
+
+const positiveInt = coercedNumber.pipe(Schema.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(1)))
+
+const progressBody = Schema.Struct({ items: Schema.Array(Schema.Unknown) })
+
+const progressItem = Schema.Struct({
+  malId: positiveInt,
+  episodeNumber: positiveInt,
+  currentTime: coercedNumber.pipe(
+    Schema.check(Schema.isGreaterThanOrEqualTo(0), Schema.isLessThanOrEqualTo(MAX_SECONDS)),
+  ),
+  duration: coercedNumber.pipe(Schema.check(Schema.isGreaterThan(0), Schema.isLessThanOrEqualTo(MAX_SECONDS))),
+  updatedAt: coercedNumber.pipe(
+    Schema.check(Schema.isGreaterThanOrEqualTo(1), Schema.isLessThanOrEqualTo(Number.MAX_SAFE_INTEGER)),
+  ),
+  latestEpisode: Schema.optionalKey(Schema.Unknown),
+})
+
 const PROGRESS_COLUMNS = {
   userId: watchProgress.userId,
   malId: watchProgress.malId,
@@ -41,27 +53,18 @@ const PROGRESS_COLUMNS = {
   updatedAt: watchProgress.updatedAt,
 }
 
-function toRow(userId: string, input: ProgressInput): ProgressInsert | null {
-  const malId = Number(input.malId)
-  const episodeNumber = Number(input.episodeNumber)
-  const currentTime = Number(input.currentTime)
-  const duration = Number(input.duration)
-  const updatedAt = Number(input.updatedAt)
-  if (!Number.isInteger(malId) || malId <= 0) return null
-  if (!Number.isInteger(episodeNumber) || episodeNumber <= 0) return null
-  if (!Number.isFinite(currentTime) || currentTime < 0 || currentTime > MAX_SECONDS) return null
-  if (!Number.isFinite(duration) || duration <= 0 || duration > MAX_SECONDS) return null
-  const timestamp = Math.floor(updatedAt)
-  if (!Number.isSafeInteger(timestamp) || timestamp <= 0) return null
-  const latestEpisode = input.latestEpisode == null ? null : Number(input.latestEpisode)
+function toRow(userId: string, raw: unknown): ProgressInsert | null {
+  const item = decode(progressItem, raw)
+  if (!item) return null
+  const latestEpisode = item.latestEpisode == null ? null : Number(item.latestEpisode)
   return {
     userId,
-    malId,
-    episodeNumber,
-    currentTime,
-    duration,
+    malId: item.malId,
+    episodeNumber: item.episodeNumber,
+    currentTime: item.currentTime,
+    duration: item.duration,
     latestEpisode: Number.isInteger(latestEpisode) ? latestEpisode : null,
-    updatedAt: new Date(timestamp),
+    updatedAt: new Date(Math.floor(item.updatedAt)),
   }
 }
 
@@ -69,8 +72,9 @@ function parseRemovals(params: URLSearchParams): number[] {
   const ids = new Set<number>()
   const raw = [...params.getAll('malId'), ...(params.get('malIds') ?? '').split(',')]
   for (const value of raw) {
-    const malId = Number(value)
-    if (Number.isInteger(malId) && malId > 0) ids.add(malId)
+    const malId = decode(MalIdParam, value)
+    if (malId === null) continue
+    ids.add(malId)
     if (ids.size >= MAX_REMOVALS) break
   }
   return [...ids]
@@ -128,18 +132,15 @@ export async function GET(request: Request): Promise<Response> {
 export async function PUT(request: Request): Promise<Response> {
   const userId = await currentUserId()
   if (!userId) return unauthorized()
-  const body = (await request.json().catch(() => null)) as { items?: unknown } | null
-  if (!body || !Array.isArray(body.items)) {
-    return Response.json({ error: 'Invalid body' }, { status: 400, headers: NO_STORE })
-  }
+  const body = decode(progressBody, await request.json().catch(() => null))
+  if (!body) return Response.json({ error: 'Invalid body' }, { status: 400, headers: NO_STORE })
   if (body.items.length > MAX_ITEMS) {
     return Response.json({ error: 'Too many items' }, { status: 400, headers: NO_STORE })
   }
 
   const rows = new Map<string, ProgressInsert>()
   for (const item of body.items) {
-    if (!item || typeof item !== 'object') continue
-    const row = toRow(userId, item as ProgressInput)
+    const row = toRow(userId, item)
     if (row) rows.set(`${row.malId}:${row.episodeNumber}`, row)
   }
   if (rows.size === 0) return ok()

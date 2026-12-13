@@ -1,5 +1,7 @@
+import { Schema } from 'effect'
 import { plainGet } from '#lib/server/utils/net/fetch'
 import { jsonError } from '#lib/server/http'
+import { decode } from '#lib/server/request'
 
 const ANISKIP_TIMEOUT_MS = 6000
 const SKIP_TYPES = ['op', 'ed', 'mixed-op', 'mixed-ed', 'recap'] as const
@@ -16,11 +18,15 @@ interface SkipTime {
   episodeLength: number
 }
 
-interface SkipTimesBody {
-  malId?: number
-  episode?: number
-  episodeLength?: number
-}
+const coercedNumber = Schema.Union([Schema.Finite, Schema.FiniteFromString])
+
+const positiveInt = coercedNumber.pipe(Schema.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(1)))
+
+const skipTimesBody = Schema.Struct({
+  malId: positiveInt,
+  episode: positiveInt,
+  episodeLength: coercedNumber.pipe(Schema.check(Schema.isGreaterThan(0))),
+})
 
 interface AniskipResponse {
   found?: boolean
@@ -43,21 +49,9 @@ async function requestSkipTimes(malId: number, episode: number, episodeLength: n
 }
 
 export async function POST(request: Request): Promise<Response> {
-  const body = (await request.json().catch(() => null)) as SkipTimesBody | null
-  const malId = Number(body?.malId)
-  const episode = Number(body?.episode)
-  const episodeLength = Number(body?.episodeLength)
-  if (
-    !Number.isInteger(malId) ||
-    malId <= 0 ||
-    !Number.isInteger(episode) ||
-    episode <= 0 ||
-    !Number.isFinite(episodeLength) ||
-    episodeLength <= 0
-  ) {
-    return jsonError(400, 'Invalid malId, episode or episodeLength')
-  }
+  const body = decode(skipTimesBody, await request.json().catch(() => null))
+  if (!body) return jsonError(400, 'Invalid malId, episode or episodeLength')
 
-  const results = await requestSkipTimes(malId, episode, episodeLength)
+  const results = await requestSkipTimes(body.malId, body.episode, body.episodeLength)
   return Response.json({ found: results.length > 0, results })
 }

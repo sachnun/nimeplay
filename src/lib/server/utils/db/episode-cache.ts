@@ -37,21 +37,16 @@ async function putEpisodeData(slug: string, data: EpisodeData): Promise<void> {
   await db().update(episodes).set({ cache: data, cachedAt: new Date() }).where(eq(episodes.slug, slug))
 }
 
-export function loadEpisodeData(candidates: string[]): Effect.Effect<EpisodeData | null, never, Http> {
+export function loadEpisodeData(slug: string): Effect.Effect<EpisodeData | null, never, Http> {
   return Effect.gen(function* () {
-    const caches = yield* Effect.promise(() => getPlayableCaches(candidates))
-    let fallback: EpisodeData | null = null
-    for (const slug of candidates) {
-      const cached = caches.get(slug)
-      if (cached) return cached
+    const caches = yield* Effect.promise(() => getPlayableCaches([slug]))
+    const cached = caches.get(slug)
+    if (cached) return cached
 
-      const scraped = yield* scrapeEpisode(slug).pipe(Effect.catch(() => Effect.succeed(null)))
-      if (!scraped) continue
-      fallback ??= scraped
-      if (scraped.mirrors.length === 0) continue
-      yield* Effect.promise(() => putEpisodeData(slug, scraped)).pipe(Effect.catch(() => Effect.void))
-      return scraped
-    }
-    return fallback
+    const scraped = yield* scrapeEpisode(slug).pipe(Effect.catch(() => Effect.succeed(null)))
+    if (!scraped || scraped.mirrors.length === 0) return scraped
+
+    yield* Effect.promise(() => putEpisodeData(slug, scraped)).pipe(Effect.catch(() => Effect.void))
+    return scraped
   })
 }

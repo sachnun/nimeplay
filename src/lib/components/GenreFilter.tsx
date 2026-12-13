@@ -281,7 +281,7 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
       </div>
 
       {hasMoreLeft ? (
-        <div className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-background to-transparent" aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-y-0 -left-1 w-10 bg-gradient-to-r from-background to-transparent" aria-hidden="true" />
       ) : null}
       {hasMoreRight ? (
         <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-background to-transparent" aria-hidden="true" />

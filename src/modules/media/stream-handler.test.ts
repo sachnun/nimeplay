@@ -1,0 +1,97 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+
+vi.mock('cloudflare:workers', () => ({ env: {} }))
+vi.mock('vinext/shims/request-context', () => ({ getRequestExecutionContext: () => null }))
+
+const { createStreamToken } = await import('@/modules/media/stream-token')
+const { streamResponse } = await import('@/modules/media/stream-handler')
+
+const SEEK = { range: 'bytes=100-199' }
+
+function upstream(status: number, headers: Record<string, string>): Response {
+  return new Response(new Uint8Array(100), { status, headers })
+}
+
+function headerNames(response: Response): string[] {
+  return [...response.headers.keys()].map(name => name.toLowerCase())
+}
+
+async function call(headers: Record<string, string> = SEEK): Promise<Response> {
+  const token = await createStreamToken('https://cdn.example.com/video.mp4')
+  return streamResponse(new Request('https://nimeplay.web.id/api/stream/token.mp4', { headers }), token)
+}
+
+describe('streamResponse headers', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  test('keeps a single copy of every range header on 206', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      upstream(206, {
+        'content-type': 'video/mp4',
+        'content-length': '100',
+        'content-range': 'bytes 100-199/1000',
+        'accept-ranges': 'bytes',
+      }),
+    )
+
+    const response = await call()
+
+    expect(response.status).toBe(206)
+    expect(new Set(headerNames(response)).size).toBe(headerNames(response).length)
+    expect(response.headers.get('content-range')).toBe('bytes 100-199/1000')
+    expect(response.headers.get('content-length')).toBe('100')
+    expect(response.headers.get('accept-ranges')).toBe('bytes')
+    expect(response.headers.get('access-control-allow-origin')).toBe('*')
+  })
+
+  test('drops content-range when the upstream answers 200', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      upstream(200, {
+        'content-type': 'video/mp4',
+        'content-length': '100',
+        'content-range': 'bytes 0-99/1000',
+      }),
+    )
+
+    const response = await call({})
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-range')).toBeNull()
+    expect(response.headers.get('content-length')).toBe('100')
+  })
+
+  test('serves a cache hit without duplicating stored headers', async () => {
+    const stored = upstream(206, {
+      'content-type': 'video/mp4',
+      'content-length': '100',
+      'content-range': 'bytes 100-199/1000',
+      'accept-ranges': 'bytes',
+      'cache-control': 'public, max-age=600',
+      'access-control-allow-origin': '*',
+    })
+    vi.stubGlobal('caches', { default: { match: vi.fn(async () => stored.clone()), put: vi.fn() } })
+
+    const response = await call()
+
+    expect(fetch).not.toHaveBeenCalled()
+    expect(new Set(headerNames(response)).size).toBe(headerNames(response).length)
+    expect(response.headers.get('content-range')).toBe('bytes 100-199/1000')
+    expect(response.headers.get('access-control-allow-origin')).toBe('*')
+  })
+
+  test('does not advertise a stale content-range on the 502 fallback', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(null as unknown as Response)
+
+    const response = await call()
+
+    expect(response.status).toBe(302)
+    expect(response.headers.get('content-range')).toBeNull()
+    expect(response.headers.get('cache-control')).toBe('no-store')
+  })
+})

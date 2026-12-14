@@ -97,6 +97,27 @@ async function fetchWithRetry(target: URL, headers: Record<string, string>): Pro
   return fetchUpstream(target, minimal)
 }
 
+const MEDIA_HEADERS = ['Content-Type', 'Content-Length', 'Content-Range', 'Accept-Ranges'] as const
+
+function mediaHeaders(source: Headers, status: number): Headers {
+  const headers = new Headers()
+  for (const name of MEDIA_HEADERS) {
+    const value = source.get(name)
+    if (value !== null) headers.set(name, value)
+  }
+  if (status !== 206) headers.delete('Content-Range')
+  const length = headers.get('Content-Length')
+  if (length === null || !(Number(length) > 0)) headers.delete('Content-Length')
+  return headers
+}
+
+function mediaResponse(body: BodyInit | null, status: number, source: Headers, cacheControl: string): Response {
+  const headers = mediaHeaders(source, status)
+  headers.set('Cache-Control', cacheControl)
+  headers.set('Access-Control-Allow-Origin', '*')
+  return new Response(body, { status, headers })
+}
+
 async function respondMega(megaKey: string, target: URL, range: string | undefined): Promise<Response> {
   const mega = await streamMega(target.toString(), megaKey, range).catch(() => null)
   if (!mega) return jsonError(502, 'Failed to fetch stream')
@@ -130,6 +151,10 @@ async function sendPlaylist(res: Response, target: URL, contentType: string | nu
   })
 }
 
+function finalizeMedia(response: Response): Response {
+  return mediaResponse(response.body, response.status, response.headers, 'public, max-age=600')
+}
+
 function finalize(response: Response, cacheControl: string, cors: boolean): Response {
   const headers = new Headers(response.headers)
   headers.set('Cache-Control', cacheControl)
@@ -155,10 +180,12 @@ export async function streamResponse(request: Request, token: string): Promise<R
   const cache = isPlaylistUrl(target) ? null : mediaCache()
   const cacheKey = cache ? mediaCacheKey(target, range, streamRequest.megaKey) : null
   const cached = cacheKey ? await cache?.match(cacheKey) : undefined
-  if (cached) return finalize(cached, 'public, max-age=600', true)
+  if (cached) return cached
 
   if (streamRequest.megaKey) {
-    const mega = finalize(await respondMega(streamRequest.megaKey, target, range), 'public, max-age=600', true)
+    const upstream = await respondMega(streamRequest.megaKey, target, range)
+    if (upstream.status !== 200 && upstream.status !== 206) return finalize(upstream, 'no-store', true)
+    const mega = finalizeMedia(upstream)
     storeMedia(cache, cacheKey, mega)
     return mega
   }
@@ -177,7 +204,9 @@ export async function streamResponse(request: Request, token: string): Promise<R
   if (isPlaylistUrl(target) || isPlaylistResponse(contentType)) {
     return finalize(await sendPlaylist(res, target, contentType), 'public, max-age=15', true)
   }
-  const file = finalize(sendFile(res, contentType), 'public, max-age=600', true)
-  storeMedia(cache, cacheKey, file)
-  return file
+  const file = sendFile(res, contentType)
+  if (file.status !== 200 && file.status !== 206) return finalize(file, 'no-store', true)
+  const response = finalizeMedia(file)
+  storeMedia(cache, cacheKey, response)
+  return response
 }

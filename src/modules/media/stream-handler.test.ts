@@ -7,6 +7,7 @@ const { createStreamToken } = await import('@/modules/media/stream-token')
 const { streamResponse } = await import('@/modules/media/stream-handler')
 
 const SEEK = { range: 'bytes=100-199' }
+const UPSTREAM_HEADERS = { Referer: 'https://ref.example' }
 
 function upstream(status: number, headers: Record<string, string>): Response {
   return new Response(new Uint8Array(100), { status, headers })
@@ -16,9 +17,9 @@ function headerNames(response: Response): string[] {
   return [...response.headers.keys()].map(name => name.toLowerCase())
 }
 
-async function call(headers: Record<string, string> = SEEK): Promise<Response> {
-  const token = await createStreamToken('https://cdn.example.com/video.mp4')
-  return streamResponse(new Request('https://nimeplay.web.id/api/stream/token.mp4', { headers }), token)
+async function call(requestHeaders: Record<string, string> = SEEK, tokenHeaders?: Record<string, string>): Promise<Response> {
+  const token = await createStreamToken('https://cdn.example.com/video.mp4', tokenHeaders)
+  return streamResponse(new Request('https://nimeplay.web.id/api/stream/token.mp4', { headers: requestHeaders }), token)
 }
 
 describe('streamResponse headers', () => {
@@ -28,6 +29,15 @@ describe('streamResponse headers', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals()
+  })
+
+  test('redirects plain file streams so the browser reads the upstream ranges', async () => {
+    const response = await call()
+
+    expect(fetch).not.toHaveBeenCalled()
+    expect(response.status).toBe(302)
+    expect(response.headers.get('location')).toBe('https://cdn.example.com/video.mp4')
+    expect(response.headers.get('cache-control')).toBe('no-store')
   })
 
   test('keeps a single copy of every range header on 206', async () => {
@@ -40,7 +50,7 @@ describe('streamResponse headers', () => {
       }),
     )
 
-    const response = await call()
+    const response = await call(SEEK, UPSTREAM_HEADERS)
 
     expect(response.status).toBe(206)
     expect(new Set(headerNames(response)).size).toBe(headerNames(response).length)
@@ -59,7 +69,7 @@ describe('streamResponse headers', () => {
       }),
     )
 
-    const response = await call({})
+    const response = await call({}, UPSTREAM_HEADERS)
 
     expect(response.status).toBe(200)
     expect(response.headers.get('content-range')).toBeNull()
@@ -77,7 +87,7 @@ describe('streamResponse headers', () => {
     })
     vi.stubGlobal('caches', { default: { match: vi.fn(async () => stored.clone()), put: vi.fn() } })
 
-    const response = await call()
+    const response = await call(SEEK, UPSTREAM_HEADERS)
 
     expect(fetch).not.toHaveBeenCalled()
     expect(new Set(headerNames(response)).size).toBe(headerNames(response).length)
@@ -85,10 +95,10 @@ describe('streamResponse headers', () => {
     expect(response.headers.get('access-control-allow-origin')).toBe('*')
   })
 
-  test('does not advertise a stale content-range on the 502 fallback', async () => {
+  test('does not advertise a stale content-range on the 302 fallback', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(null as unknown as Response)
 
-    const response = await call()
+    const response = await call(SEEK, UPSTREAM_HEADERS)
 
     expect(response.status).toBe(302)
     expect(response.headers.get('content-range')).toBeNull()

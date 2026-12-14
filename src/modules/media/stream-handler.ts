@@ -177,6 +177,18 @@ export async function streamResponse(request: Request, token: string): Promise<R
   if (!target) return finalize(jsonError(400, 'Invalid stream URL'), 'no-store', true)
 
   const range = request.headers.get('range') || undefined
+  const customHeaders = Object.keys(streamRequest.headers).length > 0
+  if (!streamRequest.megaKey && !customHeaders && !isPlaylistUrl(target)) {
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: target.toString(),
+        'Cache-Control': 'no-store',
+        'Referrer-Policy': 'no-referrer',
+      },
+    })
+  }
+
   const cache = isPlaylistUrl(target) ? null : mediaCache()
   const cacheKey = cache ? mediaCacheKey(target, range, streamRequest.megaKey) : null
   const cached = cacheKey ? await cache?.match(cacheKey) : undefined

@@ -1,7 +1,11 @@
 import { bindings, defineConfig, defineWorker } from 'cf/config'
+import { createWorkersCacheConfig } from '@vinext/cloudflare/cache/config'
+
+const workersCache = await createWorkersCacheConfig()
 
 export default defineConfig({
   worker: defineWorker({
+    ...workersCache,
     name: 'nimeplay',
     entrypoint: 'vinext/server/fetch-handler',
     compatibilityDate: '2026-12-12',
@@ -18,6 +22,7 @@ export default defineConfig({
       notFoundHandling: 'none',
     },
     env: {
+      ...workersCache.env,
       ASSETS: bindings.assets(),
       DATABASE_URL: bindings.secret(),
       NEON_AUTH_BASE_URL: bindings.secret(),

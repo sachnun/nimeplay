@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:workers'
+import { getRequestExecutionContext } from 'vinext/shims/request-context'
 import { openStreamRequest, rewriteHlsPlaylist, proxiedStreamUrl } from '@/modules/media/stream'
 import { streamMega } from '@/modules/media/mega'
 import { upstreamHeadersFor } from '@/modules/extractors/hosts'
@@ -6,6 +7,7 @@ import { jsonError } from '@/server/http/responses'
 
 const UPSTREAM_TIMEOUT_MS = 10_000
 const STRIPPED_ON_RETRY = ['User-Agent', 'Referer', 'Origin', 'Accept', 'Accept-Language']
+const MEDIA_CACHE_MAX_BYTES = 8 * 1024 * 1024
 
 const MEDIA_TYPES: Record<string, string> = {
   mp4: 'video/mp4',
@@ -43,6 +45,32 @@ function isPlaylistUrl(url: URL): boolean {
 
 function isPlaylistResponse(contentType: string | null): boolean {
   return Boolean(contentType && contentType.toLowerCase().includes('mpegurl'))
+}
+
+function mediaCache(): Cache | null {
+  if (typeof caches === 'undefined') return null
+  return (caches as unknown as { default?: Cache }).default ?? null
+}
+
+function mediaCacheKey(target: URL, range: string | undefined, megaKey: string | undefined): Request {
+  const input = `${target.toString()}\n${range ?? ''}\n${megaKey ?? ''}`
+  let first = 0x811c9dc5
+  let second = 0x01000193
+  for (let index = 0; index < input.length; index += 1) {
+    const code = input.charCodeAt(index)
+    first = Math.imul(first ^ code, 16777619)
+    second = Math.imul(second + code, 2246822519)
+  }
+  const digest = `${(first >>> 0).toString(36)}${(second >>> 0).toString(36)}`
+  return new Request(`https://media-cache.nimeplay.internal/${digest}`, { method: 'GET' })
+}
+
+function storeMedia(cache: Cache | null, key: Request | null, response: Response): void {
+  if (!cache || !key) return
+  if (response.status !== 200 && response.status !== 206) return
+  const length = Number(response.headers.get('content-length'))
+  if (!Number.isFinite(length) || length <= 0 || length > MEDIA_CACHE_MAX_BYTES) return
+  getRequestExecutionContext()?.waitUntil(cache.put(key, response.clone()).catch(() => {}))
 }
 
 function parseTarget(raw: string): URL | null {
@@ -124,9 +152,15 @@ export async function streamResponse(request: Request, token: string): Promise<R
   if (!target) return finalize(jsonError(400, 'Invalid stream URL'), 'no-store', true)
 
   const range = request.headers.get('range') || undefined
+  const cache = isPlaylistUrl(target) ? null : mediaCache()
+  const cacheKey = cache ? mediaCacheKey(target, range, streamRequest.megaKey) : null
+  const cached = cacheKey ? await cache?.match(cacheKey) : undefined
+  if (cached) return finalize(cached, 'public, max-age=600', true)
 
   if (streamRequest.megaKey) {
-    return finalize(await respondMega(streamRequest.megaKey, target, range), 'public, max-age=600', true)
+    const mega = finalize(await respondMega(streamRequest.megaKey, target, range), 'public, max-age=600', true)
+    storeMedia(cache, cacheKey, mega)
+    return mega
   }
 
   const res = await fetchWithRetry(target, buildHeaders(target, range, streamRequest.headers))
@@ -143,5 +177,7 @@ export async function streamResponse(request: Request, token: string): Promise<R
   if (isPlaylistUrl(target) || isPlaylistResponse(contentType)) {
     return finalize(await sendPlaylist(res, target, contentType), 'public, max-age=15', true)
   }
-  return finalize(sendFile(res, contentType), 'public, max-age=600', true)
+  const file = finalize(sendFile(res, contentType), 'public, max-age=600', true)
+  storeMedia(cache, cacheKey, file)
+  return file
 }

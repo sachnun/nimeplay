@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import vinext from 'vinext'
 import { cloudflare } from '@cloudflare/vite-plugin'
+import { workersCacheCdnAdapter } from '@vinext/cloudflare/cache/workers-cache-cdn-adapter'
 
 const corsHeaders = [
   { key: 'access-control-allow-origin', value: '*' },
@@ -18,6 +19,8 @@ const securityHeaders = [
 ]
 
 const mediaHeaders = [{ key: 'cache-control', value: 'public, max-age=31536000, immutable' }]
+const pageHeaders = [{ key: 'cache-control', value: 'public, s-maxage=300, stale-while-revalidate=86400' }]
+const privateHeaders = [{ key: 'cache-control', value: 'private, no-store' }]
 
 const nextConfig = {
   images: { unoptimized: true },
@@ -27,6 +30,9 @@ const nextConfig = {
     return [
       { source: '/:path*', headers: securityHeaders },
       { source: '/media/:path*', headers: mediaHeaders },
+      { source: '/', headers: pageHeaders },
+      { source: '/anime/:path*', headers: pageHeaders },
+      { source: '/history', headers: privateHeaders },
       ...cors.map(source => ({ source, headers: corsHeaders })),
     ]
   },
@@ -36,7 +42,7 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   server: { cors: true },
   plugins: [
-    vinext({ nextConfig }),
+    vinext({ nextConfig, cache: { cdn: workersCacheCdnAdapter() } }),
     cloudflare({
       viteEnvironment: {
         name: 'rsc',

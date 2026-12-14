@@ -1,4 +1,4 @@
-import { env } from 'cloudflare:workers'
+import * as workers from 'cloudflare:workers'
 import { getRequestExecutionContext } from 'vinext/shims/request-context'
 import { openStreamRequest, rewriteHlsPlaylist, proxiedStreamUrl } from '@/modules/media/stream'
 import { streamMega } from '@/modules/media/mega'
@@ -23,7 +23,7 @@ interface RateLimiter {
 }
 
 async function isRateLimited(request: Request): Promise<boolean> {
-  const limiter = (env as unknown as { STREAM_RATE_LIMIT?: RateLimiter }).STREAM_RATE_LIMIT
+  const limiter = (workers.env as unknown as { STREAM_RATE_LIMIT?: RateLimiter }).STREAM_RATE_LIMIT
   if (!limiter) return false
   const key = request.headers.get('cf-connecting-ip') ?? 'anonymous'
   const { success } = await limiter.limit({ key }).catch(() => ({ success: true }))
@@ -232,16 +232,42 @@ async function respondMega(megaKey: string, target: URL, range: string | undefin
   return new Response(mega.body, { status: mega.status, headers })
 }
 
+type FixedLengthStreamConstructor = new (length: number) => {
+  readable: ReadableStream<Uint8Array>
+  writable: WritableStream<Uint8Array>
+}
+
+function fixedLengthBody(body: ReadableStream<Uint8Array>, length: number): ReadableStream<Uint8Array> | null {
+  const Constructor = (workers as unknown as { FixedLengthStream?: FixedLengthStreamConstructor }).FixedLengthStream
+  if (!Constructor) return null
+  try {
+    const stream = new Constructor(length)
+    body.pipeTo(stream.writable).catch(() => {})
+    return stream.readable
+  } catch {
+    return null
+  }
+}
+
 function sendFile(res: Response, contentType: string | null): Response {
   const headers: Record<string, string> = {
     'Content-Type': contentType || 'application/octet-stream',
     'Accept-Ranges': res.headers.get('accept-ranges') === 'none' ? 'none' : 'bytes',
   }
   const contentLength = Number(res.headers.get('content-length'))
-  if (Number.isFinite(contentLength) && contentLength > 0) headers['Content-Length'] = String(contentLength)
   const contentRange = res.headers.get('content-range')
   if (contentRange) headers['Content-Range'] = contentRange
   if (!res.body) return jsonError(502, 'Empty upstream response')
+  if (Number.isFinite(contentLength) && contentLength > 0) {
+    headers['Content-Length'] = String(contentLength)
+    if (res.status === 200 && contentLength > MEDIA_CACHE_MAX_BYTES) {
+      const fixed = fixedLengthBody(res.body, contentLength)
+      if (fixed) {
+        headers['Cache-Control'] = 'no-store'
+        return new Response(fixed, { status: res.status, headers })
+      }
+    }
+  }
   return new Response(res.body, { status: res.status, headers })
 }
 
@@ -253,8 +279,8 @@ async function sendPlaylist(res: Response, target: URL, contentType: string | nu
   })
 }
 
-function finalizeMedia(response: Response): Response {
-  return mediaResponse(response.body, response.status, response.headers, 'public, max-age=600')
+function finalizeMedia(response: Response, cacheControl = 'public, max-age=600'): Response {
+  return mediaResponse(response.body, response.status, response.headers, cacheControl)
 }
 
 function finalize(response: Response, cacheControl: string, cors: boolean): Response {
@@ -323,7 +349,9 @@ export async function streamResponse(request: Request, token: string): Promise<R
   }
   const file = sendFile(res, contentType)
   if (file.status !== 200 && file.status !== 206) return finalize(file, 'no-store', true)
-  const response = finalizeMedia(file)
+  const cacheControl = file.headers.get('Cache-Control') ?? 'public, max-age=600'
+  file.headers.delete('Cache-Control')
+  const response = finalizeMedia(file, cacheControl)
   storeMedia(cache, cacheKey, response)
   return response
 }

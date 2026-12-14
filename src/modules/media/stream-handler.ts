@@ -97,6 +97,16 @@ function parseRange(value: string | undefined): ByteRange | null {
 }
 
 async function upstreamTotal(target: URL, headers: Record<string, string>): Promise<number | null> {
+  const head = await fetch(target, {
+    method: 'HEAD',
+    headers: buildHeaders(target, undefined, headers),
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+  }).catch(() => null)
+  if (head) {
+    const length = Number(head.headers.get('content-length'))
+    await head.body?.cancel().catch(() => {})
+    if (Number.isFinite(length) && length > 0) return length
+  }
   const probe = await fetchUpstream(target, buildHeaders(target, 'bytes=1-1', headers))
   if (!probe) return null
   const total = Number(probe.headers.get('content-range')?.match(/bytes\s+\d+-\d+\/(\d+)/)?.[1])
@@ -299,6 +309,7 @@ export async function streamResponse(request: Request, token: string): Promise<R
   const rangeSpec = parseRange(range)
   if (res.status === 200 && rangeSpec) {
     const total = await upstreamTotal(target, streamRequest.headers)
+    console.log('[stream-debug]', JSON.stringify({ status: res.status, range, total, length: res.headers.get('content-length') }))
     if (total !== null) {
       const ranged = rangedResponse(res, rangeSpec, total, contentType)
       if (ranged) return finalizeMedia(ranged)

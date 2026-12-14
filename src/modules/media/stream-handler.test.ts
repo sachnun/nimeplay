@@ -112,7 +112,7 @@ describe('streamResponse headers', () => {
   test('turns a full upstream response into a partial one for a range request', async () => {
     vi.mocked(fetch)
       .mockResolvedValueOnce(new Response(new Uint8Array(300), { status: 200, headers: { 'content-type': 'video/mp4' } }))
-      .mockResolvedValueOnce(upstream(206, { 'content-range': 'bytes 1-1/1000' }))
+      .mockResolvedValueOnce(upstream(200, { 'content-length': '1000' }))
 
     const response = await call({ range: 'bytes=100-199' })
 
@@ -125,7 +125,7 @@ describe('streamResponse headers', () => {
   test('bounds a synthesized partial response to the file size', async () => {
     vi.mocked(fetch)
       .mockResolvedValueOnce(upstream(200, { 'content-type': 'video/mp4' }))
-      .mockResolvedValueOnce(upstream(206, { 'content-range': 'bytes 1-1/50' }))
+      .mockResolvedValueOnce(upstream(200, { 'content-length': '50' }))
 
     const response = await call({ range: 'bytes=0-' })
 

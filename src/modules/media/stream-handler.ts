@@ -199,27 +199,6 @@ async function fetchWithRetry(target: URL, headers: Record<string, string>): Pro
   return fetchUpstream(target, minimal)
 }
 
-const MEDIA_HEADERS = ['Content-Type', 'Content-Length', 'Content-Range', 'Accept-Ranges'] as const
-
-function mediaHeaders(source: Headers, status: number): Headers {
-  const headers = new Headers()
-  for (const name of MEDIA_HEADERS) {
-    const value = source.get(name)
-    if (value !== null) headers.set(name, value)
-  }
-  if (status !== 206) headers.delete('Content-Range')
-  const length = headers.get('Content-Length')
-  if (length === null || !(Number(length) > 0)) headers.delete('Content-Length')
-  return headers
-}
-
-function mediaResponse(body: BodyInit | null, status: number, source: Headers, cacheControl: string): Response {
-  const headers = mediaHeaders(source, status)
-  headers.set('Cache-Control', cacheControl)
-  headers.set('Access-Control-Allow-Origin', '*')
-  return new Response(body, { status, headers })
-}
-
 async function respondMega(megaKey: string, target: URL, range: string | undefined): Promise<Response> {
   const mega = await streamMega(target.toString(), megaKey, range).catch(() => null)
   if (!mega) return jsonError(502, 'Failed to fetch stream')
@@ -280,7 +259,13 @@ async function sendPlaylist(res: Response, target: URL, contentType: string | nu
 }
 
 function finalizeMedia(response: Response, cacheControl = 'public, max-age=600'): Response {
-  return mediaResponse(response.body, response.status, response.headers, cacheControl)
+  const headers = response.headers
+  if (response.status !== 206) headers.delete('Content-Range')
+  const length = headers.get('Content-Length')
+  if (length === null || !(Number(length) > 0)) headers.delete('Content-Length')
+  headers.set('Cache-Control', cacheControl)
+  headers.set('Access-Control-Allow-Origin', '*')
+  return response
 }
 
 function finalize(response: Response, cacheControl: string, cors: boolean): Response {
@@ -350,7 +335,6 @@ export async function streamResponse(request: Request, token: string): Promise<R
   const file = sendFile(res, contentType)
   if (file.status !== 200 && file.status !== 206) return finalize(file, 'no-store', true)
   const cacheControl = file.headers.get('Cache-Control') ?? 'public, max-age=600'
-  file.headers.delete('Cache-Control')
   const response = finalizeMedia(file, cacheControl)
   storeMedia(cache, cacheKey, response)
   return response

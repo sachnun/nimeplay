@@ -2,7 +2,18 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 const execution = vi.hoisted(() => ({ current: null as { waitUntil: (promise: Promise<unknown>) => void } | null }))
 
-vi.mock('cloudflare:workers', () => ({ env: {} }))
+vi.mock('cloudflare:workers', () => ({
+  env: {},
+  FixedLengthStream: class {
+    readable: ReadableStream<Uint8Array>
+    writable: WritableStream<Uint8Array>
+    constructor() {
+      const stream = new TransformStream<Uint8Array, Uint8Array>()
+      this.readable = stream.readable
+      this.writable = stream.writable
+    }
+  },
+}))
 vi.mock('vinext/shims/request-context', () => ({ getRequestExecutionContext: () => execution.current }))
 
 const { createStreamToken } = await import('@/modules/media/stream-token')
@@ -107,6 +118,23 @@ describe('streamResponse headers', () => {
     expect(response.status).toBe(200)
     expect(response.headers.get('content-range')).toBeNull()
     expect(response.headers.get('content-length')).toBe('100')
+  })
+
+  test('keeps a fixed length on large full media responses', async () => {
+    const size = 9 * 1024 * 1024
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(new Uint8Array(size), {
+        status: 200,
+        headers: { 'content-type': 'video/mp4', 'content-length': String(size) },
+      }),
+    )
+
+    const response = await call({})
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-length')).toBe(String(size))
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect((await response.arrayBuffer()).byteLength).toBe(size)
   })
 
   test('turns a full upstream response into a partial one for a range request', async () => {

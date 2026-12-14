@@ -280,7 +280,6 @@ export async function streamResponse(request: Request, token: string): Promise<R
   const target = parseTarget(streamRequest.url)
   if (!target) return finalize(jsonError(400, 'Invalid stream URL'), 'no-store', true)
 
-  const incomingRange = request.headers.get('range') ?? 'none'
   const range = normalizeRange(request.headers.get('range') || undefined)
   const cache = isPlaylistUrl(target) || range ? null : mediaCache()
   const cacheKey = cache ? mediaCacheKey(target, range, streamRequest.megaKey) : null
@@ -315,20 +314,14 @@ export async function streamResponse(request: Request, token: string): Promise<R
     const total = Number.isFinite(length) && length > 0 ? length : await upstreamTotal(target, streamRequest.headers)
     if (total !== null) {
       const full = fullRangeResponse(res, total, contentType)
-      if (full) {
-        full.headers.set('x-stream-in-range', incomingRange)
-        return finalizeMedia(full, 'public, max-age=600')
-      }
+      if (full) return finalizeMedia(full, total > MEDIA_CACHE_MAX_BYTES ? 'no-store' : 'public, max-age=600')
     }
   }
   if (res.status === 200 && rangeSpec) {
     const total = await upstreamTotal(target, streamRequest.headers)
     if (total !== null) {
       const ranged = rangedResponse(res, rangeSpec, total, contentType)
-      if (ranged) {
-        ranged.headers.set('x-stream-in-range', incomingRange)
-        return finalizeMedia(ranged)
-      }
+      if (ranged) return finalizeMedia(ranged)
       await res.body?.cancel().catch(() => {})
       return finalize(jsonError(416, 'Range not satisfiable'), 'no-store', true)
     }
@@ -337,7 +330,6 @@ export async function streamResponse(request: Request, token: string): Promise<R
   if (file.status !== 200 && file.status !== 206) return finalize(file, 'no-store', true)
   const cacheControl = file.headers.get('Cache-Control') ?? 'public, max-age=600'
   const response = finalizeMedia(file, cacheControl)
-  response.headers.set('x-stream-in-range', incomingRange)
   storeMedia(cache, cacheKey, response)
   return response
 }

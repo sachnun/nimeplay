@@ -198,12 +198,12 @@ describe('streamResponse headers', () => {
     expect(response.headers.get('access-control-allow-origin')).toBe('*')
   })
 
-  test('does not advertise a stale content-range on the 302 fallback', async () => {
+  test('answers an upstream failure without a stale content-range', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(null as unknown as Response)
 
     const response = await call(SEEK, UPSTREAM_HEADERS)
 
-    expect(response.status).toBe(302)
+    expect(response.status).toBe(502)
     expect(response.headers.get('content-range')).toBeNull()
     expect(response.headers.get('cache-control')).toBe('no-store')
   })

@@ -49,6 +49,7 @@ export function EpisodePlayer({ malId, episodeNumber, episode, episodes, animeTi
       <video
         ref={setVideo}
         className={`absolute inset-0 w-full h-full object-contain ${state.showNative ? '' : 'hidden'}`}
+        crossOrigin="anonymous"
         playsInline
         disableRemotePlayback
       />

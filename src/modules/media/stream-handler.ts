@@ -297,11 +297,7 @@ export async function streamResponse(request: Request, token: string): Promise<R
   const res = await fetchWithRetry(target, buildHeaders(target, range, streamRequest.headers))
   if (!res || (!res.ok && res.status !== 206)) {
     await res?.body?.cancel().catch(() => {})
-    return finalize(
-      new Response(null, { status: 302, headers: { Location: target.toString(), 'Referrer-Policy': 'no-referrer' } }),
-      'no-store',
-      false,
-    )
+    return finalize(jsonError(502, 'Failed to fetch stream'), 'no-store', true)
   }
 
   const contentType = mediaContentType(res.headers.get('content-type'), target)

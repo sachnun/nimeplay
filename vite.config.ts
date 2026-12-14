@@ -6,7 +6,8 @@ import { workersCacheCdnAdapter } from '@vinext/cloudflare/cache/workers-cache-c
 const corsHeaders = [
   { key: 'access-control-allow-origin', value: '*' },
   { key: 'access-control-allow-methods', value: 'GET, POST, OPTIONS' },
-  { key: 'access-control-allow-headers', value: 'Content-Type' },
+  { key: 'access-control-allow-headers', value: 'Content-Type, Range' },
+  { key: 'access-control-expose-headers', value: 'Content-Range, Content-Length, Accept-Ranges' },
   { key: 'access-control-max-age', value: '86400' },
 ]
 

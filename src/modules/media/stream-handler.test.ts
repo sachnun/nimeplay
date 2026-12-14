@@ -109,6 +109,30 @@ describe('streamResponse headers', () => {
     expect(response.headers.get('content-length')).toBe('100')
   })
 
+  test('turns a full upstream response into a partial one for a range request', async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(new Response(new Uint8Array(300), { status: 200, headers: { 'content-type': 'video/mp4' } }))
+      .mockResolvedValueOnce(upstream(206, { 'content-range': 'bytes 1-1/1000' }))
+
+    const response = await call({ range: 'bytes=100-199' })
+
+    expect(response.status).toBe(206)
+    expect(response.headers.get('content-range')).toBe('bytes 100-199/1000')
+    expect(response.headers.get('content-length')).toBe('100')
+    expect((await response.arrayBuffer()).byteLength).toBe(100)
+  })
+
+  test('bounds a synthesized partial response to the file size', async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(upstream(200, { 'content-type': 'video/mp4' }))
+      .mockResolvedValueOnce(upstream(206, { 'content-range': 'bytes 1-1/50' }))
+
+    const response = await call({ range: 'bytes=0-' })
+
+    expect(response.status).toBe(206)
+    expect(response.headers.get('content-range')).toBe('bytes 0-49/50')
+  })
+
   test('skips the media cache for ranged requests', async () => {
     const match = vi.fn(async () => undefined)
     vi.stubGlobal('fetch', vi.fn(async () => upstream(206, { 'content-type': 'video/mp4', 'content-length': '100', 'content-range': 'bytes 100-199/1000' })))

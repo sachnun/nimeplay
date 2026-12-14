@@ -80,6 +80,91 @@ export function normalizeRange(range: string | undefined): string | undefined {
   return `bytes=0-${FIRST_CHUNK_BYTES - 1}`
 }
 
+interface ByteRange {
+  start: number
+  end: number | null
+}
+
+function parseRange(value: string | undefined): ByteRange | null {
+  if (!value) return null
+  const match = /^bytes=(\d+)-(\d*)$/i.exec(value.trim())
+  if (!match) return null
+  const start = Number(match[1])
+  const end = match[2] ? Number(match[2]) : null
+  if (!Number.isFinite(start) || start < 0) return null
+  if (end !== null && (!Number.isFinite(end) || end < start)) return null
+  return { start, end }
+}
+
+async function upstreamTotal(target: URL, headers: Record<string, string>): Promise<number | null> {
+  const probe = await fetchUpstream(target, buildHeaders(target, 'bytes=1-1', headers))
+  if (!probe) return null
+  const total = Number(probe.headers.get('content-range')?.match(/bytes\s+\d+-\d+\/(\d+)/)?.[1])
+  const length = Number(probe.headers.get('content-length'))
+  const status = probe.status
+  await probe.body?.cancel().catch(() => {})
+  if (Number.isFinite(total) && total > 0) return total
+  if (status === 200 && Number.isFinite(length) && length > 0) return length
+  return null
+}
+
+function sliceBody(body: ReadableStream<Uint8Array> | null, start: number, count: number): ReadableStream<Uint8Array> | null {
+  if (!body) return null
+  const reader = body.getReader()
+  let skipped = 0
+  let sent = 0
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      for (;;) {
+        const chunk = await reader.read()
+        if (chunk.done) {
+          controller.close()
+          return
+        }
+        let value = chunk.value
+        if (skipped < start) {
+          const skip = start - skipped
+          if (value.byteLength <= skip) {
+            skipped += value.byteLength
+            continue
+          }
+          value = value.subarray(skip)
+          skipped = start
+        }
+        const remaining = count - sent
+        if (value.byteLength >= remaining) {
+          controller.enqueue(value.subarray(0, remaining))
+          await reader.cancel().catch(() => {})
+          controller.close()
+          return
+        }
+        sent += value.byteLength
+        controller.enqueue(value)
+        return
+      }
+    },
+    cancel: reason => {
+      void reader.cancel(reason).catch(() => {})
+    },
+  })
+}
+
+function rangedResponse(res: Response, range: ByteRange, total: number, contentType: string | null): Response | null {
+  const end = Math.min(range.end ?? total - 1, total - 1)
+  if (range.start >= total || end < range.start) return null
+  const body = sliceBody(res.body, range.start, end - range.start + 1)
+  if (!body) return null
+  return new Response(body, {
+    status: 206,
+    headers: {
+      'Content-Type': contentType || 'application/octet-stream',
+      'Content-Range': `bytes ${range.start}-${end}/${total}`,
+      'Content-Length': String(end - range.start + 1),
+      'Accept-Ranges': 'bytes',
+    },
+  })
+}
+
 function parseTarget(raw: string): URL | null {
   try {
     const target = new URL(raw)
@@ -210,6 +295,16 @@ export async function streamResponse(request: Request, token: string): Promise<R
   const contentType = mediaContentType(res.headers.get('content-type'), target)
   if (isPlaylistUrl(target) || isPlaylistResponse(contentType)) {
     return finalize(await sendPlaylist(res, target, contentType), 'public, max-age=15', true)
+  }
+  const rangeSpec = parseRange(range)
+  if (res.status === 200 && rangeSpec) {
+    const total = await upstreamTotal(target, streamRequest.headers)
+    if (total !== null) {
+      const ranged = rangedResponse(res, rangeSpec, total, contentType)
+      if (ranged) return finalizeMedia(ranged)
+      await res.body?.cancel().catch(() => {})
+      return finalize(jsonError(416, 'Range not satisfiable'), 'no-store', true)
+    }
   }
   const file = sendFile(res, contentType)
   if (file.status !== 200 && file.status !== 206) return finalize(file, 'no-store', true)

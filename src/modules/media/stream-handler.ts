@@ -317,7 +317,7 @@ export async function streamResponse(request: Request, token: string): Promise<R
       const full = fullRangeResponse(res, total, contentType)
       if (full) {
         full.headers.set('x-stream-in-range', incomingRange)
-        return finalizeMedia(full, total > MEDIA_CACHE_MAX_BYTES ? 'no-store' : 'public, max-age=600')
+        return finalizeMedia(full, 'public, max-age=600')
       }
     }
   }

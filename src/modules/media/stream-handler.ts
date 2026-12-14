@@ -63,12 +63,12 @@ function mediaCacheKey(target: URL, range: string | undefined, megaKey: string |
     second = Math.imul(second + code, 2246822519)
   }
   const digest = `${(first >>> 0).toString(36)}${(second >>> 0).toString(36)}`
-  return new Request(`https://media-cache.nimeplay.internal/${digest}`, { method: 'GET' })
+  return new Request(`https://media-cache-v2.nimeplay.internal/${digest}`, { method: 'GET' })
 }
 
 function storeMedia(cache: Cache | null, key: Request | null, response: Response): void {
   if (!cache || !key) return
-  if (response.status !== 200 && response.status !== 206) return
+  if (response.status !== 200) return
   const length = Number(response.headers.get('content-length'))
   if (!Number.isFinite(length) || length <= 0 || length > MEDIA_CACHE_MAX_BYTES) return
   getRequestExecutionContext()?.waitUntil(cache.put(key, response.clone()).catch(() => {}))
@@ -184,7 +184,7 @@ export async function streamResponse(request: Request, token: string): Promise<R
   if (!target) return finalize(jsonError(400, 'Invalid stream URL'), 'no-store', true)
 
   const range = normalizeRange(request.headers.get('range') || undefined)
-  const cache = isPlaylistUrl(target) ? null : mediaCache()
+  const cache = isPlaylistUrl(target) || range ? null : mediaCache()
   const cacheKey = cache ? mediaCacheKey(target, range, streamRequest.megaKey) : null
   const cached = cacheKey ? await cache?.match(cacheKey) : undefined
   if (cached) return cached

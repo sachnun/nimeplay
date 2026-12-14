@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
+const execution = vi.hoisted(() => ({ current: null as { waitUntil: (promise: Promise<unknown>) => void } | null }))
+
 vi.mock('cloudflare:workers', () => ({ env: {} }))
-vi.mock('vinext/shims/request-context', () => ({ getRequestExecutionContext: () => null }))
+vi.mock('vinext/shims/request-context', () => ({ getRequestExecutionContext: () => execution.current }))
 
 const { createStreamToken } = await import('@/modules/media/stream-token')
 const { streamResponse } = await import('@/modules/media/stream-handler')
@@ -28,6 +30,7 @@ describe('streamResponse headers', () => {
   })
 
   afterEach(() => {
+    execution.current = null
     vi.unstubAllGlobals()
   })
 
@@ -106,22 +109,53 @@ describe('streamResponse headers', () => {
     expect(response.headers.get('content-length')).toBe('100')
   })
 
+  test('skips the media cache for ranged requests', async () => {
+    const match = vi.fn(async () => undefined)
+    vi.stubGlobal('fetch', vi.fn(async () => upstream(206, { 'content-type': 'video/mp4', 'content-length': '100', 'content-range': 'bytes 100-199/1000' })))
+    vi.stubGlobal('caches', { default: { match, put: vi.fn(async () => {}) } })
+
+    await call()
+
+    expect(match).not.toHaveBeenCalled()
+  })
+
+  test('does not cache partial responses', async () => {
+    const put = vi.fn(async () => {})
+    execution.current = { waitUntil: promise => void promise }
+    vi.stubGlobal('fetch', vi.fn(async () => upstream(206, { 'content-type': 'video/mp4', 'content-length': '100', 'content-range': 'bytes 100-199/1000' })))
+    vi.stubGlobal('caches', { default: { match: vi.fn(async () => undefined), put } })
+
+    await call()
+
+    expect(put).not.toHaveBeenCalled()
+  })
+
+  test('caches full responses', async () => {
+    const put = vi.fn(async () => {})
+    execution.current = { waitUntil: promise => void promise }
+    vi.stubGlobal('fetch', vi.fn(async () => upstream(200, { 'content-type': 'video/mp4', 'content-length': '100' })))
+    vi.stubGlobal('caches', { default: { match: vi.fn(async () => undefined), put } })
+
+    await call({})
+
+    expect(put).toHaveBeenCalledTimes(1)
+  })
+
   test('serves a cache hit without duplicating stored headers', async () => {
-    const stored = upstream(206, {
+    const stored = upstream(200, {
       'content-type': 'video/mp4',
       'content-length': '100',
-      'content-range': 'bytes 100-199/1000',
       'accept-ranges': 'bytes',
       'cache-control': 'public, max-age=600',
       'access-control-allow-origin': '*',
     })
     vi.stubGlobal('caches', { default: { match: vi.fn(async () => stored.clone()), put: vi.fn() } })
 
-    const response = await call(SEEK, UPSTREAM_HEADERS)
+    const response = await call({})
 
     expect(fetch).not.toHaveBeenCalled()
     expect(new Set(headerNames(response)).size).toBe(headerNames(response).length)
-    expect(response.headers.get('content-range')).toBe('bytes 100-199/1000')
+    expect(response.headers.get('content-length')).toBe('100')
     expect(response.headers.get('access-control-allow-origin')).toBe('*')
   })
 

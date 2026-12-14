@@ -31,13 +31,21 @@ describe('streamResponse headers', () => {
     vi.unstubAllGlobals()
   })
 
-  test('redirects plain file streams so the browser reads the upstream ranges', async () => {
+  test('proxies plain file streams so the browser keeps a same-origin source', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      upstream(206, {
+        'content-type': 'video/mp4',
+        'content-length': '100',
+        'content-range': 'bytes 100-199/1000',
+        'accept-ranges': 'bytes',
+      }),
+    )
+
     const response = await call()
 
-    expect(fetch).not.toHaveBeenCalled()
-    expect(response.status).toBe(302)
-    expect(response.headers.get('location')).toBe('https://cdn.example.com/video.mp4')
-    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(response.status).toBe(206)
+    expect(response.headers.get('content-range')).toBe('bytes 100-199/1000')
   })
 
   test('keeps a single copy of every range header on 206', async () => {

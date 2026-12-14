@@ -18,6 +18,7 @@ const securityHeaders = [
   { key: 'strict-transport-security', value: 'max-age=31536000; includeSubDomains' },
 ]
 
+const streamHeaders = [{ key: 'referrer-policy', value: 'no-referrer' }]
 const mediaHeaders = [{ key: 'cache-control', value: 'public, max-age=31536000, immutable' }]
 const pageHeaders = [{ key: 'cache-control', value: 'public, s-maxage=300, stale-while-revalidate=86400' }]
 const privateHeaders = [{ key: 'cache-control', value: 'private, no-store' }]
@@ -29,6 +30,7 @@ const nextConfig = {
     const cors = ['/api/:path*', '/openapi.json', '/docs']
     return [
       { source: '/:path*', headers: securityHeaders },
+      { source: '/api/stream/:path*', headers: streamHeaders },
       { source: '/media/:path*', headers: mediaHeaders },
       { source: '/', headers: pageHeaders },
       { source: '/anime/:path*', headers: pageHeaders },

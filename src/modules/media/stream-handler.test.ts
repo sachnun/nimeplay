@@ -21,7 +21,7 @@ function headerNames(response: Response): string[] {
 
 async function call(
   requestHeaders: Record<string, string> = SEEK,
-  tokenHeaders?: Record<string, string>,
+  tokenHeaders: Record<string, string> | undefined = UPSTREAM_HEADERS,
   target = 'https://cdn.example.com/video.mp4',
 ): Promise<Response> {
   const token = await createStreamToken(target, tokenHeaders)
@@ -38,7 +38,16 @@ describe('streamResponse headers', () => {
     vi.unstubAllGlobals()
   })
 
-  test('proxies plain file streams so the browser keeps a same-origin source', async () => {
+  test('redirects plain file streams so the browser reads upstream ranges', async () => {
+    const response = await call(SEEK, {})
+
+    expect(fetch).not.toHaveBeenCalled()
+    expect(response.status).toBe(302)
+    expect(response.headers.get('location')).toBe('https://cdn.example.com/video.mp4')
+    expect(response.headers.get('referrer-policy')).toBe('no-referrer')
+  })
+
+  test('proxies streams that need upstream headers', async () => {
     vi.mocked(fetch).mockResolvedValue(
       upstream(206, {
         'content-type': 'video/mp4',

@@ -267,8 +267,6 @@ function finalize(response: Response, cacheControl: string, cors: boolean): Resp
 }
 
 export async function streamResponse(request: Request, token: string): Promise<Response> {
-  const debugRange = request.headers.get('range') ?? 'none'
-  console.log('[stream-debug] start', JSON.stringify({ debugRange, token: token.slice(0, 6) }))
   if (!token) return finalize(jsonError(400, 'Missing stream token'), 'no-store', true)
   if (await isRateLimited(request)) {
     const limited = jsonError(429, 'Too many requests')
@@ -283,7 +281,6 @@ export async function streamResponse(request: Request, token: string): Promise<R
   if (!target) return finalize(jsonError(400, 'Invalid stream URL'), 'no-store', true)
 
   const range = normalizeRange(request.headers.get('range') || undefined)
-  console.log('[stream-debug] normalized', JSON.stringify({ range }))
   const cache = isPlaylistUrl(target) || range ? null : mediaCache()
   const cacheKey = cache ? mediaCacheKey(target, range, streamRequest.megaKey) : null
   const cached = cacheKey ? await cache?.match(cacheKey) : undefined
@@ -308,7 +305,6 @@ export async function streamResponse(request: Request, token: string): Promise<R
   }
 
   const contentType = mediaContentType(res.headers.get('content-type'), target)
-  console.log('[stream-debug] upstream', JSON.stringify({ status: res.status, cl: res.headers.get('content-length'), cr: res.headers.get('content-range') }))
   if (isPlaylistUrl(target) || isPlaylistResponse(contentType)) {
     return finalize(await sendPlaylist(res, target, contentType), 'public, max-age=15', true)
   }
@@ -323,7 +319,6 @@ export async function streamResponse(request: Request, token: string): Promise<R
   }
   if (res.status === 200 && rangeSpec) {
     const total = await upstreamTotal(target, streamRequest.headers)
-    console.log('[stream-debug]', JSON.stringify({ status: res.status, range, total, length: res.headers.get('content-length') }))
     if (total !== null) {
       const ranged = rangedResponse(res, rangeSpec, total, contentType)
       if (ranged) return finalizeMedia(ranged)

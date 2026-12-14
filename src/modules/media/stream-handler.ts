@@ -159,6 +159,20 @@ function sliceBody(body: ReadableStream<Uint8Array> | null, start: number, count
   })
 }
 
+const RANGEABLE_FILE = /\.(mp4|m4v|webm|mkv|mov)$/i
+
+function fullRangeResponse(res: Response, total: number, contentType: string | null): Response | null {
+  if (!res.body || total <= 0) return null
+  return new Response(res.body, {
+    status: 206,
+    headers: {
+      'Content-Type': contentType || 'application/octet-stream',
+      'Content-Range': `bytes 0-${total - 1}/${total}`,
+      'Accept-Ranges': 'bytes',
+    },
+  })
+}
+
 function rangedResponse(res: Response, range: ByteRange, total: number, contentType: string | null): Response | null {
   const end = Math.min(range.end ?? total - 1, total - 1)
   if (range.start >= total || end < range.start) return null
@@ -211,23 +225,6 @@ async function respondMega(megaKey: string, target: URL, range: string | undefin
   return new Response(mega.body, { status: mega.status, headers })
 }
 
-type FixedLengthStreamConstructor = new (length: number) => {
-  readable: ReadableStream<Uint8Array>
-  writable: WritableStream<Uint8Array>
-}
-
-function fixedLengthBody(body: ReadableStream<Uint8Array>, length: number): ReadableStream<Uint8Array> | null {
-  const Constructor = (workers as unknown as { FixedLengthStream?: FixedLengthStreamConstructor }).FixedLengthStream
-  if (!Constructor) return null
-  try {
-    const stream = new Constructor(length)
-    body.pipeTo(stream.writable).catch(() => {})
-    return stream.readable
-  } catch {
-    return null
-  }
-}
-
 function sendFile(res: Response, contentType: string | null): Response {
   const headers: Record<string, string> = {
     'Content-Type': contentType || 'application/octet-stream',
@@ -239,13 +236,7 @@ function sendFile(res: Response, contentType: string | null): Response {
   if (!res.body) return jsonError(502, 'Empty upstream response')
   if (Number.isFinite(contentLength) && contentLength > 0) {
     headers['Content-Length'] = String(contentLength)
-    if (res.status === 200 && contentLength > MEDIA_CACHE_MAX_BYTES) {
-      const fixed = fixedLengthBody(res.body, contentLength)
-      if (fixed) {
-        headers['Cache-Control'] = 'no-store'
-        return new Response(fixed, { status: res.status, headers })
-      }
-    }
+    if (res.status === 200 && contentLength > MEDIA_CACHE_MAX_BYTES) headers['Cache-Control'] = 'no-store'
   }
   return new Response(res.body, { status: res.status, headers })
 }
@@ -322,6 +313,14 @@ export async function streamResponse(request: Request, token: string): Promise<R
     return finalize(await sendPlaylist(res, target, contentType), 'public, max-age=15', true)
   }
   const rangeSpec = parseRange(range)
+  if (res.status === 200 && !rangeSpec && RANGEABLE_FILE.test(target.pathname)) {
+    const length = Number(res.headers.get('content-length'))
+    const total = Number.isFinite(length) && length > 0 ? length : await upstreamTotal(target, streamRequest.headers)
+    if (total !== null) {
+      const full = fullRangeResponse(res, total, contentType)
+      if (full) return finalizeMedia(full, total > MEDIA_CACHE_MAX_BYTES ? 'no-store' : 'public, max-age=600')
+    }
+  }
   if (res.status === 200 && rangeSpec) {
     const total = await upstreamTotal(target, streamRequest.headers)
     console.log('[stream-debug]', JSON.stringify({ status: res.status, range, total, length: res.headers.get('content-length') }))

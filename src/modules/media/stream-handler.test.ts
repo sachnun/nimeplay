@@ -2,18 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 const execution = vi.hoisted(() => ({ current: null as { waitUntil: (promise: Promise<unknown>) => void } | null }))
 
-vi.mock('cloudflare:workers', () => ({
-  env: {},
-  FixedLengthStream: class {
-    readable: ReadableStream<Uint8Array>
-    writable: WritableStream<Uint8Array>
-    constructor() {
-      const stream = new TransformStream<Uint8Array, Uint8Array>()
-      this.readable = stream.readable
-      this.writable = stream.writable
-    }
-  },
-}))
+vi.mock('cloudflare:workers', () => ({ env: {} }))
 vi.mock('vinext/shims/request-context', () => ({ getRequestExecutionContext: () => execution.current }))
 
 const { createStreamToken } = await import('@/modules/media/stream-token')
@@ -30,8 +19,12 @@ function headerNames(response: Response): string[] {
   return [...response.headers.keys()].map(name => name.toLowerCase())
 }
 
-async function call(requestHeaders: Record<string, string> = SEEK, tokenHeaders?: Record<string, string>): Promise<Response> {
-  const token = await createStreamToken('https://cdn.example.com/video.mp4', tokenHeaders)
+async function call(
+  requestHeaders: Record<string, string> = SEEK,
+  tokenHeaders?: Record<string, string>,
+  target = 'https://cdn.example.com/video.mp4',
+): Promise<Response> {
+  const token = await createStreamToken(target, tokenHeaders)
   return streamResponse(new Request('https://nimeplay.web.id/api/stream/token.mp4', { headers: requestHeaders }), token)
 }
 
@@ -113,28 +106,22 @@ describe('streamResponse headers', () => {
       }),
     )
 
-    const response = await call({}, UPSTREAM_HEADERS)
+    const response = await call({}, UPSTREAM_HEADERS, 'https://cdn.example.com/video.bin')
 
     expect(response.status).toBe(200)
     expect(response.headers.get('content-range')).toBeNull()
     expect(response.headers.get('content-length')).toBe('100')
   })
 
-  test('keeps a fixed length on large full media responses', async () => {
-    const size = 9 * 1024 * 1024
+  test('answers a full media request with a partial response', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(
-      new Response(new Uint8Array(size), {
-        status: 200,
-        headers: { 'content-type': 'video/mp4', 'content-length': String(size) },
-      }),
+      upstream(200, { 'content-type': 'video/mp4', 'content-length': '1000' }),
     )
 
     const response = await call({})
 
-    expect(response.status).toBe(200)
-    expect(response.headers.get('content-length')).toBe(String(size))
-    expect(response.headers.get('cache-control')).toBe('no-store')
-    expect((await response.arrayBuffer()).byteLength).toBe(size)
+    expect(response.status).toBe(206)
+    expect(response.headers.get('content-range')).toBe('bytes 0-999/1000')
   })
 
   test('turns a full upstream response into a partial one for a range request', async () => {
@@ -188,7 +175,7 @@ describe('streamResponse headers', () => {
     vi.stubGlobal('fetch', vi.fn(async () => upstream(200, { 'content-type': 'video/mp4', 'content-length': '100' })))
     vi.stubGlobal('caches', { default: { match: vi.fn(async () => undefined), put } })
 
-    await call({})
+    await call({}, undefined, 'https://cdn.example.com/video.bin')
 
     expect(put).toHaveBeenCalledTimes(1)
   })

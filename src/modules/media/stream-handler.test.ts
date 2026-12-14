@@ -48,6 +48,28 @@ describe('streamResponse headers', () => {
     expect(response.headers.get('content-range')).toBe('bytes 100-199/1000')
   })
 
+  test('bounds an open-ended range from zero so upstream answers a partial response', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      upstream(206, { 'content-type': 'video/mp4', 'content-range': 'bytes 0-8388607/1000', 'content-length': '100' }),
+    )
+
+    await call({ range: 'bytes=0-' })
+
+    const init = vi.mocked(fetch).mock.calls[0]?.[1]
+    const headers = (init?.headers ?? {}) as Record<string, string>
+    expect(headers.Range).toBe('bytes=0-8388607')
+  })
+
+  test('keeps an open-ended range that does not start at zero', async () => {
+    vi.mocked(fetch).mockResolvedValue(upstream(206, { 'content-type': 'video/mp4', 'content-range': 'bytes 100-199/1000' }))
+
+    await call({ range: 'bytes=100-' })
+
+    const init = vi.mocked(fetch).mock.calls[0]?.[1]
+    const headers = (init?.headers ?? {}) as Record<string, string>
+    expect(headers.Range).toBe('bytes=100-')
+  })
+
   test('keeps a single copy of every range header on 206', async () => {
     vi.mocked(fetch).mockResolvedValue(
       upstream(206, {

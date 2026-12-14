@@ -8,6 +8,7 @@ import { jsonError } from '@/server/http/responses'
 const UPSTREAM_TIMEOUT_MS = 10_000
 const STRIPPED_ON_RETRY = ['User-Agent', 'Referer', 'Origin', 'Accept', 'Accept-Language']
 const MEDIA_CACHE_MAX_BYTES = 8 * 1024 * 1024
+const FIRST_CHUNK_BYTES = MEDIA_CACHE_MAX_BYTES
 
 const MEDIA_TYPES: Record<string, string> = {
   mp4: 'video/mp4',
@@ -71,6 +72,12 @@ function storeMedia(cache: Cache | null, key: Request | null, response: Response
   const length = Number(response.headers.get('content-length'))
   if (!Number.isFinite(length) || length <= 0 || length > MEDIA_CACHE_MAX_BYTES) return
   getRequestExecutionContext()?.waitUntil(cache.put(key, response.clone()).catch(() => {}))
+}
+
+export function normalizeRange(range: string | undefined): string | undefined {
+  if (!range) return undefined
+  if (!/^bytes=0-\s*$/i.test(range.trim())) return range
+  return `bytes=0-${FIRST_CHUNK_BYTES - 1}`
 }
 
 function parseTarget(raw: string): URL | null {
@@ -176,7 +183,7 @@ export async function streamResponse(request: Request, token: string): Promise<R
   const target = parseTarget(streamRequest.url)
   if (!target) return finalize(jsonError(400, 'Invalid stream URL'), 'no-store', true)
 
-  const range = request.headers.get('range') || undefined
+  const range = normalizeRange(request.headers.get('range') || undefined)
   const cache = isPlaylistUrl(target) ? null : mediaCache()
   const cacheKey = cache ? mediaCacheKey(target, range, streamRequest.megaKey) : null
   const cached = cacheKey ? await cache?.match(cacheKey) : undefined

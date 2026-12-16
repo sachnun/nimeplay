@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import { mediaRef, isValidMediaKey, posterSrc } from '@/modules/media/storage'
 
 describe('isValidMediaKey', () => {
@@ -18,6 +18,8 @@ describe('isValidMediaKey', () => {
 })
 
 describe('posterSrc', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
   test('returns an empty string for missing values', () => {
     expect(posterSrc(null)).toBe('')
     expect(posterSrc(undefined)).toBe('')
@@ -31,6 +33,20 @@ describe('posterSrc', () => {
 
   test('maps media paths to the media route', () => {
     expect(posterSrc('/media/posters/abcd.webp')).toBe('/media/posters/abcd.webp')
+    expect(posterSrc('posters/abcd.webp')).toBe('/media/posters/abcd.webp')
+  })
+
+  test('uses the public neon bucket url when available', () => {
+    vi.stubEnv('AWS_ENDPOINT_URL_S3', 'https://br-test.storage.c-4.ap-southeast-1.aws.neon.tech')
+    vi.stubEnv('MEDIA_BUCKET', 'nimeplay')
+    expect(posterSrc('posters/abcd.webp')).toBe(
+      'https://br-test.storage.c-4.ap-southeast-1.aws.neon.tech/nimeplay/posters/abcd.webp',
+    )
+  })
+
+  test('falls back when the endpoint is not a public neon host', () => {
+    vi.stubEnv('AWS_ENDPOINT_URL_S3', 'http://localhost:9')
+    vi.stubEnv('MEDIA_BUCKET', 'nimeplay')
     expect(posterSrc('posters/abcd.webp')).toBe('/media/posters/abcd.webp')
   })
 })

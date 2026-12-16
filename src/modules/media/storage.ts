@@ -1,5 +1,6 @@
 import { AwsClient } from 'aws4fetch'
 import { mediaConfig } from '@/modules/media/config'
+import { envValue } from '@/server/env'
 
 const FETCH_TIMEOUT_MS = 15000
 const KEY_BYTES = 16
@@ -50,10 +51,25 @@ function mediaKey(value: string): string | null {
   return null
 }
 
+function publicMediaBase(): string | null {
+  const endpoint = envValue('AWS_ENDPOINT_URL_S3').replace(/\/+$/, '')
+  const bucket = envValue('MEDIA_BUCKET')
+  if (!endpoint || !bucket) return null
+  try {
+    const url = new URL(endpoint)
+    if (url.protocol !== 'https:' || !url.hostname.endsWith('.neon.tech')) return null
+    return `${endpoint}/${bucket}`
+  } catch {
+    return null
+  }
+}
+
 function mediaUrl(url: string | null | undefined): string {
   if (!url) return ''
   const key = mediaKey(url)
-  return key ? `/media/${key}` : url
+  if (!key) return url
+  const directBase = publicMediaBase()
+  return directBase ? `${directBase}/${key}` : `/media/${key}`
 }
 
 export function posterSrc(value: string | null | undefined): string {
@@ -103,7 +119,10 @@ export async function putMedia(key: string, data: ArrayBuffer, contentType: stri
   if (!client || !url) return
   await client.fetch(url, {
     method: 'PUT',
-    headers: { 'Content-Type': contentType },
+    headers: {
+      'Content-Type': contentType,
+      'Cache-Control': 'public, max-age=31536000, immutable',
+    },
     body: data,
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   })

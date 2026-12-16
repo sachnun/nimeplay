@@ -12,7 +12,10 @@ export async function GET(
   const cached = await getCachedMedia(key)
   if (!cached) return jsonError(404, 'Not found')
 
-  const headers: Record<string, string> = { 'Content-Type': cached.contentType }
+  const headers: Record<string, string> = {
+    'Content-Type': cached.contentType,
+    'X-Robots-Tag': 'noindex, noimageindex',
+  }
   if (cached.etag) headers.ETag = cached.etag
   return new Response(cached.body, { headers })
 }

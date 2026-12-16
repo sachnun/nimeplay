@@ -146,9 +146,24 @@ describe('AniList batching', () => {
     )
     const recorded = await Effect.runPromise(Ref.get(calls))
     const sizes = recorded.map(call => Object.keys(call.variables).length)
-    // 25 media aliases cost 46 complexity each, so anilist rejects anything above 10.
-    expect(Math.max(...sizes)).toBeLessThanOrEqual(10)
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(9)
     expect(sizes.reduce((sum, n) => sum + n, 0)).toBe(25)
+  })
+
+  test('isolates missing media when a batch lookup fails', async () => {
+    const { layer, calls } = makeLayer(({ variables }) => {
+      const ids = Object.values(variables).map(Number)
+      if (ids.length > 1) return null
+      const id = ids[0]
+      return id === 2 ? null : { a0: media(id ?? 0, `mal-${String(id)}`) }
+    })
+    const results = await Effect.runPromise(
+      Effect.forEach([1, 2, 3], id => Effect.flatMap(AniList, a => a.media(id)), {
+        concurrency: 'unbounded',
+      }).pipe(Effect.provide(layer)),
+    )
+    expect(results.map(result => result?.idMal ?? null)).toEqual([1, null, 3])
+    expect((await Effect.runPromise(Ref.get(calls))).length).toBe(4)
   })
 
   test('returns null media when the transport reports a miss', async () => {

@@ -196,6 +196,18 @@ export class AniList extends Context.Service<AniList, AniListShape>()('app/AniLi
     Effect.gen(function* () {
       const transport = yield* AniListTransport
 
+      const loadMedia = (ids: number[]) =>
+        Effect.gen(function* () {
+          const variables: Record<string, number> = {}
+          ids.forEach((id, index) => {
+            variables[`m${index}`] = id
+          })
+          return (yield* transport.graphql(aliasMediaQuery(ids.length), variables)) as Record<
+            string,
+            AniListMedia | null
+          > | null
+        })
+
       const searchResolver = RequestResolver.make<AniListSearchRequest>(
         Effect.fnUntraced(function* (entries) {
           for (const group of chunk([...entries], MAX_SEARCH_ALIASES)) {
@@ -217,16 +229,16 @@ export class AniList extends Context.Service<AniList, AniListShape>()('app/AniLi
       const mediaResolver = RequestResolver.make<AniListMediaRequest>(
         Effect.fnUntraced(function* (entries) {
           for (const group of chunk([...entries], MAX_MEDIA_ALIASES)) {
-            const variables: Record<string, number> = {}
+            const data = yield* loadMedia(group.map(entry => entry.request.idMal))
+            if (data === null) {
+              for (const entry of group) {
+                const single = yield* loadMedia([entry.request.idMal])
+                entry.completeUnsafe(Exit.succeed(single?.a0 ?? null))
+              }
+              continue
+            }
             group.forEach((entry, index) => {
-              variables[`m${index}`] = entry.request.idMal
-            })
-            const data = (yield* transport.graphql(aliasMediaQuery(group.length), variables)) as Record<
-              string,
-              AniListMedia | null
-            > | null
-            group.forEach((entry, index) => {
-              entry.completeUnsafe(Exit.succeed(data?.[`a${index}`] ?? null))
+              entry.completeUnsafe(Exit.succeed(data[`a${index}`] ?? null))
             })
           }
         }),

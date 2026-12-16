@@ -1,4 +1,3 @@
-import Image from 'next/image'
 import type { AnimeCharacter } from '@/shared/types'
 
 export function CharacterList({ characters }: { characters?: AnimeCharacter[] }) {
@@ -11,7 +10,7 @@ export function CharacterList({ characters }: { characters?: AnimeCharacter[] })
         {characters.map(char => (
           <div key={char.name} className="flex items-center gap-2 sm:gap-2.5 min-w-0 rounded-lg px-1.5 py-1 -mx-1.5">
             {char.imageUrl ? (
-              <Image
+              <img
                 src={char.imageUrl}
                 alt={char.name}
                 width={40}

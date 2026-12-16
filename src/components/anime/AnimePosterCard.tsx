@@ -1,6 +1,5 @@
 'use client'
 
-import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { ReactNode } from 'react'
@@ -48,13 +47,12 @@ export function AnimePosterCard({
   }`
   const content = (
     <div className="relative aspect-[3/4] overflow-hidden">
-      <Image
+      <img
         src={thumbnail}
         alt={title}
         width={300}
         height={400}
-        priority={priority}
-        sizes="(min-width: 640px) 200px, 50vw"
+        loading={priority ? 'eager' : 'lazy'}
         className="object-cover w-full h-full"
       />
       {badge ? (

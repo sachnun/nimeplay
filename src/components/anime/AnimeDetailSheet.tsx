@@ -1,6 +1,5 @@
 'use client'
 
-import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type AnimationEvent, type ReactNode } from 'react'
 import { Drawer } from 'vaul'
@@ -87,13 +86,11 @@ export function AnimeDetailSheet({ malId, thumbnail, title, children }: AnimeDet
           <Drawer.Title className="sr-only">{title ?? 'Anime detail'}</Drawer.Title>
           <div className="relative shrink-0 flex justify-center pt-3 pb-2">
             {thumbnail ? (
-              <Image
+              <img
                 src={thumbnail}
                 alt=""
                 aria-hidden="true"
-                fill
-                sizes="100vw"
-                className="object-cover blur-xl opacity-15 pointer-events-none transform-gpu will-change-transform [contain:strict]"
+                className="absolute inset-0 w-full h-full object-cover blur-xl opacity-15 pointer-events-none transform-gpu will-change-transform [contain:strict]"
               />
             ) : null}
             <div className="relative w-10 h-1.5 rounded-full bg-zinc-600" />

@@ -2,7 +2,6 @@
 
 import { ChevronLeft } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { AnimeCharacter, OtakudesuInfo } from '@/shared/types/player'
@@ -98,13 +97,11 @@ export function AnimeDetailView({
       <div
         className={`pointer-events-none absolute inset-x-0 top-0 z-0 overflow-hidden ${backdropHeight} [mask-image:linear-gradient(to_bottom,black_60%,transparent)]`}
       >
-        <Image
+        <img
           src={thumbnail}
           alt=""
           aria-hidden="true"
-          fill
-          sizes="20vw"
-          className="object-cover blur-xl opacity-15 pointer-events-none transform-gpu [contain:strict]"
+          className="absolute inset-0 w-full h-full object-cover blur-xl opacity-15 pointer-events-none transform-gpu [contain:strict]"
         />
       </div>
       <div className="absolute inset-0 z-[1] bg-[linear-gradient(to_bottom,rgba(0,0,0,0.2)_0%,rgba(0,0,0,0.35)_15%,rgba(0,0,0,0.55)_30%,rgba(0,0,0,0.75)_45%,rgba(0,0,0,0.9)_60%,rgba(0,0,0,1)_75%)] lg:bg-[linear-gradient(to_bottom,rgba(0,0,0,0.15)_0%,rgba(0,0,0,0.3)_15%,rgba(0,0,0,0.45)_30%,rgba(0,0,0,0.6)_45%,rgba(0,0,0,0.8)_60%,rgba(0,0,0,0.95)_75%,rgba(0,0,0,1)_85%)]" />
@@ -125,12 +122,12 @@ export function AnimeDetailView({
           ) : null}
           <div className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,1fr)_minmax(280px,360px)] md:gap-8 xl:gap-10">
             <div className="flex min-w-0 items-start gap-4 md:col-start-1 md:row-start-1">
-              <Image
+              <img
                 src={thumbnail}
                 alt={title}
                 width={300}
                 height={400}
-                priority
+                loading="eager"
                 className="flex-shrink-0 w-32 sm:w-40 lg:w-48 xl:w-56 aspect-[3/4] object-cover rounded-lg shadow-2xl shadow-black/50 [filter:brightness(0.9)]"
               />
               <div className="flex-1 min-w-0">

@@ -2,7 +2,6 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, Search, X } from 'lucide-react'
-import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { useDebounceValue, useMediaQuery } from 'usehooks-ts'
@@ -117,12 +116,12 @@ export function SearchBar({ open, onclose, onopen, genreSlug }: SearchBarProps) 
                   className="flex items-center gap-3 px-2 py-2.5 hover:bg-zinc-800/50 rounded-lg transition-colors"
                   onClick={onclose}
                 >
-                  <Image
+                  <img
                     src={result.thumbnail}
                     alt={result.title}
                     width={48}
                     height={64}
-                    sizes="48px"
+                    loading="lazy"
                     className="w-12 h-16 rounded object-cover shrink-0 [filter:brightness(0.9)]"
                   />
                   <div className="min-w-0 flex-1">

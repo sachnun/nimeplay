@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type AnimationEvent, type ReactNode } from 'react'
 import { Drawer } from 'vaul'
 import { forgetScroll } from '@/hooks/scroll-memory'
+import { SITE_NAME } from '@/shared/site'
 import { restoreFocus } from '@/shared/spatial-navigation'
 import { useScrollMemory } from '@/hooks/use-scroll-memory'
 
@@ -23,6 +24,20 @@ export function AnimeDetailSheet({ malId, thumbnail, title, children }: AnimeDet
   const closePendingRef = useRef(false)
   const scrollKey = `sheet:${malId}`
   const setContentScroll = useScrollMemory<HTMLDivElement>(scrollKey)
+
+  const restoreTitleRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!title) return
+    restoreTitleRef.current ??= document.title
+    const nextTitle = `${title} - ${SITE_NAME}`
+    document.title = nextTitle
+    return () => {
+      if (document.title === nextTitle && restoreTitleRef.current !== null) {
+        document.title = restoreTitleRef.current
+      }
+    }
+  }, [title])
 
   const finishClose = useCallback(() => {
     if (!closePendingRef.current) return

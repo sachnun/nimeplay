@@ -21,7 +21,7 @@ export interface MalSearchEntry {
 
 export interface MalAnimeRelation {
   malId: number
-  relation: 'prequel' | 'sequel' | 'related'
+  relation: 'prequel' | 'sequel' | 'related' | 'recommendation'
 }
 
 export interface MalAnime {

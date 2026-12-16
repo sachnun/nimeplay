@@ -41,4 +41,27 @@ describe('parseRelations', () => {
       ),
     ).toEqual([{ malId: 11, relation: 'related' }])
   })
+
+  test('includes anime recommendations after direct relations', () => {
+    expect(
+      parseRelations({
+        relations: {
+          edges: [{ relationType: 'PREQUEL', node: { idMal: 1, type: 'ANIME' } }],
+        },
+        recommendations: {
+          nodes: [
+            { rating: 90, mediaRecommendation: { idMal: 20, type: 'ANIME' } },
+            { rating: 50, mediaRecommendation: { idMal: 21, type: 'ANIME' } },
+            { rating: 40, mediaRecommendation: { idMal: 1, type: 'ANIME' } },
+            { rating: 30, mediaRecommendation: { idMal: 22, type: 'MANGA' } },
+            { rating: 20, mediaRecommendation: { idMal: null, type: 'ANIME' } },
+          ],
+        },
+      }),
+    ).toEqual([
+      { malId: 1, relation: 'prequel' },
+      { malId: 20, relation: 'recommendation' },
+      { malId: 21, relation: 'recommendation' },
+    ])
+  })
 })

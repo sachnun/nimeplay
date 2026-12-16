@@ -10,7 +10,7 @@ const SEARCH_TTL = Duration.hours(6)
 const MEDIA_TTL = Duration.hours(24)
 const BATCH_DELAY = '15 millis'
 const MAX_SEARCH_ALIASES = 25
-const MAX_MEDIA_ALIASES = 9
+const MAX_MEDIA_ALIASES = 8
 
 export interface TitleNames {
   romaji?: string | null
@@ -64,6 +64,12 @@ export interface AniListMedia {
       relationType?: string | null
       node?: { idMal?: number | null; type?: string | null } | null
     }[]
+  } | null
+  recommendations?: {
+    nodes?: {
+      rating?: number | null
+      mediaRecommendation?: { idMal?: number | null; type?: string | null } | null
+    }[] | null
   } | null
 }
 
@@ -152,6 +158,12 @@ const ALIAS_MEDIA_FIELDS = `
     edges {
       relationType
       node { idMal type }
+    }
+  }
+  recommendations(perPage: 12, sort: RATING_DESC) {
+    nodes {
+      rating
+      mediaRecommendation { idMal type }
     }
   }`
 

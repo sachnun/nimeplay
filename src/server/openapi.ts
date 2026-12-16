@@ -113,7 +113,7 @@ const components = {
         malId: { type: 'integer', example: 52991 },
         title: { type: 'string', example: 'Sousou no Frieren' },
         thumbnail,
-        relation: { type: 'string', enum: ['prequel', 'sequel', 'related'], example: 'sequel' },
+        relation: { type: 'string', enum: ['prequel', 'sequel', 'related', 'recommendation'], example: 'sequel' },
       },
     },
     AnimeDetail: {

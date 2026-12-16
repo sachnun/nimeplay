@@ -143,6 +143,11 @@ async function getAnimeRelations(animeId: number, malId: number): Promise<AnimeR
         select r.related_mal_id
         from anime_relations r
         where r.anime_id = ${animeId} and r.relation = 'related'
+      ),
+      direct_recommendations(mal_id, sort_order) as (
+        select r.related_mal_id, r.id
+        from anime_relations r
+        where r.anime_id = ${animeId} and r.relation = 'recommendation'
       )
       select
         anime.mal_id as "malId",
@@ -150,16 +155,18 @@ async function getAnimeRelations(animeId: number, malId: number): Promise<AnimeR
         anime.poster_key as "posterKey",
         sets.relation as relation
       from (
-        select mal_id, 'prequel'::text as relation, 0 as grp from prequels
+        select mal_id, 'prequel'::text as relation, 0 as grp, 0::bigint as sort_order from prequels
         union all
-        select mal_id, 'sequel'::text as relation, 1 as grp from sequels
+        select mal_id, 'sequel'::text as relation, 1 as grp, 0::bigint as sort_order from sequels
         union all
-        select mal_id, 'related'::text as relation, 2 as grp from direct_related
+        select mal_id, 'related'::text as relation, 2 as grp, 0::bigint as sort_order from direct_related
+        union all
+        select mal_id, 'recommendation'::text as relation, 3 as grp, sort_order from direct_recommendations
       ) sets
       inner join anime on anime.mal_id = sets.mal_id
       where sets.mal_id <> ${malId}
         and ${CATALOG_READY}
-      order by sets.grp, anime.year nulls last, anime.mal_id
+      order by sets.grp, sets.sort_order, anime.year nulls last, anime.mal_id
     `),
   )
   const seen = new Set<number>()

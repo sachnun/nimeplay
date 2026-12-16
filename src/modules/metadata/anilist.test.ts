@@ -146,7 +146,7 @@ describe('AniList batching', () => {
     )
     const recorded = await Effect.runPromise(Ref.get(calls))
     const sizes = recorded.map(call => Object.keys(call.variables).length)
-    expect(Math.max(...sizes)).toBeLessThanOrEqual(9)
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(8)
     expect(sizes.reduce((sum, n) => sum + n, 0)).toBe(25)
   })
 
@@ -216,10 +216,11 @@ describe('alias query builders', () => {
     expect(query).toContain('a2: Page')
   })
 
-  test('builds media aliases with mal id variables', () => {
+  test('builds media aliases with mal id variables and recommendations', () => {
     const query = aliasMediaQuery(2)
     expect(query).toContain('$m0: Int')
     expect(query).toContain('$m1: Int')
     expect(query).toContain('a1: Media(idMal: $m1')
+    expect(query).toContain('recommendations(perPage: 12, sort: RATING_DESC)')
   })
 })

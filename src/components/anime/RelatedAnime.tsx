@@ -8,6 +8,7 @@ const RELATION_LABEL: Record<AnimeRelation['relation'], string> = {
   prequel: 'Prequel',
   sequel: 'Sequel',
   related: 'Related',
+  recommendation: 'Recommended',
 }
 
 export function RelatedAnime({ relations }: { relations: AnimeRelation[] }) {

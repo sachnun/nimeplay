@@ -169,6 +169,13 @@
       "when": 1797422004786,
       "tag": "0023_anime_relations",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797426355349,
+      "tag": "0024_anime_recommendations",
+      "breakpoints": true
     }
   ]
 }

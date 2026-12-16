@@ -4,7 +4,12 @@ import { decodeEntities, matchTitleOf, stripHtml, titleOf, titlesOf } from '@/mo
 import { cleanSynopsis } from '@/modules/metadata/synopsis'
 import type { MalAnime, MalAnimeRelation, MalCharacter, MalSearchEntry } from '@/modules/metadata/types'
 
-const RELATION_PRIORITY: Record<MalAnimeRelation['relation'], number> = { prequel: 0, sequel: 1, related: 2 }
+const RELATION_PRIORITY: Record<MalAnimeRelation['relation'], number> = {
+  prequel: 0,
+  sequel: 1,
+  related: 2,
+  recommendation: 3,
+}
 
 function catalogStatus(raw: string | null | undefined): 'ONGOING' | 'COMPLETED' | null {
   if (!raw) return null
@@ -97,18 +102,26 @@ function parseCharacters(media: AniListMedia): MalCharacter[] {
     .filter(character => character.name)
 }
 
-export function parseRelations(media: Pick<AniListMedia, 'relations'>): MalAnimeRelation[] {
+export function parseRelations(media: Pick<AniListMedia, 'relations' | 'recommendations'>): MalAnimeRelation[] {
   const byMalId = new Map<number, MalAnimeRelation>()
-  for (const edge of media.relations?.edges ?? []) {
-    const node = edge.node
-    const malId = node?.idMal
-    if (!malId || node?.type !== 'ANIME') continue
-    const relation: MalAnimeRelation['relation'] =
-      edge.relationType === 'PREQUEL' ? 'prequel' : edge.relationType === 'SEQUEL' ? 'sequel' : 'related'
+  const add = (malId: number | null | undefined, relation: MalAnimeRelation['relation']) => {
+    if (!malId) return
     const current = byMalId.get(malId)
     if (!current || RELATION_PRIORITY[relation] < RELATION_PRIORITY[current.relation]) {
       byMalId.set(malId, { malId, relation })
     }
+  }
+  for (const edge of media.relations?.edges ?? []) {
+    const node = edge.node
+    if (!node?.idMal || node.type !== 'ANIME') continue
+    const relation: MalAnimeRelation['relation'] =
+      edge.relationType === 'PREQUEL' ? 'prequel' : edge.relationType === 'SEQUEL' ? 'sequel' : 'related'
+    add(node.idMal, relation)
+  }
+  for (const item of media.recommendations?.nodes ?? []) {
+    const target = item.mediaRecommendation
+    if (!target?.idMal || target.type !== 'ANIME') continue
+    add(target.idMal, 'recommendation')
   }
   return [...byMalId.values()].toSorted((a, b) => RELATION_PRIORITY[a.relation] - RELATION_PRIORITY[b.relation])
 }

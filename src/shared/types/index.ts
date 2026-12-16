@@ -32,7 +32,7 @@ export interface GenreAnimeCard {
   date: string
 }
 
-export type AnimeRelationType = 'prequel' | 'sequel' | 'related'
+export type AnimeRelationType = 'prequel' | 'sequel' | 'related' | 'recommendation'
 
 export interface AnimeRelation {
   malId: number

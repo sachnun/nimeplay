@@ -292,10 +292,11 @@ export async function refreshCanonicalMetadata(animeId: number): Promise<boolean
   return true
 }
 
-const RELATION_INVERSE: Record<MalAnimeRelation['relation'], MalAnimeRelation['relation']> = {
+const RELATION_INVERSE: Record<MalAnimeRelation['relation'], MalAnimeRelation['relation'] | null> = {
   prequel: 'sequel',
   sequel: 'prequel',
   related: 'related',
+  recommendation: null,
 }
 
 export async function animeRelationsSynced(animeId: number): Promise<boolean> {
@@ -330,13 +331,12 @@ export async function saveAnimeRelations(
           ),
         )
       const inverse = targets.flatMap(target =>
-        rows
-          .filter(row => row.relatedMalId === target.malId)
-          .map(row => ({
-            animeId: target.id,
-            relatedMalId: malId,
-            relation: RELATION_INVERSE[row.relation],
-          })),
+        rows.flatMap(row => {
+          if (row.relatedMalId !== target.malId) return []
+          const relation = RELATION_INVERSE[row.relation]
+          if (relation === null) return []
+          return [{ animeId: target.id, relatedMalId: malId, relation }]
+        }),
       )
       if (inverse.length > 0) await tx.insert(animeRelations).values(inverse).onConflictDoNothing()
     }

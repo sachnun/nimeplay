@@ -72,7 +72,7 @@ export function AnimeDetailView({
 
   function goBack() {
     if (canGoBack()) router.back()
-    else router.replace('/history')
+    else router.push('/')
   }
 
   useEffect(() => {

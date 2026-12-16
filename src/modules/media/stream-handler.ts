@@ -9,6 +9,7 @@ const UPSTREAM_TIMEOUT_MS = 10_000
 const STRIPPED_ON_RETRY = ['User-Agent', 'Referer', 'Origin', 'Accept', 'Accept-Language']
 const MEDIA_CACHE_MAX_BYTES = 8 * 1024 * 1024
 const FIRST_CHUNK_BYTES = MEDIA_CACHE_MAX_BYTES
+const MEGA_FIRST_CHUNK_BYTES = 1024 * 1024
 
 const MEDIA_TYPES: Record<string, string> = {
   mp4: 'video/mp4',
@@ -74,10 +75,10 @@ function storeMedia(cache: Cache | null, key: Request | null, response: Response
   getRequestExecutionContext()?.waitUntil(cache.put(key, response.clone()).catch(() => {}))
 }
 
-export function normalizeRange(range: string | undefined): string | undefined {
+export function normalizeRange(range: string | undefined, firstChunkBytes: number = FIRST_CHUNK_BYTES): string | undefined {
   if (!range) return undefined
   if (!/^bytes=0-\s*$/i.test(range.trim())) return range
-  return `bytes=0-${FIRST_CHUNK_BYTES - 1}`
+  return `bytes=0-${firstChunkBytes - 1}`
 }
 
 interface ByteRange {
@@ -160,18 +161,6 @@ function sliceBody(body: ReadableStream<Uint8Array> | null, start: number, count
 }
 
 const RANGEABLE_FILE = /\.(mp4|m4v|webm|mkv|mov)$/i
-
-function fullRangeResponse(res: Response, total: number, contentType: string | null): Response | null {
-  if (!res.body || total <= 0) return null
-  return new Response(res.body, {
-    status: 206,
-    headers: {
-      'Content-Type': contentType || 'application/octet-stream',
-      'Content-Range': `bytes 0-${total - 1}/${total}`,
-      'Accept-Ranges': 'bytes',
-    },
-  })
-}
 
 function rangedResponse(res: Response, range: ByteRange, total: number, contentType: string | null): Response | null {
   const end = Math.min(range.end ?? total - 1, total - 1)
@@ -280,7 +269,10 @@ export async function streamResponse(request: Request, token: string): Promise<R
   const target = parseTarget(streamRequest.url)
   if (!target) return finalize(jsonError(400, 'Invalid stream URL'), 'no-store', true)
 
-  const range = normalizeRange(request.headers.get('range') || undefined)
+  const chunkBytes = streamRequest.megaKey ? MEGA_FIRST_CHUNK_BYTES : FIRST_CHUNK_BYTES
+  const range =
+    normalizeRange(request.headers.get('range') || undefined, chunkBytes) ??
+    (RANGEABLE_FILE.test(target.pathname) ? `bytes=0-${chunkBytes - 1}` : undefined)
   const cache = isPlaylistUrl(target) || range ? null : mediaCache()
   const cacheKey = cache ? mediaCacheKey(target, range, streamRequest.megaKey) : null
   const cached = cacheKey ? await cache?.match(cacheKey) : undefined
@@ -309,18 +301,20 @@ export async function streamResponse(request: Request, token: string): Promise<R
     const length = Number(res.headers.get('content-length'))
     const total = Number.isFinite(length) && length > 0 ? length : await upstreamTotal(target, streamRequest.headers)
     if (total !== null) {
-      const full = fullRangeResponse(res, total, contentType)
-      if (full) return finalizeMedia(full, total > MEDIA_CACHE_MAX_BYTES ? 'no-store' : 'public, max-age=600')
+      const bounded = rangedResponse(res, { start: 0, end: FIRST_CHUNK_BYTES - 1 }, total, contentType)
+      if (bounded) return finalizeMedia(bounded, total > MEDIA_CACHE_MAX_BYTES ? 'no-store' : 'public, max-age=600')
     }
   }
   if (res.status === 200 && rangeSpec) {
     const total = await upstreamTotal(target, streamRequest.headers)
-    if (total !== null) {
-      const ranged = rangedResponse(res, rangeSpec, total, contentType)
-      if (ranged) return finalizeMedia(ranged)
+    if (total === null) {
       await res.body?.cancel().catch(() => {})
-      return finalize(jsonError(416, 'Range not satisfiable'), 'no-store', true)
+      return finalize(jsonError(502, 'Unknown media size'), 'no-store', true)
     }
+    const ranged = rangedResponse(res, rangeSpec, total, contentType)
+    if (ranged) return finalizeMedia(ranged)
+    await res.body?.cancel().catch(() => {})
+    return finalize(jsonError(416, 'Range not satisfiable'), 'no-store', true)
   }
   const file = sendFile(res, contentType)
   if (file.status !== 200 && file.status !== 206) return finalize(file, 'no-store', true)

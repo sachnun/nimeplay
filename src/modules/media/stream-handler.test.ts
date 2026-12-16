@@ -6,7 +6,7 @@ vi.mock('cloudflare:workers', () => ({ env: {} }))
 vi.mock('vinext/shims/request-context', () => ({ getRequestExecutionContext: () => execution.current }))
 
 const { createStreamToken } = await import('@/modules/media/stream-token')
-const { streamResponse } = await import('@/modules/media/stream-handler')
+const { normalizeRange, streamResponse } = await import('@/modules/media/stream-handler')
 
 const SEEK = { range: 'bytes=100-199' }
 const UPSTREAM_HEADERS = { Referer: 'https://ref.example' }
@@ -27,6 +27,16 @@ async function call(
   const token = await createStreamToken(target, tokenHeaders)
   return streamResponse(new Request('https://nimeplay.web.id/api/stream/token.mp4', { headers: requestHeaders }), token)
 }
+
+describe('normalizeRange', () => {
+  test('caps an open-ended range to the requested chunk size', () => {
+    expect(normalizeRange('bytes=0-', 1024 * 1024)).toBe('bytes=0-1048575')
+  })
+
+  test('leaves a closed range untouched', () => {
+    expect(normalizeRange('bytes=100-199')).toBe('bytes=100-199')
+  })
+})
 
 describe('streamResponse headers', () => {
   beforeEach(() => {
@@ -113,15 +123,22 @@ describe('streamResponse headers', () => {
     expect(response.headers.get('content-length')).toBe('100')
   })
 
-  test('answers a full media request with a partial response', async () => {
+  test('bounds a media request without a range instead of proxying the whole file', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(
-      upstream(200, { 'content-type': 'video/mp4', 'content-length': '1000' }),
+      upstream(206, {
+        'content-type': 'video/mp4',
+        'content-range': 'bytes 0-8388607/100000000',
+        'content-length': '8388608',
+      }),
     )
 
     const response = await call({})
 
+    const init = vi.mocked(fetch).mock.calls[0]?.[1]
+    const headers = (init?.headers ?? {}) as Record<string, string>
+    expect(headers.Range).toBe('bytes=0-8388607')
     expect(response.status).toBe(206)
-    expect(response.headers.get('content-range')).toBe('bytes 0-999/1000')
+    expect(response.headers.get('content-range')).toBe('bytes 0-8388607/100000000')
   })
 
   test('turns a full upstream response into a partial one for a range request', async () => {
@@ -190,12 +207,24 @@ describe('streamResponse headers', () => {
     })
     vi.stubGlobal('caches', { default: { match: vi.fn(async () => stored.clone()), put: vi.fn() } })
 
-    const response = await call({})
+    const response = await call({}, undefined, 'https://cdn.example.com/video.bin')
 
     expect(fetch).not.toHaveBeenCalled()
     expect(new Set(headerNames(response)).size).toBe(headerNames(response).length)
     expect(response.headers.get('content-length')).toBe('100')
     expect(response.headers.get('access-control-allow-origin')).toBe('*')
+  })
+
+  test('rejects a range when the upstream size cannot be determined', async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(upstream(200, { 'content-type': 'video/mp4' }))
+      .mockResolvedValueOnce(upstream(200, {}))
+      .mockResolvedValueOnce(upstream(200, {}))
+
+    const response = await call(SEEK, UPSTREAM_HEADERS)
+
+    expect(response.status).toBe(502)
+    expect(response.headers.get('content-range')).toBeNull()
   })
 
   test('answers an upstream failure without a stale content-range', async () => {

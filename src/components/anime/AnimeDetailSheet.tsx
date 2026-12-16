@@ -2,11 +2,13 @@
 
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { useEffect, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type AnimationEvent, type ReactNode } from 'react'
 import { Drawer } from 'vaul'
 import { forgetScroll } from '@/hooks/scroll-memory'
 import { restoreFocus } from '@/shared/spatial-navigation'
 import { useScrollMemory } from '@/hooks/use-scroll-memory'
+
+const CLOSE_FALLBACK_MS = 600
 
 interface AnimeDetailSheetProps {
   malId: number
@@ -17,8 +19,16 @@ interface AnimeDetailSheetProps {
 
 export function AnimeDetailSheet({ malId, thumbnail, title, children }: AnimeDetailSheetProps) {
   const router = useRouter()
+  const [open, setOpen] = useState(true)
+  const closePendingRef = useRef(false)
   const scrollKey = `sheet:${malId}`
   const setContentScroll = useScrollMemory<HTMLDivElement>(scrollKey)
+
+  const finishClose = useCallback(() => {
+    if (!closePendingRef.current) return
+    closePendingRef.current = false
+    router.back()
+  }, [router])
 
   useEffect(() => {
     const detailPath = `/anime/${malId}`
@@ -31,17 +41,32 @@ export function AnimeDetailSheet({ malId, thumbnail, title, children }: AnimeDet
     }
   }, [malId, scrollKey])
 
+  useEffect(() => {
+    if (open) return
+    const timer = window.setTimeout(finishClose, CLOSE_FALLBACK_MS)
+    return () => window.clearTimeout(timer)
+  }, [open, finishClose])
+
   function close() {
-    router.back()
+    if (closePendingRef.current) return
+    closePendingRef.current = true
+    setOpen(false)
+  }
+
+  function handleAnimationEnd(event: AnimationEvent<HTMLDivElement>) {
+    if (event.target !== event.currentTarget) return
+    if (event.currentTarget.dataset.state !== 'closed') return
+    finishClose()
   }
 
   return (
-    <Drawer.Root open onOpenChange={open => !open && close()} dismissible>
+    <Drawer.Root open={open} onOpenChange={next => !next && close()} dismissible>
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-50 bg-black/60" />
         <Drawer.Content
           aria-describedby={undefined}
           data-spatial-scope
+          onAnimationEnd={handleAnimationEnd}
           className="fixed inset-x-0 bottom-0 z-50 mx-auto flex h-[80vh] w-full max-w-5xl flex-col rounded-t-2xl bg-background shadow-2xl shadow-black/70 overflow-hidden outline-none"
         >
           <Drawer.Title className="sr-only">{title ?? 'Anime detail'}</Drawer.Title>

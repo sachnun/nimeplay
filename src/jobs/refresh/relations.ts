@@ -1,5 +1,5 @@
 import { Effect } from 'effect'
-import { and, sql } from 'drizzle-orm'
+import { and, isNull } from 'drizzle-orm'
 import { anime } from '@/server/db/schema'
 import { db } from '@/server/db/client'
 import { CATALOG_READY } from '@/modules/catalog/shared'
@@ -16,7 +16,7 @@ export function backfillMissingRelations(): Effect.Effect<void, never, AniList> 
       db()
         .select({ id: anime.id, malId: anime.malId })
         .from(anime)
-        .where(and(sql`not jsonb_exists(${anime.extra}, 'relations')`, CATALOG_READY)),
+        .where(and(isNull(anime.relationsSyncedAt), CATALOG_READY)),
     )
     if (rows.length === 0) return
 
@@ -32,7 +32,7 @@ export function backfillMissingRelations(): Effect.Effect<void, never, AniList> 
             failed++
             return
           }
-          yield* Effect.promise(() => saveAnimeRelations(row.id, mal.relations))
+          yield* Effect.promise(() => saveAnimeRelations(row.id, row.malId, mal.relations))
           saved++
         }),
       { concurrency: BACKFILL_CONCURRENCY, discard: true },

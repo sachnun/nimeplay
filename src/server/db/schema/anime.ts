@@ -25,6 +25,7 @@ export const anime = pgTable(
     latestEpisode: integer('latest_episode'),
     latestEpisodeAt: timestamp('latest_episode_at', { withTimezone: true }),
     metadataSyncedAt: timestamp('metadata_synced_at', { withTimezone: true }),
+    relationsSyncedAt: timestamp('relations_synced_at', { withTimezone: true }),
     lastNewEpisodeAt: timestamp('last_new_episode_at', { withTimezone: true }),
     searchDoc: tsvector('search_doc'),
     extra: jsonb('extra').$type<Record<string, unknown>>().notNull().default({}),

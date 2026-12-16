@@ -12,7 +12,7 @@ import type { AnimeSource, ScrapedAnimeDetail } from '@/modules/sources/types'
 import { backfillCompleted, syncOngoingCatalog } from './catalog'
 export { backfillMissingRelations } from './relations'
 import {
-  animeHasRelations,
+  animeRelationsSynced,
   getSourceRow,
   refreshCanonicalMetadata,
   refreshCanonicalRelations,
@@ -108,7 +108,7 @@ function syncLinked(
       yield* Effect.promise(() =>
         db().update(animeSources).set({ metadataSyncedAt: new Date() }).where(eq(animeSources.id, sourceRow.id)),
       )
-    } else if (!(yield* Effect.promise(() => animeHasRelations(linkedAnimeId)))) {
+    } else if (!(yield* Effect.promise(() => animeRelationsSynced(linkedAnimeId)))) {
       yield* Effect.promise(() => refreshCanonicalRelations(linkedAnimeId))
     }
     yield* Effect.promise(() => markNewEpisode(linkedAnimeId, maxInDetail))

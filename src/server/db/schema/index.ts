@@ -1,5 +1,6 @@
 export * from './anime'
 export * from './anime-genres'
+export * from './anime-relations'
 export * from './anime-sources'
 export * from './app-state'
 export * from './characters'

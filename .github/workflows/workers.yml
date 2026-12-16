@@ -6,6 +6,7 @@ on:
     paths:
       - src/**
       - scripts/**
+      - drizzle/**
       - public/**
       - vite.config.ts
       - cloudflare.config.ts
@@ -39,6 +40,9 @@ jobs:
       - run: npm run lint
       - run: npm run check
       - run: npm test
+      - run: npm run db:migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
       - run: npm run deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

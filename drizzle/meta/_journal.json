@@ -162,6 +162,13 @@
       "when": 1797172910596,
       "tag": "0022_media_fk_and_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797422004786,
+      "tag": "0023_anime_relations",
+      "breakpoints": true
     }
   ]
 }

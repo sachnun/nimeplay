@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import type { AnimeSourceRow } from '@/server/db/schema'
-import { anime, animeGenres, animeSources, characters, episodes, genres } from '@/server/db/schema'
+import { anime, animeGenres, animeRelations, animeSources, characters, episodes, genres } from '@/server/db/schema'
 import { db } from '@/server/db/client'
 import { resultRows } from '@/server/db/rows'
 import { warn } from '@/server/logger'
@@ -212,7 +212,6 @@ export async function upsertCanonicalAnime(mal: MalAnime): Promise<number> {
     extra: {
       episodeTotal: mal.episodeTotal,
       titles: mal.titles,
-      relations: mal.relations,
       synopsisOriginal,
       ...(synopsisTranslated ? { synopsisLang: 'id' } : {}),
     },
@@ -253,6 +252,7 @@ export async function upsertCanonicalAnime(mal: MalAnime): Promise<number> {
     await db().insert(characters).values(chunk).onConflictDoNothing()
   }
   await syncGenres(animeId, mal.genres)
+  await saveAnimeRelations(animeId, mal.malId, mal.relations)
   return animeId
 }
 
@@ -292,22 +292,55 @@ export async function refreshCanonicalMetadata(animeId: number): Promise<boolean
   return true
 }
 
-export async function animeHasRelations(animeId: number): Promise<boolean> {
+const RELATION_INVERSE: Record<MalAnimeRelation['relation'], MalAnimeRelation['relation']> = {
+  prequel: 'sequel',
+  sequel: 'prequel',
+  related: 'related',
+}
+
+export async function animeRelationsSynced(animeId: number): Promise<boolean> {
   const [row] = await db()
-    .select({ present: sql<boolean>`jsonb_exists(${anime.extra}, 'relations')` })
+    .select({ syncedAt: anime.relationsSyncedAt })
     .from(anime)
     .where(eq(anime.id, animeId))
     .limit(1)
-  return row?.present === true
+  return row?.syncedAt != null
 }
 
-export async function saveAnimeRelations(animeId: number, relations: MalAnimeRelation[]): Promise<void> {
-  const [row] = await db().select({ extra: anime.extra }).from(anime).where(eq(anime.id, animeId)).limit(1)
-  if (!row) return
-  await db()
-    .update(anime)
-    .set({ extra: { ...row.extra, relations }, updatedAt: new Date() })
-    .where(eq(anime.id, animeId))
+export async function saveAnimeRelations(
+  animeId: number,
+  malId: number,
+  relations: MalAnimeRelation[],
+): Promise<void> {
+  const rows = relations
+    .filter(relation => relation.malId !== malId)
+    .map(relation => ({ animeId, relatedMalId: relation.malId, relation: relation.relation }))
+  await db().transaction(async tx => {
+    await tx.delete(animeRelations).where(eq(animeRelations.animeId, animeId))
+    if (rows.length > 0) await tx.insert(animeRelations).values(rows).onConflictDoNothing()
+    if (rows.length > 0) {
+      const targets = await tx
+        .select({ id: anime.id, malId: anime.malId })
+        .from(anime)
+        .where(
+          inArray(
+            anime.malId,
+            rows.map(row => row.relatedMalId),
+          ),
+        )
+      const inverse = targets.flatMap(target =>
+        rows
+          .filter(row => row.relatedMalId === target.malId)
+          .map(row => ({
+            animeId: target.id,
+            relatedMalId: malId,
+            relation: RELATION_INVERSE[row.relation],
+          })),
+      )
+      if (inverse.length > 0) await tx.insert(animeRelations).values(inverse).onConflictDoNothing()
+    }
+    await tx.update(anime).set({ relationsSyncedAt: new Date() }).where(eq(anime.id, animeId))
+  })
 }
 
 export async function refreshCanonicalRelations(animeId: number): Promise<boolean> {
@@ -315,6 +348,6 @@ export async function refreshCanonicalRelations(animeId: number): Promise<boolea
   if (!row) return false
   const mal = await fetchMalAnime(row.malId)
   if (!mal) return false
-  await saveAnimeRelations(animeId, mal.relations)
+  await saveAnimeRelations(animeId, row.malId, mal.relations)
   return true
 }

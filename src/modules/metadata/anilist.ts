@@ -10,7 +10,7 @@ const SEARCH_TTL = Duration.hours(6)
 const MEDIA_TTL = Duration.hours(24)
 const BATCH_DELAY = '15 millis'
 const MAX_SEARCH_ALIASES = 25
-const MAX_MEDIA_ALIASES = 10
+const MAX_MEDIA_ALIASES = 9
 
 export interface TitleNames {
   romaji?: string | null

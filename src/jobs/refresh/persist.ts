@@ -316,6 +316,7 @@ export async function saveAnimeRelations(
     .filter(relation => relation.malId !== malId)
     .map(relation => ({ animeId, relatedMalId: relation.malId, relation: relation.relation }))
   await db().transaction(async tx => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('anime_relations'))`)
     await tx.delete(animeRelations).where(eq(animeRelations.animeId, animeId))
     if (rows.length > 0) await tx.insert(animeRelations).values(rows).onConflictDoNothing()
     if (rows.length > 0) {

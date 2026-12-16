@@ -4,7 +4,7 @@ export const SCRAPE_TIMEOUT_MS = 8000
 export const PROBE_TIMEOUT_MS = 5000
 
 export function envInt(name: string, fallback: number): number {
-  const raw = envValue(name)
+  const raw = envValue(name).trim()
   if (!raw) return fallback
   const parsed = Number(raw)
   return Number.isFinite(parsed) ? Math.trunc(parsed) : fallback
@@ -16,7 +16,7 @@ export function envPositiveInt(name: string, fallback: number): number {
 }
 
 export function envFlag(name: string, fallback: boolean): boolean {
-  const raw = envValue(name).toLowerCase()
+  const raw = envValue(name).trim().toLowerCase()
   if (!raw) return fallback
   if (raw === '1' || raw === 'true' || raw === 'yes' || raw === 'on') return true
   if (raw === '0' || raw === 'false' || raw === 'no' || raw === 'off') return false
@@ -24,6 +24,6 @@ export function envFlag(name: string, fallback: boolean): boolean {
 }
 
 export function envUrl(name: string, fallback: string): string {
-  const raw = envValue(name).replace(/\/+$/, '')
+  const raw = envValue(name).trim().replace(/\/+$/, '')
   return raw || fallback
 }

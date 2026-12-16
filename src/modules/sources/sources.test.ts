@@ -25,6 +25,7 @@ function mockHttp(handler: (url: string) => string) {
       formText: () => Effect.succeed(''),
       text: () => Effect.succeed({ status: 200, text: '{}', headers: {} }),
       binary: () => Effect.succeed(null),
+      probe: () => Effect.succeed(null),
     }),
   )
 }
@@ -119,6 +120,7 @@ describe('source effect migration', () => {
             headers: {},
           }),
         binary: () => Effect.succeed(null),
+        probe: () => Effect.succeed(null),
       }),
     )
     const list = await Effect.runPromise(animein.completedFresh(1).pipe(Effect.provide(http)))
@@ -149,6 +151,7 @@ describe('source effect migration', () => {
             headers: {},
           }),
         binary: () => Effect.succeed(null),
+        probe: () => Effect.succeed(null),
       }),
     )
     const detail = await Effect.runPromise(nakanime.detailFresh('naruto').pipe(Effect.provide(http)))

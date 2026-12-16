@@ -214,10 +214,12 @@ export async function extractPixeldrain(embedUrl: string, html: string): Promise
   return parseMoeplayHtml(html, embedUrl) ?? parseYouruploadHtml(html, embedUrl)
 }
 
+export const ABYSS_REFERER = 'https://abyss.to/'
+
 function upstreamRefererFor(url: string): string | null {
   if (url.includes('vidcache.net')) return 'https://www.yourupload.com/'
   if (url.toLowerCase().includes('nekoclouds.com')) return 'https://nekoclouds.com/'
-  if (url.includes('.sssrr.org') || url.includes('.trycloudflare.com')) return 'https://abyss.to/'
+  if (url.includes('.sssrr.org') || url.includes('.trycloudflare.com')) return ABYSS_REFERER
   return null
 }
 
@@ -231,8 +233,8 @@ export function embedPageHeadersFor(url: string): Record<string, string> {
   return { ...getSpoofHeaders(url, 'iframe'), 'User-Agent': VIDEO_UA }
 }
 
-export function upstreamHeadersFor(url: string, range?: string): Record<string, string> {
-  let referer = upstreamRefererFor(url)
+export function upstreamHeadersFor(url: string, range?: string, refererOverride?: string): Record<string, string> {
+  let referer = refererOverride ?? upstreamRefererFor(url)
   if (!referer) {
     const parsed = asHttpUrl(url)
     if (parsed) {

@@ -1,5 +1,5 @@
 import { PROBE_TIMEOUT_MS, SCRAPE_TIMEOUT_MS } from '@/server/config'
-import { fetchText } from '@/server/net/http'
+import { fetchText, probeUrl } from '@/server/net/http'
 import { extractMega, isMega } from '@/modules/media/mega'
 import { extractBlogger, isBlogger } from '@/modules/extractors/blogger'
 import {
@@ -105,9 +105,9 @@ export async function probeStream(
   for (const [key, value] of Object.entries(request)) {
     if (value === '') delete request[key]
   }
-  const res = await fetchText(url, { headers: request, timeoutMs: PROBE_TIMEOUT_MS })
+  const res = await probeUrl(url, { headers: request, timeoutMs: PROBE_TIMEOUT_MS })
   if (!res) return { kind: playlist ? 'hls' : 'file', ok: false }
-  const contentType = (res.headers['content-type'] || '').toLowerCase()
+  const contentType = res.contentType.toLowerCase()
   const ok = (res.status >= 200 && res.status < 300) || res.status === 206
   return { kind: playlist || contentType.includes('mpegurl') ? 'hls' : 'file', ok }
 }

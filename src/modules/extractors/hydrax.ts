@@ -3,7 +3,7 @@ import { Result } from 'effect'
 import { Base64 } from 'effect/encoding'
 import { createCtrCipher } from '@/server/crypto/cipher'
 import { md5Hex } from '@/server/crypto/md5'
-import { asHttpUrl, isPlaceholderStreamUrl, upstreamHeadersFor } from '@/modules/extractors/hosts'
+import { ABYSS_REFERER, asHttpUrl, isPlaceholderStreamUrl, upstreamHeadersFor } from '@/modules/extractors/hosts'
 
 const DATAS_RE = /const\s+datas\s*=\s*"([^"]+)"/
 
@@ -102,7 +102,7 @@ async function soraUrl(datas: HydraxDatas, media: HydraxMedia, source: HydraxSou
 async function followToFinal(url: string): Promise<string | null> {
   try {
     const res = await fetch(url, {
-      headers: upstreamHeadersFor(url, 'bytes=0-0'),
+      headers: upstreamHeadersFor(url, 'bytes=0-0', ABYSS_REFERER),
       signal: AbortSignal.timeout(SCRAPE_TIMEOUT_MS),
     })
     void res.body?.cancel()

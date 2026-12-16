@@ -16,6 +16,11 @@ export interface PlainBinaryResponse {
   bytes: Uint8Array
 }
 
+export interface PlainProbeResponse {
+  status: number
+  contentType: string
+}
+
 export interface PlainOptions {
   headers?: Record<string, string>
   timeoutMs?: number
@@ -64,6 +69,15 @@ function readBinary(
   }))
 }
 
+function readProbe(target: string, headers: Record<string, string>, signal: AbortSignal): Promise<PlainProbeResponse> {
+  return fetch(target, { headers, signal }).then(response => {
+    const status = response.status
+    const contentType = response.headers.get('content-type') ?? ''
+    void response.body?.cancel().catch(() => {})
+    return { status, contentType }
+  })
+}
+
 function readBody(response: Response): Effect.Effect<string, NetError> {
   return Effect.tryPromise({
     try: () => response.text(),
@@ -106,6 +120,7 @@ interface HttpShape {
   ) => Effect.Effect<string, NetError>
   readonly text: (url: string, options?: PlainOptions) => Effect.Effect<PlainResponse | null>
   readonly binary: (url: string, options?: PlainOptions) => Effect.Effect<PlainBinaryResponse | null>
+  readonly probe: (url: string, options?: PlainOptions) => Effect.Effect<PlainProbeResponse | null>
 }
 
 export class Http extends Context.Service<Http, HttpShape>()('app/Http') {}
@@ -207,6 +222,18 @@ const httpShape: HttpShape = {
         status: value => value.status,
       }).pipe(Effect.catchTag('NetError', () => Effect.succeed(null)))
     },
+
+    probe: (url, options = {}) => {
+      const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
+      const target = proxyUrl(url, options.proxy)
+      const headers = mergeHeaders({ 'user-agent': DEFAULT_UA, accept: '*/*' }, options.headers)
+      return runGuarded({
+        url,
+        task: signal => readProbe(target, headers, signal),
+        timeoutMs,
+        status: value => value.status,
+      }).pipe(Effect.catchTag('NetError', () => Effect.succeed(null)))
+    },
 }
 
 export const HttpLive = Layer.succeed(Http, Http.of(httpShape))
@@ -217,4 +244,8 @@ export function fetchText(url: string, options: PlainOptions = {}): Promise<Plai
 
 export function fetchBinary(url: string, options: PlainOptions = {}): Promise<PlainBinaryResponse | null> {
   return Effect.runPromise(httpShape.binary(url, options))
+}
+
+export function probeUrl(url: string, options: PlainOptions = {}): Promise<PlainProbeResponse | null> {
+  return Effect.runPromise(httpShape.probe(url, options))
 }

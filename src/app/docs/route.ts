@@ -1,7 +1,6 @@
 import { openApiDocument } from '@/server/openapi'
 import { SITE_NAME } from '@/shared/site'
 
-
 export function GET(): Response {
   const html = `<!doctype html>
 <html lang="en">

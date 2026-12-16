@@ -7,7 +7,6 @@ import {
   subscribeProgressChanges,
   type ProgressChange,
 } from '@/shared/storage'
-
 import { PROGRESS_API_PATH, PROGRESS_MAX_REMOVALS } from '@/shared/progress'
 
 const OWNER_KEY = 'nimeplay:progress-owner'

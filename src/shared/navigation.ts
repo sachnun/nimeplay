@@ -22,7 +22,7 @@ function sameOriginReferrer(): boolean {
 
 export function historyDepth(): number {
   const index = readHistoryIndex()
-  if (index !== null) return index
+  if (index !== null && index > 0) return index
   if (typeof window === 'undefined') return 0
   return sameOriginReferrer() && window.history.length > 1 ? 1 : 0
 }

@@ -23,6 +23,12 @@ describe('back navigation depth', () => {
     expect(canGoBack()).toBe(false)
   })
 
+  test('counts a same-origin referrer as a back target when the app restarts at index 0', () => {
+    stubHistory({ index: 0, length: 2, referrer: 'https://nimeplay.test/history' })
+    expect(historyDepth()).toBe(1)
+    expect(canGoBack()).toBe(true)
+  })
+
   test('counts in-app history entries as back targets', () => {
     stubHistory({ index: 1 })
     expect(historyDepth()).toBe(1)

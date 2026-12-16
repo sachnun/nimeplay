@@ -3,6 +3,13 @@ import { type JobRow, jobs } from '@/server/db/schema'
 import { db } from '@/server/db/client'
 import { resultRows } from '@/server/db/rows'
 import { NetError, isRetryableStatus } from '@/server/net/rate'
+import {
+  JOB_PERMANENT_COOLDOWN_S,
+  JOB_RETRY_BASE_S,
+  JOB_RETRY_CAP_S,
+  JOB_RETRY_COOLDOWN_S,
+  JOB_RETRY_JITTER_S,
+} from './config'
 
 export async function claim(
   worker: string,
@@ -51,12 +58,6 @@ export async function complete(id: number): Promise<void> {
     .where(eq(jobs.id, id))
 }
 
-const RETRY_BASE_S = 30
-const RETRY_CAP_S = 1800
-const RETRY_JITTER_S = 15
-const RETRY_COOLDOWN_S = 6 * 60 * 60
-const PERMANENT_COOLDOWN_S = 7 * 24 * 60 * 60
-
 type FailureKind = 'transient' | 'permanent'
 
 export function classifyError(error: unknown): FailureKind {
@@ -70,13 +71,13 @@ export function classifyError(error: unknown): FailureKind {
 export async function fail(id: number, error: unknown): Promise<void> {
   const message = (error instanceof Error ? error.message : String(error)).slice(0, 500)
   const permanent = classifyError(error) === 'permanent'
-  const backoff = sql`least(${RETRY_BASE_S}::double precision * power(2, greatest(attempts - 1, 0)), ${RETRY_CAP_S}::double precision) + random() * ${RETRY_JITTER_S}::double precision`
+  const backoff = sql`least(${JOB_RETRY_BASE_S}::double precision * power(2, greatest(attempts - 1, 0)), ${JOB_RETRY_CAP_S}::double precision) + random() * ${JOB_RETRY_JITTER_S}::double precision`
   await db().execute(sql`
     update jobs set
       status = case when ${permanent} or attempts >= max_attempts then 'dead' else 'waiting' end,
       run_at = case
-        when ${permanent} then now() + make_interval(secs => ${PERMANENT_COOLDOWN_S}::double precision)
-        when attempts >= max_attempts then now() + make_interval(secs => ${RETRY_COOLDOWN_S}::double precision)
+        when ${permanent} then now() + make_interval(secs => ${JOB_PERMANENT_COOLDOWN_S}::double precision)
+        when attempts >= max_attempts then now() + make_interval(secs => ${JOB_RETRY_COOLDOWN_S}::double precision)
         else now() + make_interval(secs => ${backoff})
       end,
       locked_at = null, locked_by = null, last_error = ${message}, updated_at = now()

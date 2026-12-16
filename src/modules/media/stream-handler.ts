@@ -5,13 +5,15 @@ import { streamMega } from '@/modules/media/mega'
 import { needsUpstreamReferer, upstreamHeadersFor } from '@/modules/extractors/hosts'
 import { jsonError } from '@/server/http/responses'
 import { MEDIA_TYPES, RANGEABLE_MEDIA } from '@/shared/utils/media'
+import {
+  MEDIA_CACHE_MAX_BYTES,
+  MEDIA_UPSTREAM_TIMEOUT_MS,
+  MEDIA_WINDOW_BYTES,
+  MEGA_WINDOW_BYTES,
+} from '@/server/config'
 
 const MEDIA_CACHE_ORIGIN = 'https://media-cache-v2.nimeplay.internal'
-const UPSTREAM_TIMEOUT_MS = 10_000
 const STRIPPED_ON_RETRY = ['User-Agent', 'Referer', 'Origin', 'Accept', 'Accept-Language']
-const MEDIA_WINDOW_BYTES = 8 * 1024 * 1024
-const MEGA_WINDOW_BYTES = 1024 * 1024
-const MEDIA_CACHE_MAX_BYTES = MEDIA_WINDOW_BYTES
 
 interface RateLimiter {
   limit(input: { key: string }): Promise<{ success: boolean }>
@@ -26,7 +28,7 @@ async function isRateLimited(request: Request): Promise<boolean> {
 }
 
 function fetchUpstream(target: URL, headers: Record<string, string>): Promise<Response | null> {
-  return fetch(target, { headers, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) }).catch(() => null)
+  return fetch(target, { headers, signal: AbortSignal.timeout(MEDIA_UPSTREAM_TIMEOUT_MS) }).catch(() => null)
 }
 
 function mediaContentType(upstreamType: string | null, target: URL): string | null {
@@ -48,17 +50,15 @@ function mediaCache(): Cache | null {
   return (caches as unknown as { default?: Cache }).default ?? null
 }
 
-function mediaCacheKey(target: URL, range: string | undefined, megaKey: string | undefined): Request {
+async function mediaCacheKey(
+  target: URL,
+  range: string | undefined,
+  megaKey: string | undefined,
+): Promise<Request> {
   const input = `${target.toString()}\n${range ?? ''}\n${megaKey ?? ''}`
-  let first = 0x811c9dc5
-  let second = 0x01000193
-  for (let index = 0; index < input.length; index += 1) {
-    const code = input.charCodeAt(index)
-    first = Math.imul(first ^ code, 16777619)
-    second = Math.imul(second + code, 2246822519)
-  }
-  const digest = `${(first >>> 0).toString(36)}${(second >>> 0).toString(36)}`
-  return new Request(`${MEDIA_CACHE_ORIGIN}/${digest}`, { method: 'GET' })
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input))
+  const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
+  return new Request(`${MEDIA_CACHE_ORIGIN}/v3/${hash}`, { method: 'GET' })
 }
 
 function storeMedia(cache: Cache | null, key: Request | null, response: Response): void {
@@ -98,7 +98,7 @@ async function upstreamTotal(target: URL, headers: Record<string, string>): Prom
   const head = await fetch(target, {
     method: 'HEAD',
     headers: buildHeaders(target, undefined, headers),
-    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    signal: AbortSignal.timeout(MEDIA_UPSTREAM_TIMEOUT_MS),
   }).catch(() => null)
   if (head) {
     const length = Number(head.headers.get('content-length'))
@@ -317,7 +317,7 @@ export async function streamResponse(request: Request, token: string): Promise<R
     normalizeRange(request.headers.get('range') || undefined, windowBytes) ??
     (RANGEABLE_MEDIA.test(target.pathname) ? `bytes=0-${windowBytes - 1}` : undefined)
   const cache = isPlaylistUrl(target) || range ? null : mediaCache()
-  const cacheKey = cache ? mediaCacheKey(target, range, streamRequest.megaKey) : null
+  const cacheKey = cache ? await mediaCacheKey(target, range, streamRequest.megaKey) : null
   const cached = cacheKey ? await cache?.match(cacheKey) : undefined
   if (cached) return cached
 

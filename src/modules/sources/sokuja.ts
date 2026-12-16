@@ -3,7 +3,7 @@ import { Effect, Ref } from 'effect'
 import { proxyUrl } from '@/modules/media/proxy'
 import { encodeSourceRef } from '@/modules/sources/ref'
 import { Http } from '@/server/net/http'
-import { envUrl } from '@/server/config'
+import { SCRAPE_TIMEOUT_MS, envUrl } from '@/server/config'
 import { getSpoofHeaders } from '@/server/net/spoof'
 import { cleanTitleWithRules, type TitleCleanupRule } from '@/modules/sources/shared'
 import type { AnimeSource, EpisodeData, ListResult, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from '@/modules/sources/types'
@@ -27,7 +27,7 @@ function resolveBaseUrl(): SourceEffect<string> {
         const res = await fetch(proxyUrl(ENTRY_URL), {
           redirect: 'manual',
           headers: getSpoofHeaders(ENTRY_URL, 'navigate'),
-          signal: AbortSignal.timeout(8000),
+          signal: AbortSignal.timeout(SCRAPE_TIMEOUT_MS),
         })
         const location = res.headers.get('location')
         return location ? new URL(location, ENTRY_URL).origin : CANONICAL_URL
@@ -185,7 +185,7 @@ function fetchMirrors(episodeId: number): SourceEffect<EpisodeData['mirrors']> {
     const url = `${base}/api/video-mirrors/?e=${episodeId}`
     const http = yield* Http
     const data = yield* http
-      .text(url, { timeoutMs: 8000, headers: getSpoofHeaders(url, 'cors') })
+      .text(url, { timeoutMs: SCRAPE_TIMEOUT_MS, headers: getSpoofHeaders(url, 'cors') })
       .pipe(Effect.map(response => (response?.status === 200 ? response.text : null)))
     if (!data) return []
     const parsed = yield* Effect.try({

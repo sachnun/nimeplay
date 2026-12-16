@@ -1,12 +1,11 @@
 import { createCtrCipher } from '@/server/crypto/cipher'
 import { upstreamHeadersFor } from '@/modules/extractors/hosts'
 import { fromBase64Url } from '@/server/crypto/base64url'
-import { SCRAPE_TIMEOUT_MS } from '@/server/config'
+import { MEGA_STREAM_TIMEOUT_MS, SCRAPE_TIMEOUT_MS } from '@/server/config'
 
 const API_HOST = 'g.api.mega.co.nz'
 const CDN_SUFFIX = 'userstorage.mega.co.nz'
 const BLOCK = 16
-const FETCH_TIMEOUT_MS = 20_000
 
 interface MegaStream {
   body: ReadableStream<Uint8Array>
@@ -101,7 +100,7 @@ export async function streamMega(target: string, megaKey: string, range?: string
   const alignedStart = start - (start % BLOCK)
   const upstream = await fetch(target, {
     headers: upstreamHeadersFor(target, `bytes=${alignedStart}-${end ?? ''}`),
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    signal: AbortSignal.timeout(MEGA_STREAM_TIMEOUT_MS),
   })
   if (!upstream.ok && upstream.status !== 206) throw new Error(`Mega upstream ${upstream.status}`)
   if (!upstream.body) throw new Error('Empty mega response')

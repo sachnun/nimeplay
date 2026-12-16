@@ -3,11 +3,10 @@ import { drizzle } from 'drizzle-orm/neon-http'
 import type { NeonHttpDatabase } from 'drizzle-orm/neon-http'
 import * as schema from '@/server/db/schema'
 import { requireEnv } from '@/server/env'
-
-const QUERY_TIMEOUT_MS = 15000
+import { DB_QUERY_TIMEOUT_MS } from '@/server/config'
 
 neonConfig.fetchFunction = ((input: RequestInfo | URL, init?: RequestInit) =>
-  fetch(input, { ...init, signal: AbortSignal.timeout(QUERY_TIMEOUT_MS) })) as typeof fetch
+  fetch(input, { ...init, signal: AbortSignal.timeout(DB_QUERY_TIMEOUT_MS) })) as typeof fetch
 
 type Database = NeonHttpDatabase<typeof schema>
 

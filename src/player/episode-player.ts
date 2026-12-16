@@ -18,6 +18,7 @@ import { installMediaHandlers } from '@/player/media-controls'
 import { LOADING_LOAD_VIDEO, LOADING_PREPARE_EPISODE, LOADING_PREPARE_PLAYER } from '@/player/messages'
 import { episodePath } from '@/shared/navigation'
 import { SITE_NAME } from '@/shared/site'
+import { PLAYER_STALL_TIMEOUT_MS } from '@/player/constants'
 import { getAutoSkip, getEpisodeStatus, progressKey, saveProgress, setAutoSkip } from '@/shared/storage'
 
 export interface EpisodePlayerProps {
@@ -365,7 +366,7 @@ export class EpisodePlayer {
       if (el.readyState >= 2 || !el.paused) this.videoLoading = false
       else this.resolution.triggerFallback()
       this.emit()
-    }, 15000)
+    }, PLAYER_STALL_TIMEOUT_MS)
     const clearStallTimer = () => {
       if (stallTimer) clearTimeout(stallTimer)
       stallTimer = null

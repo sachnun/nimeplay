@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import { Schema } from 'effect'
+import { Etag } from 'effect/http'
 import { authSession } from '@/server/auth/server'
 import { watchProgress } from '@/server/db/schema'
 import { db } from '@/server/db/client'
@@ -97,7 +98,7 @@ async function progressEtag(userId: string): Promise<string> {
     .from(watchProgress)
     .where(eq(watchProgress.userId, userId))
   const parts = [summary?.count ?? '0', summary?.newest ?? '0']
-  return `W/"${parts.join('-')}"`
+  return Etag.toString({ _tag: 'Weak', value: parts.join('-') })
 }
 
 function unauthorized(): Response {

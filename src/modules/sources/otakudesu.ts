@@ -7,6 +7,8 @@ import { cleanTitleWithRules, type TitleCleanupRule } from '@/modules/sources/sh
 import type { AnimeSource, EpisodeData, ListResult, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from '@/modules/sources/types'
 
 const BASE_URL = envUrl('OTAKUDESU_BASE_URL', 'https://otakudesu.blog')
+const NONCE_ACTION = 'aa1208d27f29ca340c92c66d1926f13f'
+const MIRROR_ACTION = '2a3505c93b0035d3f455df82bf976b84'
 
 const SCRAPER_TITLE_CLEANUP: TitleCleanupRule[] = [
   /\s*\+\s*OVA\b/gi,
@@ -204,7 +206,7 @@ function resolveMirror(opaque: string): SourceEffect<string | null> {
       Effect.gen(function* () {
         const nonceData = yield* http.form(
           `${BASE_URL}/wp-admin/admin-ajax.php`,
-          'action=aa1208d27f29ca340c92c66d1926f13f',
+          `action=${NONCE_ACTION}`,
           `${BASE_URL}/`,
         )
         const nonce = nonceData.data as string
@@ -214,7 +216,7 @@ function resolveMirror(opaque: string): SourceEffect<string | null> {
           i: decoded.i?.toString() || '',
           q: decoded.q ?? '',
           nonce,
-          action: '2a3505c93b0035d3f455df82bf976b84',
+          action: MIRROR_ACTION,
         })
         const mirrorData = yield* http.form(`${BASE_URL}/wp-admin/admin-ajax.php`, params.toString(), `${BASE_URL}/`)
         if (!mirrorData.data) return null

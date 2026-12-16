@@ -1,6 +1,14 @@
 import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from 'react'
 import type { ControlsVisibility } from '@/player/controls'
 import { getSwipeDirection, getZone, isInCenterHitbox, type SeekIndicator, type TapZone } from '@/player/dom'
+import {
+  MOUSE_MOVE_THRESHOLD_PX,
+  LONG_PRESS_MS,
+  PREVIEW_SEEK_MS,
+  SEEK_FEEDBACK_MS,
+  TAP_GUARD_MS,
+  TOUCH_MOVE_THRESHOLD_PX,
+} from '@/player/constants'
 
 export interface GestureHost {
   readonly video: () => HTMLVideoElement | null
@@ -92,7 +100,7 @@ export class GestureController {
       this.seekIndicator = null
       this.seekAccumulator = 0
       this.host.emit()
-    }, 800)
+    }, SEEK_FEEDBACK_MS)
     this.host.emit()
   }
 
@@ -147,7 +155,7 @@ export class GestureController {
     if (!touch) return
     this.touchLastX = touch.clientX
     this.touchLastY = touch.clientY
-    if (Math.hypot(touch.clientX - this.touchStartX, touch.clientY - this.touchStartY) > 12) {
+    if (Math.hypot(touch.clientX - this.touchStartX, touch.clientY - this.touchStartY) > TOUCH_MOVE_THRESHOLD_PX) {
       this.speedCancelTimer()
       this.touchMoved = true
     }
@@ -162,7 +170,7 @@ export class GestureController {
       this.speedStop()
       setTimeout(() => {
         this.wasLongPress = false
-      }, 50)
+      }, TAP_GUARD_MS)
       return
     }
     this.speedCancelTimer()
@@ -219,11 +227,11 @@ export class GestureController {
       this.speedStop()
       setTimeout(() => {
         this.wasLongPress = false
-      }, 50)
+      }, TAP_GUARD_MS)
       return
     }
     this.speedCancelTimer()
-    if (Math.hypot(event.clientX - this.mouseDownX, event.clientY - this.mouseDownY) > 10) return
+    if (Math.hypot(event.clientX - this.mouseDownX, event.clientY - this.mouseDownY) > MOUSE_MOVE_THRESHOLD_PX) return
     event.preventDefault()
     this.handleZoneTap(this.mouseDownZone, this.mouseDownInCenterHitbox)
   }
@@ -365,7 +373,7 @@ export class GestureController {
 
   private speedStartTimer(): void {
     this.speedCancelTimer()
-    this.longPressTimer = setTimeout(this.speedStart, 400)
+    this.longPressTimer = setTimeout(this.speedStart, LONG_PRESS_MS)
   }
 
   private speedActive(): boolean {
@@ -399,7 +407,7 @@ export class GestureController {
       } catch (error) {
         console.warn('preview seek failed', error)
       }
-    }, 350)
+    }, PREVIEW_SEEK_MS)
   }
 
   private clampSeekTime(time: number): number | null {

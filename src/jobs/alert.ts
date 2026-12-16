@@ -1,8 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { db } from '@/server/db/client'
 import { resultRows } from '@/server/db/rows'
-
-const COOLDOWN_MS = 30 * 60 * 1000
+import { ALERT_COOLDOWN_MS } from './config'
 
 async function claim(key: string): Promise<boolean> {
   const result = await db().execute(sql`
@@ -10,7 +9,7 @@ async function claim(key: string): Promise<boolean> {
     values (${`alert:${key}`}, '', now())
     on conflict (key) do update
       set value = '', updated_at = now()
-      where app_state.updated_at < now() - make_interval(secs => ${COOLDOWN_MS / 1000}::double precision)
+      where app_state.updated_at < now() - make_interval(secs => ${ALERT_COOLDOWN_MS / 1000}::double precision)
     returning key
   `)
   return resultRows(result).length > 0

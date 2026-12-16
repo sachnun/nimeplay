@@ -3,9 +3,9 @@ import { fetchBinary } from '@/server/net/http'
 import { getSpoofHeaders } from '@/server/net/spoof'
 import { optimizeImage } from './image'
 import { putMedia } from '@/modules/media/storage'
+import { MEDIA_FETCH_TIMEOUT_MS } from '@/server/config'
 
 const MAL_REFERER = 'https://myanimelist.net/'
-const FETCH_TIMEOUT_MS = 15000
 const FETCH_ATTEMPTS = 3
 const RETRY_BASE_MS = 500
 const POSTER_WIDTH = 256
@@ -32,7 +32,7 @@ const retryPolicy = Schedule.exponential(Duration.millis(RETRY_BASE_MS), 2).pipe
 function fetchImage(url: string): Effect.Effect<RemoteMedia, MediaFetchError> {
   return Effect.gen(function* () {
     const direct = yield* Effect.promise(() =>
-      fetchBinary(url, { headers: { referer: MAL_REFERER }, timeoutMs: FETCH_TIMEOUT_MS }),
+      fetchBinary(url, { headers: { referer: MAL_REFERER }, timeoutMs: MEDIA_FETCH_TIMEOUT_MS }),
     )
     if (direct && direct.status >= 200 && direct.status < 300) {
       return { contentType: direct.contentType, bytes: direct.bytes.buffer as ArrayBuffer }
@@ -41,7 +41,7 @@ function fetchImage(url: string): Effect.Effect<RemoteMedia, MediaFetchError> {
       try: () =>
         fetch(url, {
           headers: getSpoofHeaders(MAL_REFERER, 'cors'),
-          signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+          signal: AbortSignal.timeout(MEDIA_FETCH_TIMEOUT_MS),
         }),
       catch: error => new FetchFailure({ reason: error instanceof Error ? error.message : String(error) }),
     })

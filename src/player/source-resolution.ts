@@ -3,10 +3,8 @@ import { buildFallbackOrder } from '@/player/media'
 import { RECOVERY_COOLDOWN_MS } from '@/player/dom'
 import type { EpisodeStream } from '@/shared/types/player'
 import { LOADING_PREPARE_PLAYER, LOADING_RESTART, LOADING_TRY_OTHER_SOURCE } from '@/player/messages'
+import { RESOLUTION_RETRIES, RESOLUTION_RETRY_DELAY_MS, RESOLUTION_ROUNDS } from '@/player/constants'
 
-const RESOLUTION_ROUNDS = 2
-const RESOLUTION_RETRIES = 1
-const RESOLUTION_RETRY_DELAY_MS = 1500
 const OTHER_SOURCE_MESSAGE = LOADING_TRY_OTHER_SOURCE
 const PREPARING_MESSAGE = LOADING_PREPARE_PLAYER
 const RESTARTING_MESSAGE = LOADING_RESTART

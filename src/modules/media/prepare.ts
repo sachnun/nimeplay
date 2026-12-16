@@ -67,6 +67,6 @@ export function prepareMirror(dataContent: string): Effect.Effect<PrepareResult,
     }
     const probe = yield* Effect.promise(() => probeStream(directUrl, hintHeaders))
     const playUrl = yield* Effect.promise(() => streamPlayPath(directUrl, hintHeaders))
-    return { playUrl, kind: probe.kind, ok: true }
+    return { playUrl, kind: probe.kind, ok: probe.ok }
   })
 }

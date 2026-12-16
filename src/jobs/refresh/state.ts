@@ -2,8 +2,7 @@ import { Clock, Effect, HashMap, Option, Ref } from 'effect'
 import { eq, sql } from 'drizzle-orm'
 import { appState } from '@/server/db/schema'
 import { db } from '@/server/db/client'
-
-const SYNC_STALE_MS = 4 * 60 * 1000
+import { SYNC_STALE_MS } from '@/jobs/config'
 
 const syncStartedAt = Ref.makeUnsafe(HashMap.empty<string, number>())
 

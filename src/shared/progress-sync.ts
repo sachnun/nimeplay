@@ -7,12 +7,15 @@ import {
   subscribeProgressChanges,
   type ProgressChange,
 } from '@/shared/storage'
-import { PROGRESS_API_PATH, PROGRESS_MAX_REMOVALS } from '@/shared/progress'
+import {
+  PROGRESS_API_PATH,
+  PROGRESS_FLUSH_DELAY_MS,
+  PROGRESS_MAX_REMOVALS,
+  PROGRESS_PULL_MIN_INTERVAL_MS,
+  PROGRESS_RETRY_DELAY_MS,
+} from '@/shared/progress'
 
 const OWNER_KEY = 'nimeplay:progress-owner'
-const FLUSH_DELAY_MS = 4_000
-const RETRY_DELAY_MS = 15_000
-const PULL_MIN_INTERVAL_MS = 30_000
 
 interface ProgressResponse {
   data?: WatchProgress[]
@@ -62,7 +65,7 @@ function writeOwner(id: string): void {
   } catch {}
 }
 
-function scheduleFlush(delay = FLUSH_DELAY_MS): void {
+function scheduleFlush(delay = PROGRESS_FLUSH_DELAY_MS): void {
   if (flushTimer) clearTimeout(flushTimer)
   flushTimer = setTimeout(() => {
     flushTimer = null
@@ -112,7 +115,7 @@ async function flush(): Promise<void> {
     }
   } catch {
     failed = true
-    scheduleFlush(RETRY_DELAY_MS)
+    scheduleFlush(PROGRESS_RETRY_DELAY_MS)
   } finally {
     flushing = false
     if (flushAgain) {
@@ -147,7 +150,7 @@ export async function pullProgress(options: PullOptions = {}): Promise<void> {
   pullInFlight = (async () => {
     await flush()
     if (!userId) return
-    if (!options.force && pullEtag && Date.now() - lastPullAt < PULL_MIN_INTERVAL_MS) return
+    if (!options.force && pullEtag && Date.now() - lastPullAt < PROGRESS_PULL_MIN_INTERVAL_MS) return
     const response = await send('GET', '', { etag: pullEtag })
     lastPullAt = Date.now()
     if (response.status === 304) return

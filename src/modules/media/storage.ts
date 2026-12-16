@@ -1,8 +1,8 @@
 import { AwsClient } from 'aws4fetch'
 import { mediaConfig } from '@/modules/media/config'
 import { envValue } from '@/server/env'
+import { MEDIA_FETCH_TIMEOUT_MS } from '@/server/config'
 
-const FETCH_TIMEOUT_MS = 15000
 const KEY_BYTES = 16
 
 type MediaType = 'posters' | 'characters' | 'voiceactors'
@@ -104,7 +104,7 @@ export async function getCachedMedia(key: string): Promise<MediaObject | null> {
   const client = mediaClient()
   const url = objectUrl(key)
   if (!client || !url) return null
-  const res = await client.fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) }).catch(() => null)
+  const res = await client.fetch(url, { signal: AbortSignal.timeout(MEDIA_FETCH_TIMEOUT_MS) }).catch(() => null)
   if (!res?.ok) return null
   return {
     body: res.body,
@@ -124,6 +124,6 @@ export async function putMedia(key: string, data: ArrayBuffer, contentType: stri
       'Cache-Control': 'public, max-age=31536000, immutable',
     },
     body: data,
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    signal: AbortSignal.timeout(MEDIA_FETCH_TIMEOUT_MS),
   })
 }

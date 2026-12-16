@@ -4,6 +4,7 @@ import { fetchText } from '@/server/net/http'
 import { CHROME_USER_AGENT } from '@/server/net/spoof'
 
 const PUTERIN_HOSTS = ['puterin.biz', 'putarin.biz']
+const PK_TIMEOUT_MS = 6000
 
 export function isPuterin(url: string): boolean {
   try {
@@ -30,7 +31,7 @@ export async function extractPuterin(iframeUrl: string, html: string): Promise<s
         'User-Agent': CHROME_USER_AGENT,
         Referer: iframeUrl,
       },
-      timeoutMs: 6000,
+      timeoutMs: PK_TIMEOUT_MS,
     })
     if (!pkRes || pkRes.status < 200 || pkRes.status >= 300) return null
     const keyHex = pkRes.text.trim()

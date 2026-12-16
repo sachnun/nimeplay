@@ -8,15 +8,11 @@ import type { Http } from '@/server/net/http'
 import { getSources } from '@/modules/sources/registry'
 import { blockedSources, recordFailure, recordSuccess, sourceOf } from '@/modules/sources/guard'
 import { alert } from './alert'
-import { envPositiveInt } from '@/server/config'
 import { claim, classifyError, complete, fail, prune, releaseStale } from './queue'
 import { backfillMissingRelations, refreshSourceBySlug, runBackfill, runOngoingSync } from './refresh'
 
-const BATCH = 64
-const JOB_CONCURRENCY = envPositiveInt('JOB_CONCURRENCY', 8)
-const STALE_MS = 15 * 60 * 1000
-const DONE_TTL_MS = 24 * 60 * 60 * 1000
-const DEAD_TTL_MS = 14 * 24 * 60 * 60 * 1000
+import { JOB_BATCH, JOB_CONCURRENCY, JOB_DEAD_TTL_MS, JOB_DONE_TTL_MS, JOB_STALE_MS } from './config'
+
 const TASK_TYPES = ['anime.refresh', 'catalog.ongoing', 'catalog.backfill']
 const worker = `task:${process.pid}`
 
@@ -109,7 +105,7 @@ function drain(types: string[] = TASK_TYPES): Effect.Effect<void, never, Http | 
   return Effect.gen(function* () {
     while (true) {
       const blocked = yield* blockedSources()
-      const claimed = yield* Effect.promise(() => claim(worker, BATCH, types, blocked))
+      const claimed = yield* Effect.promise(() => claim(worker, JOB_BATCH, types, blocked))
       if (claimed.length === 0) return
       yield* Effect.forEach(claimed, processJob, { concurrency: JOB_CONCURRENCY, discard: true })
     }
@@ -120,8 +116,8 @@ export function runCatalog(): Effect.Effect<void, never, Http | AniList> {
   return Effect.gen(function* () {
     const now = yield* Clock.currentTimeMillis
     const startedAt = new Date(now)
-    yield* Effect.promise(() => releaseStale(STALE_MS))
-    yield* Effect.promise(() => prune(new Date(now - DONE_TTL_MS), new Date(now - DEAD_TTL_MS)))
+    yield* Effect.promise(() => releaseStale(JOB_STALE_MS))
+    yield* Effect.promise(() => prune(new Date(now - JOB_DONE_TTL_MS), new Date(now - JOB_DEAD_TTL_MS)))
     yield* runOngoingSync()
     yield* Effect.forEach(getSources(), source => runBackfill(source.id), {
       concurrency: 2,

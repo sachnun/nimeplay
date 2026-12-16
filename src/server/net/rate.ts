@@ -1,6 +1,6 @@
 import { Duration, Effect, Layer, ManagedRuntime, Metric, PartitionedSemaphore, Schedule, Schema, Stream } from 'effect'
 import { CircuitBreaker, RateLimiter } from 'effect/persistence'
-import { envPositiveInt } from '@/server/config'
+import { NET_HOST_INTERVAL_MS, envPositiveInt } from '@/server/config'
 
 export function isRetryableStatus(status: number): boolean {
   return status === 403 || status === 408 || status === 425 || status === 429 || status >= 500
@@ -53,11 +53,6 @@ interface ResolvedOptions {
   hostIntervalMs: Record<string, number>
 }
 
-const HOST_INTERVAL_MS: Record<string, number> = {
-  'anilist.co': 700,
-  'graphql.anilist.co': 700,
-}
-
 const attemptsMetric = Metric.counter('net_attempts_total', { incremental: true })
 const failuresMetric = Metric.counter('net_failures_total', { incremental: true })
 const tripsMetric = Metric.counter('net_circuit_trips_total', { incremental: true })
@@ -105,7 +100,7 @@ class NetGuard {
       retryAttempts: positive(options.retryAttempts, 3),
       retryBaseMs: positive(options.retryBaseMs, 400),
       retryCapMs: positive(options.retryCapMs, 8000),
-      hostIntervalMs: options.hostIntervalMs ?? HOST_INTERVAL_MS,
+      hostIntervalMs: options.hostIntervalMs ?? NET_HOST_INTERVAL_MS,
     }
     const services = Layer.mergeAll(
       CircuitBreaker.layer({

@@ -1,4 +1,5 @@
 import { SCRAPE_TIMEOUT_MS } from '@/server/config'
+import { fetchText } from '@/server/net/http'
 import { asHttpUrl, isPlaceholderStreamUrl, VIDEO_UA } from '@/modules/extractors/hosts'
 
 const RPC_ID = 'WcwnYd'
@@ -77,12 +78,12 @@ export async function extractBlogger(embedUrl: string, _html: string): Promise<s
   if (!token) return null
 
   try {
-    const pageRes = await fetch(embedUrl, {
+    const pageRes = await fetchText(embedUrl, {
       headers: { 'User-Agent': VIDEO_UA, Accept: 'text/html,application/xhtml+xml,*/*' },
-      signal: AbortSignal.timeout(SCRAPE_TIMEOUT_MS),
+      timeoutMs: SCRAPE_TIMEOUT_MS,
     })
-    if (!pageRes.ok) return null
-    const page = await pageRes.text()
+    if (!pageRes || pageRes.status < 200 || pageRes.status >= 300) return null
+    const page = pageRes.text
     const sessionId = page.split('FdrFJe":"')[1]?.split('"')[0]
     const blogId = page.split('cfb2h":"')[1]?.split('"')[0]
     if (!sessionId || !blogId) return null

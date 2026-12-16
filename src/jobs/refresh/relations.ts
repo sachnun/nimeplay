@@ -7,8 +7,7 @@ import type { AniList } from '@/modules/metadata/anilist'
 import { fetchMalAnimeEffect } from '@/modules/metadata/lookup'
 import { ok } from '@/server/logger'
 import { saveAnimeRelations } from './persist'
-
-const BACKFILL_CONCURRENCY = 30
+import { RELATIONS_BACKFILL_CONCURRENCY } from '@/jobs/config'
 
 export function backfillMissingRelations(): Effect.Effect<void, never, AniList> {
   return Effect.gen(function* () {
@@ -35,7 +34,7 @@ export function backfillMissingRelations(): Effect.Effect<void, never, AniList> 
           yield* Effect.promise(() => saveAnimeRelations(row.id, row.malId, mal.relations))
           saved++
         }),
-      { concurrency: BACKFILL_CONCURRENCY, discard: true },
+      { concurrency: RELATIONS_BACKFILL_CONCURRENCY, discard: true },
     )
     yield* Effect.sync(() => ok('[relations] backfill done', { saved, failed }))
   })

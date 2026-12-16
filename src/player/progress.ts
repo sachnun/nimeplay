@@ -1,6 +1,7 @@
 import type { WatchProgress } from '@/shared/types/player'
 import { getEpisodeStatus, getProgress, markWatched, progressKey, saveProgress } from '@/shared/storage'
 import { hasFiniteDuration } from '@/player/media'
+import { PROGRESS_SAVE_INTERVAL_MS, WATCH_MARK_SECONDS, WATCH_TICK_MS } from '@/player/constants'
 
 export interface ProgressHost {
   readonly malId: number
@@ -98,12 +99,12 @@ export class ProgressTracker {
     if (this.watchedMarked || this.playTimer) return
     this.playTimer = setInterval(() => {
       this.playSeconds += 1
-      if (this.playSeconds >= 10) void this.mark()
-    }, 1000)
+      if (this.playSeconds >= WATCH_MARK_SECONDS) void this.mark()
+    }, WATCH_TICK_MS)
   }
 
   startPlaybackTimers(): void {
     this.startWatchedTimer()
-    if (!this.progressSaveTimer) this.progressSaveTimer = setInterval(() => void this.save(), 15_000)
+    if (!this.progressSaveTimer) this.progressSaveTimer = setInterval(() => void this.save(), PROGRESS_SAVE_INTERVAL_MS)
   }
 }

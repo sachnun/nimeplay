@@ -29,7 +29,6 @@ export interface PlainOptions {
 
 const DEFAULT_UA = 'okhttp/4.9.0'
 const DEFAULT_TIMEOUT_MS = SCRAPE_TIMEOUT_MS
-const NAVIGATE_TIMEOUT_MS = SCRAPE_TIMEOUT_MS
 
 function fetchVia(url: string, init: RequestInit, proxy?: boolean): Promise<Response> {
   return fetch(proxyUrl(url, proxy), init)
@@ -126,7 +125,7 @@ interface HttpShape {
 export class Http extends Context.Service<Http, HttpShape>()('app/Http') {}
 
 const httpShape: HttpShape = {
-    html: (url, timeoutMs = NAVIGATE_TIMEOUT_MS, options) =>
+    html: (url, timeoutMs = SCRAPE_TIMEOUT_MS, options) =>
       Effect.gen(function* () {
         const response = yield* runGuarded({
           url,

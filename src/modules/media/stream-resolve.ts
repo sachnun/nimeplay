@@ -14,6 +14,8 @@ interface MirrorGroup {
   sources: MirrorSource[]
 }
 
+const MAX_CONSECUTIVE_FAILURES = 2
+
 export function resolveStreamFromMirrors(
   mirrors: MirrorGroup[],
   preferredQuality: string,
@@ -23,6 +25,7 @@ export function resolveStreamFromMirrors(
       mirror.sources.map(source => ({ dataContent: source.dataContent, quality: mirror.quality, name: source.name })),
     )
     const ordered = orderCandidates(candidates, mirrors, preferredQuality)
+    let failures = 0
     for (const candidate of ordered) {
       const result = yield* prepareMirror(candidate.dataContent).pipe(
         Effect.catch(() => Effect.succeed({ playUrl: null, kind: null, ok: false })),
@@ -30,6 +33,8 @@ export function resolveStreamFromMirrors(
       if (result.ok && result.playUrl && result.kind) {
         return { playUrl: result.playUrl, kind: result.kind, quality: candidate.quality }
       }
+      failures += 1
+      if (failures >= MAX_CONSECUTIVE_FAILURES) return null
     }
     return null
   })

@@ -1,6 +1,7 @@
 import { Context, Effect, Layer } from 'effect'
 import { proxyUrl } from '@/modules/media/proxy'
-import { NetError, runGuarded } from '@/server/net/rate'
+import { NetError, hostOf, runGuarded } from '@/server/net/rate'
+import { SCRAPE_TIMEOUT_MS } from '@/server/config'
 import { getSpoofHeaders } from '@/server/net/spoof'
 
 export interface PlainResponse {
@@ -22,19 +23,17 @@ export interface PlainOptions {
 }
 
 const DEFAULT_UA = 'okhttp/4.9.0'
-const DEFAULT_TIMEOUT_MS = 8000
-const NAVIGATE_TIMEOUT_MS = 8000
-
-function hostOf(url: string): string {
-  try {
-    return new URL(url).hostname
-  } catch {
-    return 'invalid'
-  }
-}
+const DEFAULT_TIMEOUT_MS = SCRAPE_TIMEOUT_MS
+const NAVIGATE_TIMEOUT_MS = SCRAPE_TIMEOUT_MS
 
 function fetchVia(url: string, init: RequestInit, proxy?: boolean): Promise<Response> {
   return fetch(proxyUrl(url, proxy), init)
+}
+
+function mergeHeaders(base: Record<string, string>, extra?: Record<string, string>): Record<string, string> {
+  const headers = new Headers(base)
+  for (const [key, value] of Object.entries(extra ?? {})) headers.set(key, value)
+  return Object.fromEntries(headers.entries())
 }
 
 function responseHeaders(response: Response): Record<string, string> {
@@ -182,7 +181,10 @@ const httpShape: HttpShape = {
     text: (url, options = {}) => {
       const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
       const target = proxyUrl(url, options.proxy)
-      const headers = { 'user-agent': DEFAULT_UA, accept: 'application/json, */*', ...options.headers }
+      const headers = mergeHeaders(
+        { 'user-agent': DEFAULT_UA, accept: 'application/json, */*' },
+        options.headers,
+      )
       return runGuarded({
         url,
         task: signal => readText(target, headers, signal),
@@ -194,11 +196,10 @@ const httpShape: HttpShape = {
     binary: (url, options = {}) => {
       const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
       const target = proxyUrl(url, options.proxy)
-      const headers = {
-        'user-agent': DEFAULT_UA,
-        accept: 'image/avif,image/webp,image/*,*/*',
-        ...options.headers,
-      }
+      const headers = mergeHeaders(
+        { 'user-agent': DEFAULT_UA, accept: 'image/avif,image/webp,image/*,*/*' },
+        options.headers,
+      )
       return runGuarded({
         url,
         task: signal => readBinary(target, headers, signal),

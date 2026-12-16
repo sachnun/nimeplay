@@ -4,20 +4,14 @@ import { openStreamRequest, rewriteHlsPlaylist, proxiedStreamUrl } from '@/modul
 import { streamMega } from '@/modules/media/mega'
 import { needsUpstreamReferer, upstreamHeadersFor } from '@/modules/extractors/hosts'
 import { jsonError } from '@/server/http/responses'
+import { MEDIA_TYPES, RANGEABLE_MEDIA } from '@/shared/utils/media'
 
+const MEDIA_CACHE_ORIGIN = 'https://media-cache-v2.nimeplay.internal'
 const UPSTREAM_TIMEOUT_MS = 10_000
 const STRIPPED_ON_RETRY = ['User-Agent', 'Referer', 'Origin', 'Accept', 'Accept-Language']
 const MEDIA_WINDOW_BYTES = 8 * 1024 * 1024
 const MEGA_WINDOW_BYTES = 1024 * 1024
 const MEDIA_CACHE_MAX_BYTES = MEDIA_WINDOW_BYTES
-
-const MEDIA_TYPES: Record<string, string> = {
-  mp4: 'video/mp4',
-  m4v: 'video/mp4',
-  webm: 'video/webm',
-  mkv: 'video/x-matroska',
-  mov: 'video/quicktime',
-}
 
 interface RateLimiter {
   limit(input: { key: string }): Promise<{ success: boolean }>
@@ -64,7 +58,7 @@ function mediaCacheKey(target: URL, range: string | undefined, megaKey: string |
     second = Math.imul(second + code, 2246822519)
   }
   const digest = `${(first >>> 0).toString(36)}${(second >>> 0).toString(36)}`
-  return new Request(`https://media-cache-v2.nimeplay.internal/${digest}`, { method: 'GET' })
+  return new Request(`${MEDIA_CACHE_ORIGIN}/${digest}`, { method: 'GET' })
 }
 
 function storeMedia(cache: Cache | null, key: Request | null, response: Response): void {
@@ -163,7 +157,6 @@ function sliceBody(body: ReadableStream<Uint8Array> | null, start: number, count
   })
 }
 
-const RANGEABLE_FILE = /\.(mp4|m4v|webm|mkv|mov)$/i
 const CONTENT_RANGE = /^bytes\s+(\d+)-(\d+)\/(\d+|\*)$/i
 
 function limitPartial(res: Response, windowBytes: number, contentType: string | null): Response | null {
@@ -306,7 +299,7 @@ export async function streamResponse(request: Request, token: string): Promise<R
     !streamRequest.megaKey &&
     !customHeaders &&
     !isPlaylistUrl(target) &&
-    RANGEABLE_FILE.test(target.pathname) &&
+    RANGEABLE_MEDIA.test(target.pathname) &&
     !needsUpstreamReferer(target.toString())
   if (directFile) {
     return new Response(null, {
@@ -322,7 +315,7 @@ export async function streamResponse(request: Request, token: string): Promise<R
   const windowBytes = streamRequest.megaKey ? MEGA_WINDOW_BYTES : MEDIA_WINDOW_BYTES
   const range =
     normalizeRange(request.headers.get('range') || undefined, windowBytes) ??
-    (RANGEABLE_FILE.test(target.pathname) ? `bytes=0-${windowBytes - 1}` : undefined)
+    (RANGEABLE_MEDIA.test(target.pathname) ? `bytes=0-${windowBytes - 1}` : undefined)
   const cache = isPlaylistUrl(target) || range ? null : mediaCache()
   const cacheKey = cache ? mediaCacheKey(target, range, streamRequest.megaKey) : null
   const cached = cacheKey ? await cache?.match(cacheKey) : undefined

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, vi, test } from 'vitest'
-import { fetchSkipTimes } from '@/shared/skip'
+import { fetchSkipTimes } from '@/shared/api'
 import type { SkipTime } from '@/shared/types/player'
 
 const spies: { mockRestore(): void }[] = []

@@ -1,5 +1,6 @@
 import { Duration, Effect, Layer, ManagedRuntime, Metric, PartitionedSemaphore, Schedule, Schema, Stream } from 'effect'
 import { CircuitBreaker, RateLimiter } from 'effect/persistence'
+import { envPositiveInt } from '@/server/config'
 
 export function isRetryableStatus(status: number): boolean {
   return status === 403 || status === 408 || status === 425 || status === 429 || status >= 500
@@ -67,7 +68,7 @@ function positive(value: number | undefined, fallback: number): number {
   return Number.isFinite(resolved) && resolved >= 1 ? resolved : fallback
 }
 
-function hostOf(url: string): string {
+export function hostOf(url: string): string {
   try {
     return new URL(url).hostname
   } catch {
@@ -150,10 +151,7 @@ class NetGuard {
     const capMs = this.options.retryCapMs
     const paceHost = this.pace(host)
     const plannedAttempts = positive(attempts, this.options.retryAttempts)
-    const schedule = this.retrySchedule.pipe(
-      Schedule.upTo({ times: Math.max(0, plannedAttempts - 1) }),
-      Schedule.tap(() => Metric.update(retriesMetric, 1)),
-    )
+    const schedule = this.retrySchedule.pipe(Schedule.upTo({ times: Math.max(0, plannedAttempts - 1) }))
 
     const attempt = Effect.gen(function* () {
       yield* paceHost
@@ -243,9 +241,9 @@ class NetGuard {
 }
 
 const netGuard = new NetGuard({
-  perHost: Number(process.env.FETCH_PER_HOST ?? 3),
-  breakerThreshold: Number(process.env.FETCH_BREAKER_THRESHOLD ?? 6),
-  retryAttempts: Number(process.env.FETCH_RETRY_ATTEMPTS ?? 3),
+  perHost: envPositiveInt('FETCH_PER_HOST', 3),
+  breakerThreshold: envPositiveInt('FETCH_BREAKER_THRESHOLD', 6),
+  retryAttempts: envPositiveInt('FETCH_RETRY_ATTEMPTS', 3),
 })
 
 export function runGuarded<A>(options: GuardOptions<A>): Effect.Effect<A, NetError> {

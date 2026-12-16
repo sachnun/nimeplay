@@ -1,3 +1,4 @@
+import { parse as parseSetCookies } from 'set-cookie-parser'
 import { getSpoofHeaders } from '@/server/net/spoof'
 
 const AUTHORIZE_TIMEOUT_MS = 8000
@@ -20,16 +21,8 @@ function extractCsrf(html: string): string | null {
 }
 
 function collectCookies(res: Response): string {
-  const anyHeaders = res.headers as Headers & { getSetCookie?: () => string[] }
-  const setCookies =
-    typeof anyHeaders.getSetCookie === 'function'
-      ? anyHeaders.getSetCookie()
-      : res.headers.get('set-cookie')
-        ? [res.headers.get('set-cookie') as string]
-        : []
-  return setCookies
-    .map(cookie => cookie.split(';')[0]?.trim())
-    .filter(Boolean)
+  return parseSetCookies(res, { decodeValues: false })
+    .map(cookie => `${cookie.name}=${cookie.value}`)
     .join('; ')
 }
 

@@ -8,6 +8,7 @@ export default defineConfig({
     include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
     env: {
       STREAM_TOKEN_SECRET: 'test-secret-value-that-is-long-enough-for-aes',
+      SOURCE_REF_SECRET: 'test-source-ref-secret-long-enough-for-aes-gcm',
     },
   },
 })

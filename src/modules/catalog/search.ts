@@ -3,7 +3,7 @@ import type { SearchResult } from '@/shared/types'
 import { db } from '@/server/db/client'
 import { resultRows } from '@/server/db/rows'
 import { posterSrc } from '@/modules/media/storage'
-import { notBlockedGenre, playableEpisodeExists } from '@/modules/catalog/shared'
+import { catalogReady } from '@/modules/catalog/shared'
 
 interface SearchOptions {
   query: string
@@ -47,12 +47,7 @@ const TITLE_DOC = sql`(
   ), '')), 'A')
 )`
 
-const CATALOG_READY = sql`
-  a.mal_id is not null
-  and ${playableEpisodeExists(sql.raw('a.id'))}
-  and ${notBlockedGenre(sql.raw('a.id'))}
-  and (a.status is distinct from 'COMPLETED' or (a.extra ->> 'episodeTotal') is null or a.episode_count >= (a.extra ->> 'episodeTotal')::int)
-`
+const CATALOG_READY = catalogReady(sql`a`)
 
 function genreMatch(genreSlug?: string): SQL {
   if (!genreSlug) return sql`false`

@@ -1,5 +1,6 @@
 'use client'
 
+import { animePath, episodePath } from '@/shared/navigation'
 import { ChevronLeft, X } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -111,11 +112,11 @@ export function HistoryView() {
           {items.map(item => (
             <AnimePosterCard
               key={item.malId}
-              to={`/anime/${item.malId}`}
+              to={animePath(item.malId)}
               thumbnail={item.thumbnail}
               title={item.title}
               subtitle={`Lanjutkan EP ${item.episodeNumber}`}
-              resumeTo={`/anime/${item.malId}/${item.episodeNumber}`}
+              resumeTo={episodePath(item.malId, item.episodeNumber)}
               progressPct={progressPct(item)}
               fullRounded
               overlay={

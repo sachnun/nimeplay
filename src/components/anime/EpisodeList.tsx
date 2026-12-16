@@ -1,5 +1,6 @@
 'use client'
 
+import { episodePath } from '@/shared/navigation'
 import Link from 'next/link'
 import { useEpisodeProgress } from '@/shared/progress-map'
 import { episodeOpacity, progressKey, statusFromRatio } from '@/shared/storage'
@@ -34,7 +35,7 @@ export function EpisodeList({ episodes, malId }: { episodes: number[]; malId: nu
         {reversed.map(number => (
           <Link
             key={number}
-            href={`/anime/${malId}/${number}`}
+            href={episodePath(malId, number)}
             prefetch={false}
             draggable={false}
             className={`episode-cell gloss ${episodeClass(number)}`}

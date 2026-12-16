@@ -2,10 +2,11 @@ import * as cheerio from 'cheerio/slim'
 import { Effect } from 'effect'
 import { encodeSourceRef } from '@/modules/sources/ref'
 import { Http, type PlainOptions } from '@/server/net/http'
+import { envUrl } from '@/server/config'
 import { cleanTitleWithRules, type TitleCleanupRule } from '@/modules/sources/shared'
 import type { AnimeSource, EpisodeData, ListResult, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from '@/modules/sources/types'
 
-const BASE_URL = 'https://astronime.id'
+const BASE_URL = envUrl('ASTRONIME_BASE_URL', 'https://astronime.id')
 const TIMEOUT_MS = 12000
 
 const PROXIED: PlainOptions = { proxy: true }
@@ -29,8 +30,13 @@ function seriesSlugFromHref(href: string): string {
 }
 
 function episodeSlugFromHref(href: string): string {
-  const match = href.match(/astronime\.id\/([^/?#]+)\/?$/)
-  return match ? decode(match[1] ?? '') : ''
+  try {
+    const parsed = new URL(href)
+    if (parsed.hostname !== new URL(BASE_URL).hostname) return ''
+    return decode(parsed.pathname.replace(/^\/|\/$/g, '').split('/')[0] ?? '')
+  } catch {
+    return ''
+  }
 }
 
 function parseCards($: cheerio.CheerioAPI): ScrapedAnimeCard[] {

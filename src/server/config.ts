@@ -1,0 +1,29 @@
+import { envValue } from '@/server/env'
+
+export const SCRAPE_TIMEOUT_MS = 8000
+export const PROBE_TIMEOUT_MS = 5000
+
+export function envInt(name: string, fallback: number): number {
+  const raw = envValue(name)
+  if (!raw) return fallback
+  const parsed = Number(raw)
+  return Number.isFinite(parsed) ? Math.trunc(parsed) : fallback
+}
+
+export function envPositiveInt(name: string, fallback: number): number {
+  const value = envInt(name, fallback)
+  return value >= 1 ? value : fallback
+}
+
+export function envFlag(name: string, fallback: boolean): boolean {
+  const raw = envValue(name).toLowerCase()
+  if (!raw) return fallback
+  if (raw === '1' || raw === 'true' || raw === 'yes' || raw === 'on') return true
+  if (raw === '0' || raw === 'false' || raw === 'no' || raw === 'off') return false
+  return fallback
+}
+
+export function envUrl(name: string, fallback: string): string {
+  const raw = envValue(name).replace(/\/+$/, '')
+  return raw || fallback
+}

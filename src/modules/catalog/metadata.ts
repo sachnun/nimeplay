@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { formatAnimeTitle, SITE_DESCRIPTION, SITE_NAME } from '@/shared/site'
+import { animePath } from '@/shared/navigation'
 import type { AnimeDetail } from '@/shared/types'
 import { animeDetail } from '@/modules/read-model'
 
@@ -14,33 +15,58 @@ function describe(detail: AnimeDetail): string {
   return `${truncated.slice(0, boundary > 0 ? boundary : DESCRIPTION_LIMIT).trimEnd()}…`
 }
 
-function buildAnimeMetadata(detail: AnimeDetail | null): Metadata {
-  if (!detail) return { title: SITE_NAME }
+interface PageMetadataInput {
+  title: string
+  description: string
+  path: string
+  type?: 'website' | 'video.tv_show' | 'video.episode'
+  keywords?: string[]
+  image?: { url: string; alt: string }
+}
 
-  const description = describe(detail)
-  const path = `/anime/${detail.malId}`
-  const title = formatAnimeTitle(detail.title, detail.japanese)
-
+export function buildPageMetadata({
+  title,
+  description,
+  path,
+  type = 'website',
+  keywords,
+  image,
+}: PageMetadataInput): Metadata {
   return {
     title,
     description,
     alternates: { canonical: path },
-    keywords: detail.genres.map(genre => genre.name),
+    ...(keywords ? { keywords } : {}),
     openGraph: {
-      type: 'video.tv_show',
+      type,
       url: path,
       siteName: SITE_NAME,
       title,
       description,
-      images: detail.thumbnail ? [{ url: detail.thumbnail, alt: detail.title }] : undefined,
+      images: image ? [image] : undefined,
     },
     twitter: {
       card: 'summary',
       title,
       description,
-      images: detail.thumbnail ? [detail.thumbnail] : undefined,
+      images: image ? [image.url] : undefined,
     },
   }
+}
+
+function buildAnimeMetadata(detail: AnimeDetail | null): Metadata {
+  if (!detail) return { title: SITE_NAME }
+
+  const title = formatAnimeTitle(detail.title, detail.japanese)
+
+  return buildPageMetadata({
+    title,
+    description: describe(detail),
+    path: animePath(detail.malId),
+    type: 'video.tv_show',
+    keywords: detail.genres.map(genre => genre.name),
+    ...(detail.thumbnail ? { image: { url: detail.thumbnail, alt: detail.title } } : {}),
+  })
 }
 
 export async function animeMetadata(rawMalId: string): Promise<Metadata> {

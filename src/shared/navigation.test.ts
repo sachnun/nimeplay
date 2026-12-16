@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { canGoBack, historyDepth, isSheetPath, scrollOnNavigate } from '@/shared/navigation'
+import { animePath, canGoBack, episodePath, historyDepth, isSheetPath, scrollOnNavigate } from '@/shared/navigation'
 
 function stubHistory(options: { index?: number | null; length?: number; referrer?: string; origin?: string }) {
   const origin = options.origin ?? 'https://nimeplay.test'
@@ -52,6 +52,13 @@ describe('back navigation depth', () => {
     expect(historyDepth()).toBe(0)
     vi.stubGlobal('window', { history: { state: { __vinext_historyIndex: 'x' }, length: 1 }, location: { origin: 'https://nimeplay.test' } })
     expect(historyDepth()).toBe(0)
+  })
+})
+
+describe('route paths', () => {
+  test('builds anime detail and episode paths', () => {
+    expect(animePath(52991)).toBe('/anime/52991')
+    expect(episodePath(52991, 3)).toBe('/anime/52991/3')
   })
 })
 

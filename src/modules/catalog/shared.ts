@@ -18,7 +18,16 @@ export function notBlockedGenre(id: SQL): SQL {
   return sql`not exists (select 1 from anime_genres ag join genres g on g.id = ag.genre_id where ag.anime_id = ${id} and g.slug in (${BLOCKED_GENRE_SLUGS_SQL}))`
 }
 
-export const CATALOG_READY = sql`${anime.malId} is not null and ${playableEpisodeExists(sql`${anime.id}`)} and ${notBlockedGenre(sql`${anime.id}`)} and (${anime.status} is distinct from 'COMPLETED' or (${anime.extra} ->> 'episodeTotal') is null or ${anime.episodeCount} >= (${anime.extra} ->> 'episodeTotal')::int)`
+export function catalogReady(table: SQL): SQL {
+  return sql`${table}.mal_id is not null
+    and ${playableEpisodeExists(sql`${table}.id`)}
+    and ${notBlockedGenre(sql`${table}.id`)}
+    and (${table}.status is distinct from 'COMPLETED'
+      or (${table}.extra ->> 'episodeTotal') is null
+      or ${table}.episode_count >= (${table}.extra ->> 'episodeTotal')::int)`
+}
+
+export const CATALOG_READY = catalogReady(sql`"anime"`)
 
 const RECENT_EPISODE_SQL = sql`now() - interval '7 days'`
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { animePath, episodePath } from '@/shared/navigation'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { fetchAnimePage, type AnimeStatus } from '@/shared/api'
 import { useProgressMap } from '@/shared/progress-map'
@@ -70,7 +71,7 @@ export function AnimeGrid({
     ...nextAnime.map(anime => ({ anime, isFromNext: true })),
   ].map(({ anime, isFromNext }, index) => {
     const progress = progressMap.get(anime.malId)
-    const resumeTo = progress ? `/anime/${anime.malId}/${progress.episodeNumber}` : undefined
+    const resumeTo = progress ? episodePath(anime.malId, progress.episodeNumber) : undefined
     const showDate = anime.day && (isFromNext ? nextShowDay : showDay)
     const latest = Number(anime.episode.match(/\d+/)?.[0])
     const num = anime.episode.match(/\d+/)?.[0]
@@ -79,7 +80,7 @@ export function AnimeGrid({
       anime,
       badge: num ? `${num} Eps` : '',
       newEpisode: progress?.latestEpisode !== undefined && Number.isFinite(latest) && latest > progress.latestEpisode,
-      to: `/anime/${anime.malId}`,
+      to: animePath(anime.malId),
       resumeTo,
       subtitle: progress
         ? `Lanjutkan EP ${progress.episodeNumber}`

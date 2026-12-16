@@ -1,9 +1,10 @@
 import { Clock, Effect } from 'effect'
 import { encodeSourceRef } from '@/modules/sources/ref'
 import { Http } from '@/server/net/http'
+import { envUrl } from '@/server/config'
 import type { AnimeSource, EpisodeData, ListResult, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from '@/modules/sources/types'
 
-const ASSET_BASE = 'https://xyz-api.animein.net'
+const ASSET_BASE = envUrl('ANIMEIN_BASE_URL', 'https://xyz-api.animein.net')
 const API_BASE = ASSET_BASE
 const REQUEST_TIMEOUT_MS = 8000
 const COMPLETED_PAGE_LIMIT = 100

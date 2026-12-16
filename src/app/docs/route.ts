@@ -1,4 +1,5 @@
 import { openApiDocument } from '@/server/openapi'
+import { SITE_NAME } from '@/shared/site'
 
 
 export function GET(): Response {
@@ -7,13 +8,13 @@ export function GET(): Response {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Nimeplay API</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css" />
+    <title>${SITE_NAME} API</title>
+    <link rel="stylesheet" href="/vendor/swagger-ui/swagger-ui.css" />
   </head>
   <body>
     <div id="swagger"></div>
     <script type="application/json" id="openapi-spec">${JSON.stringify(openApiDocument).replace(/</g, '\\u003c')}</script>
-    <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+    <script src="/vendor/swagger-ui/swagger-ui-bundle.js"></script>
     <script>
       window.addEventListener('DOMContentLoaded', function () {
         var spec = JSON.parse(document.getElementById('openapi-spec').textContent);

@@ -1,0 +1,5 @@
+export const LOADING_PREPARE_PLAYER = 'Menyiapkan player...'
+export const LOADING_LOAD_VIDEO = 'Memuat video...'
+export const LOADING_PREPARE_EPISODE = 'Menyiapkan episode...'
+export const LOADING_TRY_OTHER_SOURCE = 'Mencoba sumber video lain...'
+export const LOADING_RESTART = 'Menyiapkan ulang...'

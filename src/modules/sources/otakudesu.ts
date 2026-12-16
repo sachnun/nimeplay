@@ -2,10 +2,11 @@ import * as cheerio from 'cheerio/slim'
 import { Effect, Result } from 'effect'
 import { encodeSourceRef } from '@/modules/sources/ref'
 import { Http } from '@/server/net/http'
+import { envUrl } from '@/server/config'
 import { cleanTitleWithRules, type TitleCleanupRule } from '@/modules/sources/shared'
 import type { AnimeSource, EpisodeData, ListResult, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from '@/modules/sources/types'
 
-const BASE_URL = 'https://otakudesu.blog'
+const BASE_URL = envUrl('OTAKUDESU_BASE_URL', 'https://otakudesu.blog')
 
 const SCRAPER_TITLE_CLEANUP: TitleCleanupRule[] = [
   /\s*\+\s*OVA\b/gi,

@@ -1,3 +1,8 @@
+import { Result } from 'effect'
+import { Base64, Hex } from 'effect/encoding'
+import { fetchText } from '@/server/net/http'
+import { CHROME_USER_AGENT } from '@/server/net/spoof'
+
 const PUTERIN_HOSTS = ['puterin.biz', 'putarin.biz']
 
 export function isPuterin(url: string): boolean {
@@ -7,23 +12,6 @@ export function isPuterin(url: string): boolean {
   } catch {
     return false
   }
-}
-
-function hexToBytes(hex: string): Uint8Array {
-  const bytes = new Uint8Array(hex.length / 2)
-  for (let i = 0; i < hex.length; i += 2) {
-    bytes[i / 2] = Number.parseInt(hex.slice(i, i + 2), 16)
-  }
-  return bytes
-}
-
-function base64ToBytes(b64: string): Uint8Array {
-  const binary = atob(b64)
-  const bytes = new Uint8Array(binary.length)
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i)
-  }
-  return bytes
 }
 
 export async function extractPuterin(iframeUrl: string, html: string): Promise<string | null> {
@@ -37,26 +25,36 @@ export async function extractPuterin(iframeUrl: string, html: string): Promise<s
     const origin = new URL(iframeUrl).origin
     const pkUrl = `${origin}/api/pk?n=${encodeURIComponent(px.n)}`
 
-    const pkRes = await fetch(pkUrl, {
+    const pkRes = await fetchText(pkUrl, {
       headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'User-Agent': CHROME_USER_AGENT,
         Referer: iframeUrl,
       },
-      signal: AbortSignal.timeout(6000),
+      timeoutMs: 6000,
     })
-    if (!pkRes.ok) return null
-    const keyHex = (await pkRes.text()).trim()
+    if (!pkRes || pkRes.status < 200 || pkRes.status >= 300) return null
+    const keyHex = pkRes.text.trim()
     if (keyHex.length < 64) return null
 
-    const raw = base64ToBytes(px.d)
+    const rawResult = Base64.decodeLenient(px.d)
+    const keyResult = Hex.decode(keyHex)
+    if (Result.isFailure(rawResult) || Result.isFailure(keyResult)) return null
+    const raw = rawResult.success
     const iv = raw.subarray(0, 12)
     const ct = raw.subarray(12)
 
-    const key = await crypto.subtle.importKey('raw', hexToBytes(keyHex) as BufferSource, { name: 'AES-GCM' }, false, [
-      'decrypt',
-    ])
-    const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv as BufferSource }, key, ct as BufferSource)
+    const key = await crypto.subtle.importKey(
+      'raw',
+      new Uint8Array(keyResult.success),
+      { name: 'AES-GCM' },
+      false,
+      ['decrypt'],
+    )
+    const decrypted = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: new Uint8Array(iv) },
+      key,
+      new Uint8Array(ct),
+    )
     const playerConfig = JSON.parse(new TextDecoder().decode(decrypted)) as { file?: string }
 
     if (!playerConfig.file) return null

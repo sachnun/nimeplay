@@ -1,4 +1,5 @@
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/shared/site'
+import { animePath } from '@/shared/navigation'
 import type { AnimeDetail } from '@/shared/types'
 
 type JsonLd = Record<string, unknown>
@@ -20,7 +21,7 @@ export function animeJsonLd(detail: AnimeDetail): JsonLd {
     '@type': 'TVSeries',
     name: detail.title,
     alternateName: detail.japanese || undefined,
-    url: `${SITE_URL}/anime/${detail.malId}`,
+    url: `${SITE_URL}${animePath(detail.malId)}`,
     image: detail.thumbnail || undefined,
     description: detail.synopsis || undefined,
     genre: detail.genres.length > 0 ? detail.genres.map(genre => genre.name) : undefined,

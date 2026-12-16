@@ -3,7 +3,7 @@
 import { ChevronLeft } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { canGoBack } from '@/shared/navigation'
+import { animePath, canGoBack } from '@/shared/navigation'
 
 interface LoadingShellProps {
   className?: string
@@ -76,7 +76,7 @@ export function LoadingShell({
       router.back()
       return
     }
-    if (malId) router.replace(`/anime/${malId}`)
+    if (malId) router.replace(animePath(malId))
     else router.replace('/')
   }
 

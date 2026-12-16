@@ -1,3 +1,5 @@
+import { PROBE_TIMEOUT_MS, SCRAPE_TIMEOUT_MS } from '@/server/config'
+import { fetchText } from '@/server/net/http'
 import { extractMega, isMega } from '@/modules/media/mega'
 import { extractBlogger, isBlogger } from '@/modules/extractors/blogger'
 import {
@@ -71,15 +73,11 @@ class ExtractorRegistry {
 const extractorRegistry = new ExtractorRegistry()
 
 async function fetchEmbedHtml(embedUrl: string): Promise<string> {
-  try {
-    const res = await fetch(embedUrl, {
-      headers: embedPageHeadersFor(embedUrl),
-      signal: AbortSignal.timeout(8000),
-    })
-    return await res.text()
-  } catch {
-    return ''
-  }
+  const res = await fetchText(embedUrl, {
+    headers: embedPageHeadersFor(embedUrl),
+    timeoutMs: SCRAPE_TIMEOUT_MS,
+  })
+  return res?.text ?? ''
 }
 
 async function extractFallbackHost(embedUrl: string, html: string): Promise<string | null> {
@@ -107,17 +105,11 @@ export async function probeStream(
   for (const [key, value] of Object.entries(request)) {
     if (value === '') delete request[key]
   }
-  try {
-    const res = await fetch(url, {
-      headers: request,
-      signal: AbortSignal.timeout(5000),
-    })
-    void res.body?.cancel()
-    const contentType = (res.headers.get('content-type') || '').toLowerCase()
-    return { kind: playlist || contentType.includes('mpegurl') ? 'hls' : 'file', ok: res.ok || res.status === 206 }
-  } catch {
-    return { kind: playlist ? 'hls' : 'file', ok: false }
-  }
+  const res = await fetchText(url, { headers: request, timeoutMs: PROBE_TIMEOUT_MS })
+  if (!res) return { kind: playlist ? 'hls' : 'file', ok: false }
+  const contentType = (res.headers['content-type'] || '').toLowerCase()
+  const ok = (res.status >= 200 && res.status < 300) || res.status === 206
+  return { kind: playlist || contentType.includes('mpegurl') ? 'hls' : 'file', ok }
 }
 
 export async function extractStreamUrl(embedUrl: string): Promise<string | null> {

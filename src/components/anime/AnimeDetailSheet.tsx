@@ -1,5 +1,6 @@
 'use client'
 
+import { animePath } from '@/shared/navigation'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type AnimationEvent, type ReactNode } from 'react'
 import { Drawer } from 'vaul'
@@ -45,7 +46,7 @@ export function AnimeDetailSheet({ malId, thumbnail, title, children }: AnimeDet
   }, [router])
 
   useEffect(() => {
-    const detailPath = `/anime/${malId}`
+    const detailPath = animePath(malId)
     return () => {
       const path = window.location.pathname
       if (path !== detailPath && !path.startsWith(`${detailPath}/`)) {

@@ -1,17 +1,12 @@
+import { decodeHTML } from 'entities'
 import type { TitleNames } from '@/modules/metadata/anilist'
-import { jaroWinkler, tokenSetRatio } from '@/modules/metadata/fuzzy'
+import { jaroWinkler, levenshtein, tokenSetRatio } from '@/modules/metadata/fuzzy'
 import { seasonNumber } from '@/modules/metadata/season'
-import { isMovieTitle, isSeasonTitle, movieSeasonClash } from '@/modules/metadata/title'
+import { isMovieTitle, isSeasonTitle, movieSeasonClash, normalizeTitleKey } from '@/modules/metadata/title'
 import type { MalSearchEntry } from '@/modules/metadata/types'
 
 export function decodeEntities(value: string): string {
-  return value
-    .replace(/&#0?39;|&apos;/g, "'")
-    .replace(/&quot;/g, '"')
-    .replace(/&mdash;/g, '—')
-    .replace(/&ndash;/g, '–')
-    .replace(/&amp;/g, '&')
-    .trim()
+  return decodeHTML(value).trim()
 }
 
 export function stripHtml(value: string): string {
@@ -43,25 +38,6 @@ function titleWords(value: string): Set<string> {
       .split(/\s+/)
       .filter(word => word.length >= 3 && !TITLE_STOPWORDS.has(word)),
   )
-}
-
-function normalizeTitle(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]/g, '')
-}
-
-function levenshtein(a: string, b: string): number {
-  const dp = Array.from({ length: b.length + 1 }, (_, j) => j)
-  const at = (index: number): number => dp[index] ?? 0
-  for (let i = 1; i <= a.length; i++) {
-    let prev = at(0)
-    dp[0] = i
-    for (let j = 1; j <= b.length; j++) {
-      const tmp = at(j)
-      dp[j] = Math.min(at(j) + 1, at(j - 1) + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1))
-      prev = tmp
-    }
-  }
-  return at(b.length)
 }
 
 function similarity(a: string, b: string): number {
@@ -113,9 +89,9 @@ function tokenJaccard(siteTitle: string, malTitle: string): number {
 }
 
 function isAbbrevOnBase(siteBase: string, malBase: string): boolean {
-  const site = normalizeTitle(phoneticNormalize(siteBase))
+  const site = normalizeTitleKey(phoneticNormalize(siteBase))
   const words = matchWords(malBase)
-    .map(word => normalizeTitle(phoneticNormalize(word)))
+    .map(word => normalizeTitleKey(phoneticNormalize(word)))
     .filter(word => word.length >= 2)
   if (site.length < 3 || site.length > 24 || words.length === 0) return false
   function walk(pos: number, used: number): boolean {
@@ -150,8 +126,8 @@ function stripSeasonMarker(title: string): string {
 }
 
 function baseScore(siteBase: string, malBase: string): number {
-  const siteNorm = normalizeTitle(siteBase)
-  const malNorm = normalizeTitle(malBase)
+  const siteNorm = normalizeTitleKey(siteBase)
+  const malNorm = normalizeTitleKey(malBase)
   if (!siteNorm || !malNorm) return 0
   if (siteNorm === malNorm) return 1.5
   const sim = Math.max(similarity(siteNorm, malNorm), jaroWinkler(siteNorm, malNorm))
@@ -202,8 +178,8 @@ function hasSpinoffPenalty(siteTitle: string, malTitle: string): boolean {
 function titlesMatch(siteTitle: string, malTitle: string): boolean {
   if (movieSeasonClash(siteTitle, malTitle)) return false
   if (hasSpinoffMark(siteTitle, malTitle)) return false
-  const siteNorm = normalizeTitle(siteTitle)
-  const malNorm = normalizeTitle(malTitle)
+  const siteNorm = normalizeTitleKey(siteTitle)
+  const malNorm = normalizeTitleKey(malTitle)
   if (siteNorm === malNorm) return true
   const siteSeason = seasonNumber(siteTitle)
   const malSeason = seasonNumber(malTitle)
@@ -214,8 +190,8 @@ function titlesMatch(siteTitle: string, malTitle: string): boolean {
   const malBase = stripSeasonMarker(malTitle)
   const score = baseScore(siteBase, malBase)
   const baseAligned =
-    normalizeTitle(siteBase) === normalizeTitle(malBase) ||
-    similarity(normalizeTitle(siteBase), normalizeTitle(malBase)) >= 0.6 ||
+    normalizeTitleKey(siteBase) === normalizeTitleKey(malBase) ||
+    similarity(normalizeTitleKey(siteBase), normalizeTitleKey(malBase)) >= 0.6 ||
     tokenJaccard(siteBase, malBase) >= 0.5 ||
     isAbbrevOnBase(siteBase, malBase)
   let adjusted = score
@@ -228,8 +204,8 @@ function titlesMatch(siteTitle: string, malTitle: string): boolean {
 }
 
 function matchScore(siteTitle: string, malTitle: string): number {
-  const siteNorm = normalizeTitle(siteTitle)
-  const malNorm = normalizeTitle(malTitle)
+  const siteNorm = normalizeTitleKey(siteTitle)
+  const malNorm = normalizeTitleKey(malTitle)
   const siteSeason = seasonNumber(siteTitle)
   const malSeason = seasonNumber(malTitle)
   let score = Math.max(similarity(siteNorm, malNorm), jaroWinkler(siteNorm, malNorm))

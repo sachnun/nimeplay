@@ -1,3 +1,4 @@
+import { SCRAPE_TIMEOUT_MS } from '@/server/config'
 import { asHttpUrl, isPlaceholderStreamUrl, VIDEO_UA } from '@/modules/extractors/hosts'
 
 const RPC_ID = 'WcwnYd'
@@ -78,7 +79,7 @@ export async function extractBlogger(embedUrl: string, _html: string): Promise<s
   try {
     const pageRes = await fetch(embedUrl, {
       headers: { 'User-Agent': VIDEO_UA, Accept: 'text/html,application/xhtml+xml,*/*' },
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(SCRAPE_TIMEOUT_MS),
     })
     if (!pageRes.ok) return null
     const page = await pageRes.text()
@@ -106,7 +107,7 @@ export async function extractBlogger(embedUrl: string, _html: string): Promise<s
         Referer: 'https://www.blogger.com/',
       },
       body,
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(SCRAPE_TIMEOUT_MS),
     })
     if (!rpcRes.ok) return null
 

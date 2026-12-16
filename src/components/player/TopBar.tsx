@@ -2,7 +2,7 @@
 
 import { ChevronLeft } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { canGoBack } from '@/shared/navigation'
+import { animePath, canGoBack } from '@/shared/navigation'
 
 interface TopBarProps {
   title: string
@@ -26,7 +26,7 @@ export function TopBar({
   const router = useRouter()
 
   function goBack() {
-    const detailPath = `/anime/${malId}`
+    const detailPath = animePath(malId)
     if (canGoBack()) router.back()
     else router.replace(detailPath)
   }

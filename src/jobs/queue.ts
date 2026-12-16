@@ -2,7 +2,7 @@ import { eq, sql } from 'drizzle-orm'
 import { type JobRow, jobs } from '@/server/db/schema'
 import { db } from '@/server/db/client'
 import { resultRows } from '@/server/db/rows'
-import { NetError } from '@/server/net/rate'
+import { NetError, isRetryableStatus } from '@/server/net/rate'
 
 export async function claim(
   worker: string,
@@ -63,7 +63,7 @@ export function classifyError(error: unknown): FailureKind {
   if (error instanceof NetError) return error.retryable ? 'transient' : 'permanent'
   const status = Number(String(error).match(/Failed to fetch .*?: (\d{3})\b/)?.[1])
   if (!status) return 'transient'
-  if (status === 403 || status === 408 || status === 425 || status === 429) return 'transient'
+  if (isRetryableStatus(status)) return 'transient'
   return status >= 400 && status < 500 ? 'permanent' : 'transient'
 }
 

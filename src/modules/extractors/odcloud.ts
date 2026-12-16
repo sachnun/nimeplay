@@ -1,3 +1,5 @@
+import { SCRAPE_TIMEOUT_MS } from '@/server/config'
+import { fetchText } from '@/server/net/http'
 import { getSpoofHeaders } from '@/server/net/spoof'
 import { asHttpUrl, isPlaceholderStreamUrl } from '@/modules/extractors/hosts'
 
@@ -26,14 +28,10 @@ function parseOdcloudHtml(html: string, base?: string): string | null {
 export async function extractOdcloud(embedUrl: string, html: string): Promise<string | null> {
   const direct = parseOdcloudHtml(html, embedUrl)
   if (direct) return direct
-  try {
-    const res = await fetch(embedUrl, {
-      headers: getSpoofHeaders(embedUrl, 'iframe'),
-      signal: AbortSignal.timeout(8000),
-    })
-    if (!res.ok) return null
-    return parseOdcloudHtml(await res.text(), embedUrl)
-  } catch {
-    return null
-  }
+  const res = await fetchText(embedUrl, {
+    headers: getSpoofHeaders(embedUrl, 'iframe'),
+    timeoutMs: SCRAPE_TIMEOUT_MS,
+  })
+  if (!res || res.status < 200 || res.status >= 300) return null
+  return parseOdcloudHtml(res.text, embedUrl)
 }

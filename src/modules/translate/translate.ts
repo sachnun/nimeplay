@@ -1,5 +1,6 @@
 import { Data, Duration, Effect, Schedule } from 'effect'
 import translate from 'google-translate-api-x'
+import { chunkValues } from '@/shared/utils/chunk'
 
 const DEFAULT_CHUNK_SIZE = 40
 const DEFAULT_CONCURRENCY = 3
@@ -70,10 +71,7 @@ function translateChunkWithRetry(texts: string[], options: ResolvedOptions): Eff
 
 async function translateMany(texts: string[], options: TranslateOptions = {}): Promise<(string | null)[]> {
   const resolved = resolveOptions(options)
-  const chunks: string[][] = []
-  for (let i = 0; i < texts.length; i += resolved.chunkSize) {
-    chunks.push(texts.slice(i, i + resolved.chunkSize))
-  }
+  const chunks = chunkValues(texts, resolved.chunkSize)
 
   let completed = 0
   const results = await Effect.runPromise(

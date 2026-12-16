@@ -1,3 +1,5 @@
+import { normalizeTitleKey } from '@/shared/utils/title'
+
 export type TitleCleanupRule = RegExp | [RegExp, string]
 
 export function cleanTitleWithRules(title: string, rules: TitleCleanupRule[]): string {
@@ -75,14 +77,6 @@ function episodeLabel(title: string): string {
   return title.replace(EPISODE_SUFFIX, '').replace(TRAILING_NUMBER, '').trim()
 }
 
-function labelKey(label: string): string {
-  return label
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/\p{Diacritic}/gu, '')
-    .replace(/[^a-z0-9]+/g, '')
-}
-
 function keyMatches(a: string, b: string): boolean {
   if (!a || !b) return false
   if (a === b) return true
@@ -96,7 +90,7 @@ export function keepSeriesEpisodes<T extends { title: string }>(
 ): T[] {
   const counts = new Map<string, number>()
   for (const episode of episodes) {
-    const key = labelKey(episodeLabel(episode.title))
+    const key = normalizeTitleKey(episodeLabel(episode.title))
     if (key) counts.set(key, (counts.get(key) ?? 0) + 1)
   }
   const labeled = [...counts.values()].reduce((sum, count) => sum + count, 0)
@@ -110,10 +104,10 @@ export function keepSeriesEpisodes<T extends { title: string }>(
     }
   }
   const trusted = dominantCount >= 2 && dominantCount >= labeled * 0.7
-  const seriesKey = labelKey(seriesTitle)
-  const slugKey = labelKey(seriesSlug)
+  const seriesKey = normalizeTitleKey(seriesTitle)
+  const slugKey = normalizeTitleKey(seriesSlug)
   return episodes.filter(episode => {
-    const key = labelKey(episodeLabel(episode.title))
+    const key = normalizeTitleKey(episodeLabel(episode.title))
     if (!key) return true
     if (keyMatches(key, seriesKey) || keyMatches(key, slugKey)) return true
     return trusted && keyMatches(key, dominant)

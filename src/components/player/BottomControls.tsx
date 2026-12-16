@@ -4,6 +4,7 @@ import * as Slider from '@radix-ui/react-slider'
 import { ChevronsLeft, ChevronsRight, FastForward, Maximize, Minimize, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { useRef } from 'react'
 import type { SkipTime } from '@/shared/types/player'
+import { SEEK_FIRST_STEP } from '@/player/gestures'
 import { formatTime } from '@/player/media'
 import { ProgressTrack } from '@/components/player/ProgressTrack'
 
@@ -85,7 +86,7 @@ export function BottomControls({
   }
 
   function onSeekKeydown(event: React.KeyboardEvent<HTMLElement>) {
-    const step = event.key === 'ArrowLeft' ? -5 : event.key === 'ArrowRight' ? 5 : 0
+    const step = event.key === 'ArrowLeft' ? -SEEK_FIRST_STEP : event.key === 'ArrowRight' ? SEEK_FIRST_STEP : 0
     if (!step) return
     event.preventDefault()
     event.stopPropagation()

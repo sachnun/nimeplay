@@ -8,12 +8,12 @@ import {
   type ProgressChange,
 } from '@/shared/storage'
 
-const API = '/api/v1/progress'
+import { PROGRESS_API_PATH, PROGRESS_MAX_REMOVALS } from '@/shared/progress'
+
 const OWNER_KEY = 'nimeplay:progress-owner'
 const FLUSH_DELAY_MS = 4_000
 const RETRY_DELAY_MS = 15_000
 const PULL_MIN_INTERVAL_MS = 30_000
-const MAX_REMOVALS_PER_REQUEST = 200
 
 interface ProgressResponse {
   data?: WatchProgress[]
@@ -72,7 +72,7 @@ function scheduleFlush(delay = FLUSH_DELAY_MS): void {
 }
 
 async function send(method: 'PUT' | 'DELETE' | 'GET', query = '', options: SendOptions = {}): Promise<Response> {
-  const url = `${API}${query}`
+  const url = `${PROGRESS_API_PATH}${query}`
   const init: RequestInit = { method, credentials: 'same-origin' }
   if (method === 'GET') {
     if (options.etag) init.headers = { 'if-none-match': options.etag }
@@ -100,7 +100,7 @@ async function flush(): Promise<void> {
       pendingClear = false
     }
     if (pendingRemovals.size > 0) {
-      const malIds = [...pendingRemovals].slice(0, MAX_REMOVALS_PER_REQUEST)
+      const malIds = [...pendingRemovals].slice(0, PROGRESS_MAX_REMOVALS)
       const response = await send('DELETE', `?malIds=${malIds.join(',')}`)
       if (!response.ok) throw new Error(`Remove failed: ${response.status}`)
       for (const malId of malIds) pendingRemovals.delete(malId)

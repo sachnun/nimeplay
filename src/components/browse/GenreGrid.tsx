@@ -1,5 +1,6 @@
 'use client'
 
+import { animePath, episodePath } from '@/shared/navigation'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { fetchGenrePage } from '@/shared/api'
 import { useProgressMap } from '@/shared/progress-map'
@@ -36,10 +37,10 @@ export function GenreGrid({ genreSlug, initialData }: { genreSlug: string; initi
     const latest = Number(anime.episodes?.match(/\d+/)?.[0])
     return {
       anime,
-      to: `/anime/${anime.malId}`,
+      to: animePath(anime.malId),
       badge: anime.episodes && /\d/.test(anime.episodes) ? anime.episodes : '',
       newEpisode: progress?.latestEpisode !== undefined && Number.isFinite(latest) && latest > progress.latestEpisode,
-      resumeTo: progress ? `/anime/${anime.malId}/${progress.episodeNumber}` : undefined,
+      resumeTo: progress ? episodePath(anime.malId, progress.episodeNumber) : undefined,
       subtitle: progress ? `Lanjutkan EP ${progress.episodeNumber}` : anime.date,
       progressPct: progress && progress.duration > 0 ? (progress.currentTime / progress.duration) * 100 : undefined,
     }

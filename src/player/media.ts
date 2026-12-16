@@ -1,4 +1,4 @@
-import { qualityRank } from '@/shared/utils/quality'
+import { DEFAULT_QUALITY, qualityRank } from '@/shared/utils/quality'
 import type { EpisodeMeta } from '@/shared/types/player'
 
 export function hasFiniteDuration(video: HTMLVideoElement | null | undefined) {
@@ -16,7 +16,7 @@ export function buildFallbackOrder(qualities: string[], startQuality: string): s
 }
 
 export function findDefaultQuality(episode: Pick<EpisodeMeta, 'qualities'>): string | null {
-  return buildFallbackOrder(episode.qualities, '720p')[0] ?? null
+  return buildFallbackOrder(episode.qualities, DEFAULT_QUALITY)[0] ?? null
 }
 
 export function listQualityLevels(qualities: string[]): string[] {

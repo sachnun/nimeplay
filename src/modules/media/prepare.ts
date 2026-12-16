@@ -1,6 +1,6 @@
 import { Effect } from 'effect'
 import { sourcePriority } from '@/shared/utils/mirror'
-import { qualityRank } from '@/shared/utils/quality'
+import { DEFAULT_QUALITY, qualityRank } from '@/shared/utils/quality'
 import { extractStreamUrl, probeStream } from '@/modules/extractors/registry'
 import { isPlaceholderStreamUrl } from '@/modules/extractors/hosts'
 import { megaKeyFromUrl } from '@/modules/media/mega'
@@ -38,7 +38,7 @@ function emptyPrepareResult(): PrepareResult {
 
 export function selectDefaultCandidate(mirrors: MirrorGroup[]): DefaultMirrorCandidate | null {
   const sorted = mirrors.toSorted((a, b) => qualityRank(a.quality) - qualityRank(b.quality))
-  const startIdx = sorted.findIndex(m => m.quality === '720p')
+  const startIdx = sorted.findIndex(m => m.quality === DEFAULT_QUALITY)
   const ordered = startIdx > 0 ? [...sorted.slice(startIdx), ...sorted.slice(0, startIdx)] : sorted
   for (const mirror of ordered) {
     const best = mirror.sources.toSorted((a, b) => sourcePriority(a.name) - sourcePriority(b.name))[0]

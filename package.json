@@ -18,7 +18,8 @@
     "db:seed": "tsx scripts/seed.ts",
     "postinstall": "patch-package",
     "cron": "tsx scripts/cron.ts",
-    "check:boundaries": "tsx scripts/cli/boundaries.ts"
+    "check:boundaries": "tsx scripts/cli/boundaries.ts",
+    "vendor:swagger": "tsx scripts/cli/vendor-swagger.ts"
   },
   "trustedDependencies": [
     "esbuild",
@@ -36,14 +37,17 @@
     "cheerio": "^1.2.0",
     "drizzle-orm": "^0.45.4",
     "effect": "^4.2.1",
+    "entities": "4.5.0",
     "google-translate-api-x": "10.7.3",
     "hls.js": "^1.7.4",
     "idb": "^8.0.4",
     "lucide-react": "^1.87.0",
+    "picocolors": "1.1.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-server-dom-webpack": "^19.3.1",
     "react-use-draggable-scroll": "^0.4.7",
+    "set-cookie-parser": "3.2.3",
     "tinykeys": "^4.0.1",
     "usehooks-ts": "^3.1.1",
     "vaul": "^1.1.2",
@@ -64,6 +68,7 @@
     "oxlint": "1.97.0",
     "patch-package": "^8.0.1",
     "sharp": "^0.35.6",
+    "swagger-ui-dist": "5.36.0",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
     "typescript": "7.0.2",
@@ -80,7 +85,8 @@
     "esbuild@0.25.12": true,
     "esbuild@0.28.2": true,
     "workerd@1.20261208.1": true,
-    "core-js": false
+    "core-js": false,
+    "@scarf/scarf@1.4.0": false
   },
   "overrides": {
     "zod": "^4.6.7",

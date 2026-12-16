@@ -1,5 +1,13 @@
 export const SHEET_PATH_RE = /^\/anime\/\d+\/?$/
 
+export function animePath(malId: number): string {
+  return `/anime/${malId}`
+}
+
+export function episodePath(malId: number, episodeNumber: number): string {
+  return `/anime/${malId}/${episodeNumber}`
+}
+
 const HISTORY_INDEX_KEY = '__vinext_historyIndex'
 
 function readHistoryIndex(): number | null {

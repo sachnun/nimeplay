@@ -1,14 +1,15 @@
 import { Effect } from 'effect'
 import { encodeSourceRef } from '@/modules/sources/ref'
+import { DEFAULT_QUALITY } from '@/shared/utils/quality'
 import { Http } from '@/server/net/http'
+import { envUrl } from '@/server/config'
 import { keepSeriesEpisodes } from '@/modules/sources/shared'
 import type { AnimeSource, EpisodeData, ListResult, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from '@/modules/sources/types'
 
-const SITE_BASE = 'https://api.nakanime.my.id'
-const API_BASE = 'https://anime.nakanime.my.id/api'
+const SITE_BASE = envUrl('NAKANIME_SITE_URL', 'https://api.nakanime.my.id')
+const API_BASE = envUrl('NAKANIME_API_URL', 'https://anime.nakanime.my.id/api')
 const REQUEST_TIMEOUT_MS = 8000
 const QUALITY_RE = /^\d{3,4}p$/i
-const DEFAULT_QUALITY = '720p'
 
 interface ApiEnvelope<T> {
   data?: T

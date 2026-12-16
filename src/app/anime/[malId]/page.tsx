@@ -7,6 +7,7 @@ import { animeDetail } from '@/modules/read-model'
 import { animeMetadata } from '@/modules/catalog/metadata'
 import { preloadPoster } from '@/server/preload'
 import { animeJsonLd, breadcrumbJsonLd } from '@/modules/catalog/structured-data'
+import { animePath } from '@/shared/navigation'
 
 type AnimePageProps = { params: Promise<{ malId: string }> }
 
@@ -39,7 +40,7 @@ async function AnimePageContent({ params }: { params: AnimePageProps['params'] }
       <JsonLd
         data={breadcrumbJsonLd([
           { name: 'Beranda', path: '/' },
-          { name: detail.title, path: `/anime/${detail.malId}` },
+          { name: detail.title, path: animePath(detail.malId) },
         ])}
       />
       <AnimeDetailContent anime={detail} />

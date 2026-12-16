@@ -1,9 +1,11 @@
+import { SCRAPE_TIMEOUT_MS } from '@/server/config'
+import { Result } from 'effect'
+import { Base64 } from 'effect/encoding'
 import { createCtrCipher } from '@/server/crypto/cipher'
 import { md5Hex } from '@/server/crypto/md5'
-import { asHttpUrl, isPlaceholderStreamUrl, VIDEO_UA } from '@/modules/extractors/hosts'
+import { asHttpUrl, isPlaceholderStreamUrl, upstreamHeadersFor } from '@/modules/extractors/hosts'
 
 const DATAS_RE = /const\s+datas\s*=\s*"([^"]+)"/
-const ABYSS_REFERER = 'https://abyss.to/'
 
 interface HydraxDatas {
   user_id?: number
@@ -62,15 +64,8 @@ async function aesCtr(key: Uint8Array, data: Uint8Array, mode: 'encrypt' | 'decr
   return mode === 'encrypt' ? cipher.encrypt(iv, data) : cipher.decrypt(iv, data)
 }
 
-function toBinary(value: Uint8Array): string {
-  let out = ''
-  for (const byte of value) out += String.fromCharCode(byte)
-  return out
-}
-
 function doubleBase64(value: Uint8Array): string {
-  const first = btoa(toBinary(value)).replace(/=/g, '')
-  return btoa(first).replace(/=/g, '')
+  return Base64.encodeUnpadded(Base64.encodeUnpadded(value))
 }
 
 function qualityRank(source: HydraxSource): number {
@@ -107,8 +102,8 @@ async function soraUrl(datas: HydraxDatas, media: HydraxMedia, source: HydraxSou
 async function followToFinal(url: string): Promise<string | null> {
   try {
     const res = await fetch(url, {
-      headers: { Referer: ABYSS_REFERER, 'User-Agent': VIDEO_UA, Range: 'bytes=0-0' },
-      signal: AbortSignal.timeout(8000),
+      headers: upstreamHeadersFor(url, 'bytes=0-0'),
+      signal: AbortSignal.timeout(SCRAPE_TIMEOUT_MS),
     })
     void res.body?.cancel()
     if (!res.ok && res.status !== 206) return null
@@ -122,9 +117,11 @@ export async function extractHydrax(_embedUrl: string, html: string): Promise<st
   const encoded = html.match(DATAS_RE)?.[1]
   if (!encoded) return null
 
+  const decoded = Base64.decodeLenient(encoded)
+  if (Result.isFailure(decoded)) return null
   let datas: HydraxDatas
   try {
-    datas = JSON.parse(atob(encoded)) as HydraxDatas
+    datas = JSON.parse(new TextDecoder().decode(decoded.success)) as HydraxDatas
   } catch {
     return null
   }

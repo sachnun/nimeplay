@@ -1,9 +1,11 @@
 import { Cache, Context, Duration, Effect, Exit, Layer, Request, RequestResolver, Result } from 'effect'
 import { ManagedRuntime } from 'effect'
 import { proxyFetch } from '@/modules/media/proxy'
+import { chunkValues } from '@/shared/utils/chunk'
+import { envUrl } from '@/server/config'
 import { runGuarded, retryAfterMs } from '@/server/net/rate'
 
-const ANILIST_URL = 'https://graphql.anilist.co'
+const ANILIST_FALLBACK_URL = 'https://graphql.anilist.co'
 const FETCH_TIMEOUT_MS = 20000
 const CACHE_CAPACITY = 10_000
 const SEARCH_TTL = Duration.hours(6)
@@ -85,11 +87,12 @@ const AniListTransportLive = Layer.succeed(
   AniListTransport.of({
     graphql: (query, variables) =>
       Effect.gen(function* () {
+        const url = envUrl('ANILIST_URL', ANILIST_FALLBACK_URL)
         const result = yield* Effect.result(
           runGuarded({
-            url: ANILIST_URL,
+            url,
             task: signal =>
-              proxyFetch(ANILIST_URL, {
+              proxyFetch(url, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
                 body: JSON.stringify({ query, variables }),
@@ -187,12 +190,6 @@ export function aliasMediaQuery(count: number): string {
   return `query (${variables}) {\n${fields}\n}`
 }
 
-function chunk<T>(items: T[], size: number): T[][] {
-  const out: T[][] = []
-  for (let index = 0; index < items.length; index += size) out.push(items.slice(index, index + size))
-  return out
-}
-
 class AniListSearchRequest extends Request.Class<{ readonly search: string }, AniListSearchMedia[], never, never> {}
 class AniListMediaRequest extends Request.Class<{ readonly idMal: number }, AniListMedia | null, never, never> {}
 
@@ -222,7 +219,7 @@ export class AniList extends Context.Service<AniList, AniListShape>()('app/AniLi
 
       const searchResolver = RequestResolver.make<AniListSearchRequest>(
         Effect.fnUntraced(function* (entries) {
-          for (const group of chunk([...entries], MAX_SEARCH_ALIASES)) {
+          for (const group of chunkValues([...entries], MAX_SEARCH_ALIASES)) {
             const variables: Record<string, string> = {}
             group.forEach((entry, index) => {
               variables[`s${index}`] = entry.request.search
@@ -240,7 +237,7 @@ export class AniList extends Context.Service<AniList, AniListShape>()('app/AniLi
 
       const mediaResolver = RequestResolver.make<AniListMediaRequest>(
         Effect.fnUntraced(function* (entries) {
-          for (const group of chunk([...entries], MAX_MEDIA_ALIASES)) {
+          for (const group of chunkValues([...entries], MAX_MEDIA_ALIASES)) {
             const data = yield* loadMedia(group.map(entry => entry.request.idMal))
             if (data === null) {
               for (const entry of group) {

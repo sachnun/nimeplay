@@ -3,12 +3,13 @@ import { Effect, Ref } from 'effect'
 import { proxyUrl } from '@/modules/media/proxy'
 import { encodeSourceRef } from '@/modules/sources/ref'
 import { Http } from '@/server/net/http'
+import { envUrl } from '@/server/config'
 import { getSpoofHeaders } from '@/server/net/spoof'
 import { cleanTitleWithRules, type TitleCleanupRule } from '@/modules/sources/shared'
 import type { AnimeSource, EpisodeData, ListResult, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from '@/modules/sources/types'
 
-const ENTRY_URL = 'https://sokuja.net'
-const CANONICAL_URL = 'https://x6.sokuja.uk'
+const ENTRY_URL = envUrl('SOKUJA_ENTRY_URL', 'https://sokuja.net')
+const CANONICAL_URL = envUrl('SOKUJA_BASE_URL', 'https://x6.sokuja.uk')
 const TIMEOUT_MS = 12000
 
 const baseUrlRef = Ref.makeUnsafe<string | null>(null)

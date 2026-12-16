@@ -4,6 +4,8 @@ import { decodeEntities, matchTitleOf, stripHtml, titleOf, titlesOf } from '@/mo
 import { cleanSynopsis } from '@/modules/metadata/synopsis'
 import type { MalAnime, MalAnimeRelation, MalCharacter, MalSearchEntry } from '@/modules/metadata/types'
 
+const JST_OFFSET_SECONDS = 9 * 3600
+
 const RELATION_PRIORITY: Record<MalAnimeRelation['relation'], number> = {
   prequel: 0,
   sequel: 1,
@@ -24,7 +26,7 @@ function seasonYear(media: Pick<AniListMedia, 'seasonYear' | 'startDate'>): numb
 
 function airDay(airingAt: number | null | undefined): number | null {
   if (!airingAt) return null
-  const weekday = new Date((airingAt + 9 * 3600) * 1000).getUTCDay()
+  const weekday = new Date((airingAt + JST_OFFSET_SECONDS) * 1000).getUTCDay()
   return (weekday + 6) % 7
 }
 

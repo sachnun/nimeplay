@@ -4,11 +4,10 @@ import { authSession } from '@/server/auth/server'
 import { watchProgress } from '@/server/db/schema'
 import { db } from '@/server/db/client'
 import { decode, MalIdParam } from '@/server/http/validate'
+import { PROGRESS_MAX_ITEMS, PROGRESS_MAX_REMOVALS } from '@/shared/progress'
 
 export const dynamic = 'force-dynamic'
 
-const MAX_ITEMS = 500
-const MAX_REMOVALS = 200
 const MAX_SECONDS = 1e7
 const NO_STORE = { 'cache-control': 'private, no-store' } as const
 
@@ -75,7 +74,7 @@ function parseRemovals(params: URLSearchParams): number[] {
     const malId = decode(MalIdParam, value)
     if (malId === null) continue
     ids.add(malId)
-    if (ids.size >= MAX_REMOVALS) break
+    if (ids.size >= PROGRESS_MAX_REMOVALS) break
   }
   return [...ids]
 }
@@ -134,7 +133,7 @@ export async function PUT(request: Request): Promise<Response> {
   if (!userId) return unauthorized()
   const body = decode(progressBody, await request.json().catch(() => null))
   if (!body) return Response.json({ error: 'Invalid body' }, { status: 400, headers: NO_STORE })
-  if (body.items.length > MAX_ITEMS) {
+  if (body.items.length > PROGRESS_MAX_ITEMS) {
     return Response.json({ error: 'Too many items' }, { status: 400, headers: NO_STORE })
   }
 

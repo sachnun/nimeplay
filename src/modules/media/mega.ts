@@ -1,6 +1,7 @@
 import { createCtrCipher } from '@/server/crypto/cipher'
 import { upstreamHeadersFor } from '@/modules/extractors/hosts'
 import { fromBase64Url } from '@/server/crypto/base64url'
+import { SCRAPE_TIMEOUT_MS } from '@/server/config'
 
 const API_HOST = 'g.api.mega.co.nz'
 const CDN_SUFFIX = 'userstorage.mega.co.nz'
@@ -38,7 +39,7 @@ async function resolveMegaDownload(handle: string): Promise<string | null> {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify([{ a: 'g', p: handle, g: 1 }]),
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(SCRAPE_TIMEOUT_MS),
     })
     if (!res.ok) return null
     const data = (await res.json()) as { g?: string }[]

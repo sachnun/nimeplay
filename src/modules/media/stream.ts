@@ -1,19 +1,7 @@
+import { STREAM_FILE_EXTENSIONS } from '@/shared/utils/media'
 import { createStreamToken, isStreamToken, readStreamToken, STREAM_TOKEN_TTL_MS } from '@/modules/media/stream-token'
 
 const STREAM_PATH = '/api/stream'
-const FILE_EXTENSIONS = new Set([
-  'm3u8',
-  'ts',
-  'mp4',
-  'm4v',
-  'mkv',
-  'webm',
-  'mov',
-  'm4s',
-  'aac',
-  'vtt',
-  'key',
-])
 
 export async function openStreamRequest(
   value: string,
@@ -34,7 +22,7 @@ function pathnameOf(rawUrl: string): string {
 
 function streamFileExtension(rawUrl: string, fallback = 'ts'): string {
   const ext = pathnameOf(rawUrl).toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] ?? ''
-  return FILE_EXTENSIONS.has(ext) ? ext : fallback
+  return STREAM_FILE_EXTENSIONS.has(ext) ? ext : fallback
 }
 
 function proxiedStreamPath(token: string, extension?: string): string {

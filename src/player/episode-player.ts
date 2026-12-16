@@ -1,10 +1,10 @@
 import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from 'react'
-import { fetchEpisodeInfo, fetchEpisodeStream } from '@/shared/api'
+import { fetchEpisodeInfo, fetchEpisodeStream, fetchSkipTimes } from '@/shared/api'
 import type { EpisodeInfo, EpisodeMeta, SkipTime } from '@/shared/types/player'
 import { attachNativeSource, lockPlayerOrientation, shouldSkipSegment, type SeekIndicator } from '@/player/dom'
 import { bufferedEndAt, findDefaultQuality, hasFiniteDuration, listQualityLevels } from '@/player/media'
 import { ControlsVisibility } from '@/player/controls'
-import { GestureController } from '@/player/gestures'
+import { GestureController, SEEK_FIRST_STEP, VOLUME_STEP } from '@/player/gestures'
 import { createPlayerKeyHandler } from '@/player/keys'
 import { HlsAttachment } from '@/player/hls-player'
 import { AutoNextCountdown } from '@/player/countdown'
@@ -14,7 +14,10 @@ import { mediaArtwork, setMediaPlaybackState, updateMediaMetadata } from '@/play
 import { SourceResolution } from '@/player/source-resolution'
 import { fetchEpisodeInfoWithRetry } from '@/player/episode-info'
 import { installMediaHandlers } from '@/player/media-controls'
-import { fetchSkipTimes } from '@/shared/skip'
+
+import { LOADING_LOAD_VIDEO, LOADING_PREPARE_EPISODE, LOADING_PREPARE_PLAYER } from '@/player/messages'
+import { episodePath } from '@/shared/navigation'
+import { SITE_NAME } from '@/shared/site'
 import { getAutoSkip, getEpisodeStatus, progressKey, saveProgress, setAutoSkip } from '@/shared/storage'
 
 export interface EpisodePlayerProps {
@@ -77,7 +80,7 @@ export class EpisodePlayer {
   directKind: 'hls' | 'file' | null = null
   resolving = true
   videoLoading = true
-  loadingMessage = 'Menyiapkan player...'
+  loadingMessage = LOADING_PREPARE_PLAYER
   skipTimes: SkipTime[] = []
   autoSkip = false
   isPlaying = false
@@ -157,15 +160,15 @@ export class EpisodePlayer {
     this.keys = createPlayerKeyHandler({
       togglePlay: () => this.togglePlay(),
       seekBackward: () => {
-        this.seekRelative(-5)
-        this.gestures.showSeekFeedback('left', 5)
+        this.seekRelative(-SEEK_FIRST_STEP)
+        this.gestures.showSeekFeedback('left', SEEK_FIRST_STEP)
       },
       seekForward: () => {
-        this.seekRelative(5)
-        this.gestures.showSeekFeedback('right', 5)
+        this.seekRelative(SEEK_FIRST_STEP)
+        this.gestures.showSeekFeedback('right', SEEK_FIRST_STEP)
       },
-      volumeUp: () => this.gestures.changeVolume((this.videoRef?.volume ?? 1) + 0.1),
-      volumeDown: () => this.gestures.changeVolume((this.videoRef?.volume ?? 1) - 0.1),
+      volumeUp: () => this.gestures.changeVolume((this.videoRef?.volume ?? 1) + VOLUME_STEP),
+      volumeDown: () => this.gestures.changeVolume((this.videoRef?.volume ?? 1) - VOLUME_STEP),
       toggleMute: () => this.gestures.toggleMute(),
       toggleFullscreen: () => {
         void this.toggleFullscreen()
@@ -351,7 +354,7 @@ export class EpisodePlayer {
       } catch {}
       return
     }
-    this.loadingMessage = 'Memuat video...'
+    this.loadingMessage = LOADING_LOAD_VIDEO
     this.videoLoading = true
     this.emit()
     this.hlsAttachment.destroy()
@@ -427,35 +430,6 @@ export class EpisodePlayer {
     }
     this.emit()
   }
-
-  private handleKeyboardShortcut = (event: KeyboardEvent): boolean => {
-    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
-    const vol = this.videoRef?.volume ?? 1
-    const shortcuts: Record<string, () => void> = {
-      ' ': this.togglePlay,
-      k: this.togglePlay,
-      ArrowLeft: () => {
-        this.seekRelative(-5)
-        this.gestures.showSeekFeedback('left', 5)
-      },
-      ArrowRight: () => {
-        this.seekRelative(5)
-        this.gestures.showSeekFeedback('right', 5)
-      },
-      ArrowUp: () => this.gestures.changeVolume(vol + 0.1),
-      ArrowDown: () => this.gestures.changeVolume(vol - 0.1),
-      m: this.gestures.toggleMute,
-      f: () => {
-        void this.toggleFullscreen()
-      },
-    }
-    const handler = shortcuts[key]
-    if (!handler) return false
-    event.preventDefault()
-    handler()
-    return true
-  }
-
 
   private artwork(): MediaImage[] {
     return mediaArtwork('', this.props.animeThumbnail)
@@ -567,7 +541,7 @@ export class EpisodePlayer {
     this.gestures.isSeeking = false
     this.gestures.seekIndicator = null
     this.resolving = true
-    this.loadingMessage = 'Menyiapkan player...'
+    this.loadingMessage = LOADING_PREPARE_PLAYER
     this.controls.prepareStartHide()
     this.resetSkip()
     this.gestures.clear()
@@ -622,7 +596,7 @@ export class EpisodePlayer {
     if (this.resolving) return
     if (this.episode.qualities.length === 0) {
       this.resolving = true
-      this.loadingMessage = 'Menyiapkan player...'
+      this.loadingMessage = LOADING_PREPARE_PLAYER
       this.emit()
       void this.hydrateEpisodeSources()
       return
@@ -636,7 +610,7 @@ export class EpisodePlayer {
     this.resolution.invalidate()
     this.resetEpoch++
     this.resolving = true
-    this.loadingMessage = 'Menyiapkan episode...'
+    this.loadingMessage = LOADING_PREPARE_EPISODE
     this.directUrl = null
     this.directKind = null
     this.autoPlayOnLoad = shouldAutoPlay
@@ -658,15 +632,15 @@ export class EpisodePlayer {
     }
     this.episode = { title: data.episode.title, qualities: data.episode.qualities }
     this.currentEpisodeNum = data.episodeNumber
-    this.onReplaceUrl(`/anime/${this.props.malId}/${data.episodeNumber}`)
-    document.title = `${data.episode.title} - Nimeplay`
+    this.onReplaceUrl(episodePath(this.props.malId, data.episodeNumber))
+    document.title = `${data.episode.title} - ${SITE_NAME}`
     this.emit()
     this.loadEpisodeSource()
   }
 
   navigateEpisode = (epNum: number): void => {
     if (this.isFullscreen) void this.loadEpisodeInPlace(epNum, Boolean(this.videoRef && !this.videoRef.paused))
-    else this.onNavigate(`/anime/${this.props.malId}/${epNum}`)
+    else this.onNavigate(episodePath(this.props.malId, epNum))
   }
 
   cancelAutoNext = (): void => {
@@ -677,7 +651,7 @@ export class EpisodePlayer {
     this.countdown.cancel()
     if (!this.nextEpisode) return
     if (this.isFullscreen) void this.loadEpisodeInPlace(this.nextEpisode.num, true)
-    else this.onNavigate(`/anime/${this.props.malId}/${this.nextEpisode.num}`)
+    else this.onNavigate(episodePath(this.props.malId, this.nextEpisode.num))
     this.emit()
   }
 

@@ -1,29 +1,11 @@
-import { getSpoofHeaders } from '@/server/net/spoof'
-
-const HTML_ENTITIES: Record<string, string> = {
-  amp: '&',
-  apos: "'",
-  gt: '>',
-  lt: '<',
-  nbsp: ' ',
-  quot: '"',
-}
-
-function decodeHtmlEntities(value: string): string {
-  if (!value.includes('&')) return value
-  return value.replace(/&(#[0-9]+|#x[0-9a-fA-F]+|[a-zA-Z]+);/g, (match, entity: string) => {
-    if (entity.startsWith('#')) {
-      const code =
-        entity[1]?.toLowerCase() === 'x' ? Number.parseInt(entity.slice(2), 16) : Number.parseInt(entity.slice(1), 10)
-      return Number.isInteger(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match
-    }
-    return HTML_ENTITIES[entity] ?? match
-  })
-}
+import { SCRAPE_TIMEOUT_MS } from '@/server/config'
+import { decodeHTML } from 'entities'
+import { fetchText } from '@/server/net/http'
+import { CHROME_USER_AGENT, getSpoofHeaders } from '@/server/net/spoof'
 
 export function asHttpUrl(value: string | null | undefined, base?: string): string | null {
   if (!value) return null
-  const trimmed = decodeHtmlEntities(value).trim()
+  const trimmed = decodeHTML(value).trim()
   if (!trimmed) return null
   if (trimmed.startsWith('blob:') || trimmed.startsWith('data:') || trimmed.startsWith('javascript:')) return null
   try {
@@ -124,12 +106,7 @@ export async function extractFiledon(_embedUrl: string, html: string): Promise<s
   try {
     const raw = match[1]
     if (!raw) return null
-    const decoded = raw
-      .replace(/&quot;/g, '"')
-      .replace(/&amp;/g, '&')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&#039;/g, "'")
+    const decoded = decodeHTML(raw)
     const page = JSON.parse(decoded)
     const url = page?.props?.url
     if (typeof url !== 'string' || !url.includes('r2.cloudflarestorage.com')) return null
@@ -191,15 +168,11 @@ export function isYuplod(url: string): boolean {
 }
 
 async function fetchNestedHtml(url: string, referer: string): Promise<string> {
-  try {
-    const res = await fetch(url, {
-      headers: embedPageHeadersFor(referer),
-      signal: AbortSignal.timeout(8000),
-    })
-    return await res.text()
-  } catch {
-    return ''
-  }
+  const res = await fetchText(url, {
+    headers: embedPageHeadersFor(referer),
+    timeoutMs: SCRAPE_TIMEOUT_MS,
+  })
+  return res?.text ?? ''
 }
 
 function resolveNestedSrc(src: string, base: string): string | null {
@@ -252,8 +225,7 @@ export function needsUpstreamReferer(url: string): boolean {
   return upstreamRefererFor(url) !== null
 }
 
-export const VIDEO_UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+export const VIDEO_UA = CHROME_USER_AGENT
 
 export function embedPageHeadersFor(url: string): Record<string, string> {
   return { ...getSpoofHeaders(url, 'iframe'), 'User-Agent': VIDEO_UA }

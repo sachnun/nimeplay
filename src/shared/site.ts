@@ -8,6 +8,10 @@ export function formatAnimeTitle(title: string, japanese?: string): string {
   return japanese ? `${title} (${japanese})` : title
 }
 
+export function episodeTitle(title: string, episode: number): string {
+  return `${title} Episode ${episode}`
+}
+
 export function episodeDescription(title: string, episode: number): string {
   return `Stream ${title} episode ${episode} on ${SITE_NAME} without ads, comments, or popups.`
 }

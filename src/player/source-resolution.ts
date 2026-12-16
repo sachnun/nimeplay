@@ -2,13 +2,14 @@ import { delay } from '@/player/delay'
 import { buildFallbackOrder } from '@/player/media'
 import { RECOVERY_COOLDOWN_MS } from '@/player/dom'
 import type { EpisodeStream } from '@/shared/types/player'
+import { LOADING_PREPARE_PLAYER, LOADING_RESTART, LOADING_TRY_OTHER_SOURCE } from '@/player/messages'
 
 const RESOLUTION_ROUNDS = 2
 const RESOLUTION_RETRIES = 1
 const RESOLUTION_RETRY_DELAY_MS = 1500
-const OTHER_SOURCE_MESSAGE = 'Mencoba sumber video lain...'
-const PREPARING_MESSAGE = 'Menyiapkan player...'
-const RESTARTING_MESSAGE = 'Menyiapkan ulang...'
+const OTHER_SOURCE_MESSAGE = LOADING_TRY_OTHER_SOURCE
+const PREPARING_MESSAGE = LOADING_PREPARE_PLAYER
+const RESTARTING_MESSAGE = LOADING_RESTART
 
 export interface ResolutionHost {
   qualities(): string[]

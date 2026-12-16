@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { useDebounceValue, useMediaQuery } from 'usehooks-ts'
 import { searchAnime } from '@/shared/api'
-import { scrollOnNavigate } from '@/shared/navigation'
+import { animePath, scrollOnNavigate } from '@/shared/navigation'
 
 interface SearchBarProps {
   open: boolean
@@ -110,9 +110,9 @@ export function SearchBar({ open, onclose, onopen, genreSlug }: SearchBarProps) 
               {results.map(result => (
                 <Link
                   key={result.malId}
-                  href={`/anime/${result.malId}`}
+                  href={animePath(result.malId)}
                   prefetch={false}
-                  scroll={scrollOnNavigate(`/anime/${result.malId}`)}
+                  scroll={scrollOnNavigate(animePath(result.malId))}
                   className="flex items-center gap-3 px-2 py-2.5 hover:bg-zinc-800/50 rounded-lg transition-colors"
                   onClick={onclose}
                 >

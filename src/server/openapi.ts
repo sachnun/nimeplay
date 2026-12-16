@@ -1,3 +1,5 @@
+import { SITE_NAME } from '@/shared/site'
+
 const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` })
 
 const json = (schema: unknown) => ({ 'application/json': { schema } })
@@ -236,7 +238,7 @@ const components = {
 
 export const openApiDocument = {
   openapi: '3.0.3',
-  info: { title: 'Nimeplay API', version: '1.0.0' },
+  info: { title: `${SITE_NAME} API`, version: '1.0.0' },
   tags: [{ name: 'Anime' }, { name: 'Genre' }],
   components,
   paths: {

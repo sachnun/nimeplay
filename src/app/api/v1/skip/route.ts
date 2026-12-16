@@ -1,7 +1,10 @@
 import { Schema } from 'effect'
 import { fetchText } from '@/server/net/http'
+import { envUrl } from '@/server/config'
 import { jsonError } from '@/server/http/responses'
 import { decode } from '@/server/http/validate'
+
+const ANISKIP_FALLBACK_URL = 'https://api.aniskip.com'
 
 const ANISKIP_TIMEOUT_MS = 6000
 const SKIP_TYPES = ['op', 'ed', 'mixed-op', 'mixed-ed', 'recap'] as const
@@ -37,7 +40,8 @@ async function requestSkipTimes(malId: number, episode: number, episodeLength: n
   const params = new URLSearchParams()
   for (const type of SKIP_TYPES) params.append('types', type)
   params.append('episodeLength', String(Math.floor(episodeLength)))
-  const url = `https://api.aniskip.com/v2/skip-times/${malId}/${episode}?${params.toString()}`
+  const baseUrl = envUrl('ANISKIP_BASE_URL', ANISKIP_FALLBACK_URL)
+  const url = `${baseUrl}/v2/skip-times/${malId}/${episode}?${params.toString()}`
   const response = await fetchText(url, { timeoutMs: ANISKIP_TIMEOUT_MS })
   if (response?.status !== 200) return []
   try {

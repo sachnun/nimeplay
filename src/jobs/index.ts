@@ -8,11 +8,12 @@ import type { Http } from '@/server/net/http'
 import { getSources } from '@/modules/sources/registry'
 import { blockedSources, recordFailure, recordSuccess, sourceOf } from '@/modules/sources/guard'
 import { alert } from './alert'
+import { envPositiveInt } from '@/server/config'
 import { claim, classifyError, complete, fail, prune, releaseStale } from './queue'
 import { backfillMissingRelations, refreshSourceBySlug, runBackfill, runOngoingSync } from './refresh'
 
 const BATCH = 64
-const JOB_CONCURRENCY = Math.max(1, Number(process.env.JOB_CONCURRENCY ?? 8))
+const JOB_CONCURRENCY = envPositiveInt('JOB_CONCURRENCY', 8)
 const STALE_MS = 15 * 60 * 1000
 const DONE_TTL_MS = 24 * 60 * 60 * 1000
 const DEAD_TTL_MS = 14 * 24 * 60 * 60 * 1000

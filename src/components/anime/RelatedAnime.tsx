@@ -1,5 +1,6 @@
 'use client'
 
+import { animePath, episodePath } from '@/shared/navigation'
 import { useProgressMap } from '@/shared/progress-map'
 import type { AnimeRelation } from '@/shared/types'
 import { AnimePosterCard } from '@/components/anime/AnimePosterCard'
@@ -30,12 +31,12 @@ export function RelatedAnime({ relations }: { relations: AnimeRelation[] }) {
           return (
             <AnimePosterCard
               key={relation.malId}
-              to={`/anime/${relation.malId}`}
+              to={animePath(relation.malId)}
               thumbnail={relation.thumbnail}
               title={relation.title}
               badge={badge}
               subtitle={progress ? `Lanjutkan EP ${progress.episodeNumber}` : relation.season}
-              resumeTo={progress ? `/anime/${relation.malId}/${progress.episodeNumber}` : undefined}
+              resumeTo={progress ? episodePath(relation.malId, progress.episodeNumber) : undefined}
               progressPct={progress && progress.duration > 0 ? (progress.currentTime / progress.duration) * 100 : undefined}
               priority={index < 6}
               hardNavigate

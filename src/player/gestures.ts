@@ -21,6 +21,7 @@ export interface GestureHost {
 export const SPEED_BOOST_RATE = 2
 export const SEEK_FIRST_STEP = 5
 export const SEEK_SPAM_STEP = 10
+export const VOLUME_STEP = 0.1
 
 export class GestureController {
   isSeeking = false

@@ -9,7 +9,7 @@ import { getSources } from '@/modules/sources/registry'
 import { blockedSources, recordFailure, recordSuccess, sourceOf } from '@/modules/sources/guard'
 import { alert } from './alert'
 import { claim, classifyError, complete, fail, prune, releaseStale } from './queue'
-import { refreshSourceBySlug, runBackfill, runOngoingSync } from './refresh'
+import { backfillMissingRelations, refreshSourceBySlug, runBackfill, runOngoingSync } from './refresh'
 
 const BATCH = 64
 const JOB_CONCURRENCY = Math.max(1, Number(process.env.JOB_CONCURRENCY ?? 8))
@@ -128,5 +128,6 @@ export function runCatalog(): Effect.Effect<void, never, Http | AniList> {
     })
     yield* Effect.promise(() => seedRefreshJobs(startedAt))
     yield* drain()
+    yield* backfillMissingRelations()
   })
 }

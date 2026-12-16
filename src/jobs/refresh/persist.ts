@@ -7,7 +7,7 @@ import { warn } from '@/server/logger'
 import { fetchMalAnime } from '@/modules/metadata/lookup'
 import { translateSynopsis } from '@/modules/metadata/synopsis'
 import { normalizeTitleKey } from '@/modules/metadata/title'
-import type { MalAnime } from '@/modules/metadata/types'
+import type { MalAnime, MalAnimeRelation } from '@/modules/metadata/types'
 import { isValidMediaKey, type MediaRef, mediaRef } from '@/modules/media/storage'
 import { ingestMedia } from '@/modules/media/ingest'
 import type { AnimeSource } from '@/modules/sources/types'
@@ -301,18 +301,20 @@ export async function animeHasRelations(animeId: number): Promise<boolean> {
   return row?.present === true
 }
 
-export async function refreshCanonicalRelations(animeId: number): Promise<boolean> {
-  const [row] = await db()
-    .select({ malId: anime.malId, extra: anime.extra })
-    .from(anime)
+export async function saveAnimeRelations(animeId: number, relations: MalAnimeRelation[]): Promise<void> {
+  const [row] = await db().select({ extra: anime.extra }).from(anime).where(eq(anime.id, animeId)).limit(1)
+  if (!row) return
+  await db()
+    .update(anime)
+    .set({ extra: { ...row.extra, relations }, updatedAt: new Date() })
     .where(eq(anime.id, animeId))
-    .limit(1)
+}
+
+export async function refreshCanonicalRelations(animeId: number): Promise<boolean> {
+  const [row] = await db().select({ malId: anime.malId }).from(anime).where(eq(anime.id, animeId)).limit(1)
   if (!row) return false
   const mal = await fetchMalAnime(row.malId)
   if (!mal) return false
-  await db()
-    .update(anime)
-    .set({ extra: { ...row.extra, relations: mal.relations }, updatedAt: new Date() })
-    .where(eq(anime.id, animeId))
+  await saveAnimeRelations(animeId, mal.relations)
   return true
 }

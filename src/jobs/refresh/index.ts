@@ -10,6 +10,7 @@ import type { AniList } from '@/modules/metadata/anilist'
 import type { Http } from '@/server/net/http'
 import type { AnimeSource, ScrapedAnimeDetail } from '@/modules/sources/types'
 import { backfillCompleted, syncOngoingCatalog } from './catalog'
+export { backfillMissingRelations } from './relations'
 import {
   animeHasRelations,
   getSourceRow,

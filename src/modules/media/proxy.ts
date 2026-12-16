@@ -1,4 +1,4 @@
-const PROXY = 'http://unroxy.koyeb.app'
+const PROXY = 'https://unroxy.koyeb.app'
 const DEFAULT_POOL = 'sg'
 const POOL_OVERRIDES: [string, string][] = [
   ['sokuja.net', 'pl'],

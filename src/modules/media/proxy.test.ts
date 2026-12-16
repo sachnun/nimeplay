@@ -7,12 +7,12 @@ describe('proxyUrl', () => {
   })
 
   test('routes through the default pool when forced', () => {
-    expect(proxyUrl('https://example.com/a.mp4', true)).toBe('http://unroxy.koyeb.app/sg/https://example.com/a.mp4')
+    expect(proxyUrl('https://example.com/a.mp4', true)).toBe('https://unroxy.koyeb.app/sg/https://example.com/a.mp4')
   })
 
   test('uses the host override pool', () => {
-    expect(proxyUrl('https://sokuja.net/a', true)).toBe('http://unroxy.koyeb.app/pl/https://sokuja.net/a')
-    expect(proxyUrl('https://cdn.sokuja.uk/a', true)).toBe('http://unroxy.koyeb.app/pl/https://cdn.sokuja.uk/a')
+    expect(proxyUrl('https://sokuja.net/a', true)).toBe('https://unroxy.koyeb.app/pl/https://sokuja.net/a')
+    expect(proxyUrl('https://cdn.sokuja.uk/a', true)).toBe('https://unroxy.koyeb.app/pl/https://cdn.sokuja.uk/a')
   })
 
   test('bypasses blocked hosts', () => {
@@ -28,12 +28,12 @@ describe('proxyUrl', () => {
   })
 
   test('keeps regionless hosts out of the pool path', () => {
-    expect(proxyUrl('https://anilist.co/graphql', true)).toBe('http://unroxy.koyeb.app/https://anilist.co/graphql')
+    expect(proxyUrl('https://anilist.co/graphql', true)).toBe('https://unroxy.koyeb.app/https://anilist.co/graphql')
   })
 
   test('does not treat a lookalike host as an override', () => {
     expect(proxyUrl('https://sokuja.net.evil.example/a', true)).toBe(
-      'http://unroxy.koyeb.app/sg/https://sokuja.net.evil.example/a',
+      'https://unroxy.koyeb.app/sg/https://sokuja.net.evil.example/a',
     )
   })
 
@@ -43,7 +43,7 @@ describe('proxyUrl', () => {
 
   test('proxies without the force flag once enabled', () => {
     enableProxy()
-    expect(proxyUrl('https://example.com/a')).toBe('http://unroxy.koyeb.app/sg/https://example.com/a')
+    expect(proxyUrl('https://example.com/a')).toBe('https://unroxy.koyeb.app/sg/https://example.com/a')
     expect(proxyUrl('https://myanimelist.net/a')).toBe('https://myanimelist.net/a')
   })
 })

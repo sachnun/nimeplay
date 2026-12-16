@@ -203,7 +203,13 @@ async function fetchWithRetry(target: URL, headers: Record<string, string>): Pro
 }
 
 async function respondMega(megaKey: string, target: URL, range: string | undefined): Promise<Response> {
-  const mega = await streamMega(target.toString(), megaKey, range).catch(() => null)
+  const mega = await streamMega(target.toString(), megaKey, range).catch(error => {
+    console.error('mega stream failed', {
+      host: target.hostname,
+      message: error instanceof Error ? error.message : String(error),
+    })
+    return null
+  })
   if (!mega) return jsonError(502, 'Failed to fetch stream')
   const headers: Record<string, string> = {
     'Content-Type': mega.contentType,
@@ -288,6 +294,7 @@ export async function streamResponse(request: Request, token: string): Promise<R
 
   const res = await fetchWithRetry(target, buildHeaders(target, range, streamRequest.headers))
   if (!res || (!res.ok && res.status !== 206)) {
+    console.error('stream upstream failed', { host: target.hostname, status: res?.status ?? null })
     await res?.body?.cancel().catch(() => {})
     return finalize(jsonError(502, 'Failed to fetch stream'), 'no-store', true)
   }

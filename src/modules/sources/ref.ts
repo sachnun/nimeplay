@@ -10,7 +10,7 @@ interface SourceRef {
 let cachedKey: Promise<CryptoKey> | null = null
 
 function getKey(): Promise<CryptoKey> {
-  cachedKey ??= importGcmKey(requireEnv('SOURCE_REF_SECRET'))
+  cachedKey ??= importGcmKey(`nimeplay-source-ref:${requireEnv('STREAM_TOKEN_SECRET')}`)
   return cachedKey
 }
 

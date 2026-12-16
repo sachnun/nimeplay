@@ -1,8 +1,5 @@
-import { envUrl } from '@/server/config'
-import { envValue } from '@/server/env'
-
-const PROXY_FALLBACK = 'https://unroxy.koyeb.app'
-const DEFAULT_POOL_FALLBACK = 'sg'
+const PROXY_BASE = 'https://unroxy.koyeb.app'
+const DEFAULT_POOL = 'sg'
 const POOL_OVERRIDES: [string, string][] = [
   ['sokuja.net', 'pl'],
   ['sokuja.uk', 'pl'],
@@ -28,12 +25,10 @@ export function proxyUrl(input: string, force = false): string {
   } catch {
     return input
   }
-  const proxy = envUrl('PROXY_BASE_URL', PROXY_FALLBACK)
   if (BYPASS_HOSTS.some(suffix => matches(host, suffix))) return input
-  if (NO_REGION_HOSTS.some(suffix => matches(host, suffix))) return `${proxy}/${input}`
-  const pool =
-    POOL_OVERRIDES.find(([suffix]) => matches(host, suffix))?.[1] ?? (envValue('PROXY_DEFAULT_POOL') || DEFAULT_POOL_FALLBACK)
-  return `${proxy}/${pool}/${input}`
+  if (NO_REGION_HOSTS.some(suffix => matches(host, suffix))) return `${PROXY_BASE}/${input}`
+  const pool = POOL_OVERRIDES.find(([suffix]) => matches(host, suffix))?.[1] ?? DEFAULT_POOL
+  return `${PROXY_BASE}/${pool}/${input}`
 }
 
 export function proxyFetch(input: string, init?: RequestInit): Promise<Response> {

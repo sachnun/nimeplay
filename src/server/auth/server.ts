@@ -1,6 +1,7 @@
 import { createNeonAuth } from '@neondatabase/auth/next/server'
-import { envPositiveInt } from '@/server/config'
 import { requireEnv } from '@/server/env'
+
+const SESSION_DATA_TTL_SECONDS = 300
 
 type NeonAuth = ReturnType<typeof createNeonAuth>
 
@@ -11,7 +12,7 @@ export function neonAuth(): NeonAuth {
     baseUrl: requireEnv('NEON_AUTH_BASE_URL'),
     cookies: {
       secret: requireEnv('NEON_AUTH_COOKIE_SECRET'),
-      sessionDataTtl: envPositiveInt('AUTH_SESSION_DATA_TTL_SECONDS', 300),
+      sessionDataTtl: SESSION_DATA_TTL_SECONDS,
     },
   })
   return instance

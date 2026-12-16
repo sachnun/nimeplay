@@ -1,6 +1,4 @@
-const DEFAULT_SITE_URL = 'https://nimeplay.web.id'
-
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_SITE_URL
+export const SITE_URL = 'https://nimeplay.web.id'
 export const SITE_NAME = 'Nimeplay'
 export const SITE_DESCRIPTION = 'Minimal anime streaming without ads, comments, or popups.'
 

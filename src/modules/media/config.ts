@@ -1,5 +1,7 @@
 import { requireEnv } from '@/server/env'
 
+export const MEDIA_BUCKET = 'nimeplay'
+
 interface MediaConfig {
   accessKeyId: string
   secretAccessKey: string
@@ -14,6 +16,6 @@ export function mediaConfig(): MediaConfig {
     secretAccessKey: requireEnv('AWS_SECRET_ACCESS_KEY'),
     endpoint: requireEnv('AWS_ENDPOINT_URL_S3'),
     region: requireEnv('AWS_REGION'),
-    bucket: requireEnv('MEDIA_BUCKET'),
+    bucket: MEDIA_BUCKET,
   }
 }

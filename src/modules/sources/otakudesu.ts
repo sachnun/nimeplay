@@ -2,11 +2,10 @@ import * as cheerio from 'cheerio/slim'
 import { Effect, Result } from 'effect'
 import { encodeSourceRef } from '@/modules/sources/ref'
 import { Http } from '@/server/net/http'
-import { envUrl } from '@/server/config'
 import { cleanTitleWithRules, type TitleCleanupRule } from '@/modules/sources/shared'
 import type { AnimeSource, EpisodeData, ListResult, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from '@/modules/sources/types'
 
-const BASE_URL = envUrl('OTAKUDESU_BASE_URL', 'https://otakudesu.blog')
+const BASE_URL = 'https://otakudesu.blog'
 const NONCE_ACTION = 'aa1208d27f29ca340c92c66d1926f13f'
 const MIRROR_ACTION = '2a3505c93b0035d3f455df82bf976b84'
 

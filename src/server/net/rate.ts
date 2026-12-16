@@ -1,6 +1,6 @@
 import { Duration, Effect, Layer, ManagedRuntime, Metric, PartitionedSemaphore, Schedule, Schema, Stream } from 'effect'
 import { CircuitBreaker, RateLimiter } from 'effect/persistence'
-import { NET_HOST_INTERVAL_MS, envPositiveInt } from '@/server/config'
+import { NET_HOST_INTERVAL_MS } from '@/server/config'
 
 export function isRetryableStatus(status: number): boolean {
   return status === 403 || status === 408 || status === 425 || status === 429 || status >= 500
@@ -236,9 +236,9 @@ class NetGuard {
 }
 
 const netGuard = new NetGuard({
-  perHost: envPositiveInt('FETCH_PER_HOST', 3),
-  breakerThreshold: envPositiveInt('FETCH_BREAKER_THRESHOLD', 6),
-  retryAttempts: envPositiveInt('FETCH_RETRY_ATTEMPTS', 3),
+  perHost: 3,
+  breakerThreshold: 6,
+  retryAttempts: 3,
 })
 
 export function runGuarded<A>(options: GuardOptions<A>): Effect.Effect<A, NetError> {

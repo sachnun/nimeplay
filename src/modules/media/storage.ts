@@ -1,5 +1,5 @@
 import { AwsClient } from 'aws4fetch'
-import { mediaConfig } from '@/modules/media/config'
+import { MEDIA_BUCKET, mediaConfig } from '@/modules/media/config'
 import { envValue } from '@/server/env'
 import { MEDIA_FETCH_TIMEOUT_MS } from '@/server/config'
 
@@ -53,12 +53,11 @@ function mediaKey(value: string): string | null {
 
 function publicMediaBase(): string | null {
   const endpoint = envValue('AWS_ENDPOINT_URL_S3').replace(/\/+$/, '')
-  const bucket = envValue('MEDIA_BUCKET')
-  if (!endpoint || !bucket) return null
+  if (!endpoint) return null
   try {
     const url = new URL(endpoint)
     if (url.protocol !== 'https:' || !url.hostname.endsWith('.neon.tech')) return null
-    return `${endpoint}/${bucket}`
+    return `${endpoint}/${MEDIA_BUCKET}`
   } catch {
     return null
   }

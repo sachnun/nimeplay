@@ -2,10 +2,9 @@ import * as cheerio from 'cheerio/slim'
 import { Effect } from 'effect'
 import { encodeSourceRef } from '@/modules/sources/ref'
 import { Http } from '@/server/net/http'
-import { envUrl } from '@/server/config'
 import type { AnimeSource, EpisodeData, ListResult, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from '@/modules/sources/types'
 
-const BASE_URL = envUrl('YLNIME_BASE_URL', 'https://ylnime.com')
+const BASE_URL = 'https://ylnime.com'
 const TIMEOUT_MS = 15000
 
 function decodeHref(value: string): string {

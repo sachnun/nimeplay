@@ -2,10 +2,10 @@ import { Cache, Context, Duration, Effect, Exit, Layer, Request, RequestResolver
 import { ManagedRuntime } from 'effect'
 import { proxyFetch } from '@/modules/media/proxy'
 import { chunkValues } from '@/shared/utils/chunk'
-import { ANILIST_TIMEOUT_MS, envUrl } from '@/server/config'
+import { ANILIST_TIMEOUT_MS } from '@/server/config'
 import { runGuarded, retryAfterMs } from '@/server/net/rate'
 
-const ANILIST_FALLBACK_URL = 'https://graphql.anilist.co'
+const ANILIST_URL = 'https://graphql.anilist.co'
 const CACHE_CAPACITY = 10_000
 const SEARCH_TTL = Duration.hours(6)
 const MEDIA_TTL = Duration.hours(24)
@@ -86,7 +86,7 @@ const AniListTransportLive = Layer.succeed(
   AniListTransport.of({
     graphql: (query, variables) =>
       Effect.gen(function* () {
-        const url = envUrl('ANILIST_URL', ANILIST_FALLBACK_URL)
+        const url = ANILIST_URL
         const result = yield* Effect.result(
           runGuarded({
             url,

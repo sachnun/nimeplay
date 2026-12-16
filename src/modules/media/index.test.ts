@@ -38,7 +38,6 @@ describe('posterSrc', () => {
 
   test('uses the public neon bucket url when available', () => {
     vi.stubEnv('AWS_ENDPOINT_URL_S3', 'https://br-test.storage.c-4.ap-southeast-1.aws.neon.tech')
-    vi.stubEnv('MEDIA_BUCKET', 'nimeplay')
     expect(posterSrc('posters/abcd.webp')).toBe(
       'https://br-test.storage.c-4.ap-southeast-1.aws.neon.tech/nimeplay/posters/abcd.webp',
     )
@@ -46,7 +45,6 @@ describe('posterSrc', () => {
 
   test('falls back when the endpoint is not a public neon host', () => {
     vi.stubEnv('AWS_ENDPOINT_URL_S3', 'http://localhost:9')
-    vi.stubEnv('MEDIA_BUCKET', 'nimeplay')
     expect(posterSrc('posters/abcd.webp')).toBe('/media/posters/abcd.webp')
   })
 })

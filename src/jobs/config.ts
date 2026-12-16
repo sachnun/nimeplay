@@ -1,7 +1,5 @@
-import { envPositiveInt } from '@/server/config'
-
 export const JOB_BATCH = 64
-export const JOB_CONCURRENCY = envPositiveInt('JOB_CONCURRENCY', 8)
+export const JOB_CONCURRENCY = 8
 export const JOB_STALE_MS = 15 * 60 * 1000
 export const JOB_DONE_TTL_MS = 24 * 60 * 60 * 1000
 export const JOB_DEAD_TTL_MS = 14 * 24 * 60 * 60 * 1000

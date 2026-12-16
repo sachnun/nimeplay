@@ -1,6 +1,5 @@
 import { Logger } from 'effect'
 import pc from 'picocolors'
-import { envFlag } from '@/server/config'
 
 type Fields = Record<string, unknown>
 
@@ -13,16 +12,11 @@ const COLORS = {
   error: pc.red,
 } as const
 
-function verbose(): boolean {
-  return envFlag('LOG_VERBOSE', true)
-}
-
 function color(): boolean {
-  return envFlag('GITHUB_ACTIONS', false) || Boolean(process.stdout?.isTTY)
+  return process.env.GITHUB_ACTIONS === 'true' || Boolean(process.stdout?.isTTY)
 }
 
 export function emit(level: Level, message: string, fields?: Fields): void {
-  if (!verbose() && level === 'info') return
   const line = fields ? `${message} ${JSON.stringify(fields)}` : message
   const text = color() ? COLORS[level](line) : line
   if (level === 'error') console.error(text)

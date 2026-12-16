@@ -1,8 +1,7 @@
 'use client'
 
-import { animePath, episodePath } from '@/shared/navigation'
+import { animePath, canGoBack, episodePath } from '@/shared/navigation'
 import { ChevronLeft, X } from 'lucide-react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import { fetchSummaries } from '@/shared/api'
@@ -47,6 +46,11 @@ export function HistoryView() {
     }
   }, [router])
 
+  function goBack() {
+    if (canGoBack()) router.back()
+    else router.push('/')
+  }
+
   async function removeItem(malId: number) {
     await removeAnimeProgress(malId)
     setItems(current => current.filter(item => item.malId !== malId))
@@ -85,16 +89,15 @@ export function HistoryView() {
   return (
     <div className="px-6 py-8">
       <div className="flex items-center gap-2 mb-6">
-        <Link
-          href="/"
-          replace
-          prefetch={false}
+        <button
+          type="button"
           title="Kembali"
           aria-label="Kembali"
-          className="gloss px-3 py-1.5 rounded-full bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100 transition-colors shrink-0 flex items-center"
+          className="gloss px-3 py-1.5 rounded-full bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100 transition-colors shrink-0 flex items-center cursor-pointer"
+          onClick={goBack}
         >
           <ChevronLeft className="w-3.5 h-3.5" strokeWidth={2.5} />
-        </Link>
+        </button>
         <h1 className="text-lg font-semibold tracking-[-0.01em] text-zinc-100">History</h1>
         <div className="flex-1" />
         <button

@@ -35,6 +35,16 @@ function getProgressMapServerSnapshot(): ReadonlyMap<number, ProgressEntry> {
   return EMPTY
 }
 
+export async function reloadProgressMap(): Promise<void> {
+  try {
+    const all = await getContinueWatching()
+    entries = new Map(all.map(item => [item.malId, item]))
+  } catch {
+    entries = new Map()
+  }
+  emit()
+}
+
 export async function syncProgressMap(fallback: ProgressEntry[] = []): Promise<void> {
   try {
     await pullProgress()

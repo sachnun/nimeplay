@@ -50,7 +50,7 @@ async function AnimePageContent({ params }: { params: AnimePageProps['params'] }
 
 function AnimeDetailSkeleton() {
   return (
-    <div className="min-h-dvh px-6 py-8">
+    <div className="min-h-dvh px-4 sm:px-6 py-8">
       <div className="mx-auto max-w-6xl">
         <div className="mb-4 h-7 w-20 rounded-full bg-white/10 animate-pulse" />
         <div className="flex items-start gap-4">

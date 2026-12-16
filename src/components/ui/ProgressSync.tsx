@@ -2,8 +2,9 @@
 
 import { useEffect } from 'react'
 import { authClient } from '@/shared/auth'
-import { syncProgressMap } from '@/shared/progress-map'
+import { reloadProgressMap, syncProgressMap } from '@/shared/progress-map'
 import { setProgressUser } from '@/shared/progress-sync'
+import { subscribeProgressChanges } from '@/shared/storage'
 import { PROGRESS_SYNC_INTERVAL_MS } from '@/shared/progress'
 
 export function ProgressSync() {
@@ -19,6 +20,13 @@ export function ProgressSync() {
       cancelled = true
     }
   }, [userId])
+
+  useEffect(() => {
+    const unsubscribe = subscribeProgressChanges(() => void reloadProgressMap())
+    return () => {
+      unsubscribe()
+    }
+  }, [])
 
   useEffect(() => {
     const refresh = () => {

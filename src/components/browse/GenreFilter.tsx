@@ -8,9 +8,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { Genre } from '@/shared/types'
 import { useDraggable } from 'react-use-draggable-scroll'
 import { authClient } from '@/shared/auth'
-import { getContinueWatching } from '@/shared/storage'
-
-let historyCache: boolean | null = null
+import { useProgressMap } from '@/shared/progress-map'
+import { setProgressUser } from '@/shared/progress-sync'
+import { clearAllProgress } from '@/shared/storage'
 
 interface GenreFilterProps {
   genres: Genre[]
@@ -25,8 +25,7 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
   const [menuOpen, setMenuOpen] = useState(false)
   const [hasMoreLeft, setHasMoreLeft] = useState(false)
   const [hasMoreRight, setHasMoreRight] = useState(false)
-  const [hasHistory, setHasHistory] = useState<boolean | null>(historyCache)
-  const knownHistory = hasHistory ?? historyCache
+  const hasHistory = useProgressMap().size > 0
   const { events: dragEvents } = useDraggable(scrollRef as React.MutableRefObject<HTMLElement>, { safeDisplacement: 4 })
   const { refs: floating, floatingStyles, context, isPositioned } = useFloating({
     open: menuOpen,
@@ -68,28 +67,9 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
   }, [centerSelected, selectedGenre])
 
   useLayoutEffect(() => {
-    if (knownHistory === null) return
-    centerSelected('auto')
+    if (hasHistory) centerSelected('auto')
     updateOverflow()
-  }, [centerSelected, knownHistory, updateOverflow])
-
-  useEffect(() => {
-    let cancelled = false
-    getContinueWatching()
-      .then(items => {
-        if (cancelled) return
-        historyCache = items.length > 0
-        setHasHistory(historyCache)
-      })
-      .catch(() => {
-        if (cancelled) return
-        historyCache = false
-        setHasHistory(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
+  }, [centerSelected, hasHistory, updateOverflow])
 
   useEffect(() => {
     if (genres.length === 0) return
@@ -113,17 +93,6 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
     }
 
     function onVisibility() {
-      if (document.visibilityState === 'visible') {
-        void getContinueWatching()
-          .then(items => {
-            historyCache = items.length > 0
-            setHasHistory(historyCache)
-          })
-          .catch(() => {
-            historyCache = false
-            setHasHistory(false)
-          })
-      }
       updateOverflow()
     }
 
@@ -172,10 +141,9 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
           <Menu className="w-3.5 h-3.5" strokeWidth={2.5} />
         </button>
 
-        {knownHistory ? (
+        {hasHistory ? (
           <Link
             href="/history"
-            replace
             prefetch={false}
             title="History"
             aria-label="History"
@@ -236,6 +204,8 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
               className="menu-item cursor-pointer"
               onClick={async () => {
                 await authClient.signOut()
+                await setProgressUser(null)
+                await clearAllProgress()
                 router.refresh()
               }}
             >

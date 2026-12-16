@@ -302,16 +302,17 @@ export async function animeHasRelations(animeId: number): Promise<boolean> {
 }
 
 export async function refreshCanonicalRelations(animeId: number): Promise<boolean> {
-  const [row] = await db().select({ malId: anime.malId }).from(anime).where(eq(anime.id, animeId)).limit(1)
+  const [row] = await db()
+    .select({ malId: anime.malId, extra: anime.extra })
+    .from(anime)
+    .where(eq(anime.id, animeId))
+    .limit(1)
   if (!row) return false
   const mal = await fetchMalAnime(row.malId)
   if (!mal) return false
   await db()
     .update(anime)
-    .set({
-      extra: sql`jsonb_set(${anime.extra}, '{relations}', ${JSON.stringify(mal.relations)}::jsonb, true)`,
-      updatedAt: new Date(),
-    })
+    .set({ extra: { ...row.extra, relations: mal.relations }, updatedAt: new Date() })
     .where(eq(anime.id, animeId))
   return true
 }

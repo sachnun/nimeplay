@@ -115,6 +115,9 @@ async function getAnimeRelations(animeId: number, malId: number): Promise<AnimeR
     title: string
     posterKey: string | null
     relation: AnimeRelation['relation']
+    season: string | null
+    year: number | null
+    episodeCount: number
   }>(
     await db().execute(sql`
       with recursive prequels(mal_id) as (
@@ -153,7 +156,10 @@ async function getAnimeRelations(animeId: number, malId: number): Promise<AnimeR
         anime.mal_id as "malId",
         coalesce(anime.title, '') as title,
         anime.poster_key as "posterKey",
-        sets.relation as relation
+        sets.relation as relation,
+        anime.season as season,
+        anime.year as year,
+        coalesce(anime.latest_episode, anime.episode_count, 0) as "episodeCount"
       from (
         select mal_id, 'prequel'::text as relation, 0 as grp, 0::bigint as sort_order from prequels
         union all
@@ -179,6 +185,8 @@ async function getAnimeRelations(animeId: number, malId: number): Promise<AnimeR
       title: row.title,
       thumbnail: posterSrc(row.posterKey),
       relation: row.relation,
+      season: formatSeason(row.season, row.year),
+      episodeCount: row.episodeCount,
     })
   }
   return relations

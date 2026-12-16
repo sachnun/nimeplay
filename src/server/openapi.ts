@@ -108,12 +108,14 @@ const components = {
     },
     Relation: {
       type: 'object',
-      required: ['malId', 'title', 'thumbnail', 'relation'],
+      required: ['malId', 'title', 'thumbnail', 'relation', 'season', 'episodeCount'],
       properties: {
         malId: { type: 'integer', example: 52991 },
         title: { type: 'string', example: 'Sousou no Frieren' },
         thumbnail,
         relation: { type: 'string', enum: ['prequel', 'sequel', 'related', 'recommendation'], example: 'sequel' },
+        season: { type: 'string', example: 'Fall 2023' },
+        episodeCount: { type: 'integer', example: 28 },
       },
     },
     AnimeDetail: {

@@ -21,17 +21,24 @@ export function RelatedAnime({ relations }: { relations: AnimeRelation[] }) {
       <div className="anime-grid">
         {relations.map((relation, index) => {
           const progress = progressMap.get(relation.malId)
+          const badge =
+            relation.relation === 'recommendation'
+              ? relation.episodeCount > 0
+                ? `${relation.episodeCount} Eps`
+                : ''
+              : RELATION_LABEL[relation.relation]
           return (
             <AnimePosterCard
               key={relation.malId}
               to={`/anime/${relation.malId}`}
               thumbnail={relation.thumbnail}
               title={relation.title}
-              badge={RELATION_LABEL[relation.relation]}
-              subtitle={progress ? `Lanjutkan EP ${progress.episodeNumber}` : ''}
+              badge={badge}
+              subtitle={progress ? `Lanjutkan EP ${progress.episodeNumber}` : relation.season}
               resumeTo={progress ? `/anime/${relation.malId}/${progress.episodeNumber}` : undefined}
               progressPct={progress && progress.duration > 0 ? (progress.currentTime / progress.duration) * 100 : undefined}
               priority={index < 6}
+              hardNavigate
             />
           )
         })}

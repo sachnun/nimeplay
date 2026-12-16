@@ -18,6 +18,7 @@ interface AnimePosterCardProps {
   priority?: boolean
   fullRounded?: boolean
   overlay?: ReactNode
+  hardNavigate?: boolean
 }
 
 export function AnimePosterCard({
@@ -32,6 +33,7 @@ export function AnimePosterCard({
   priority = false,
   fullRounded = false,
   overlay,
+  hardNavigate = false,
 }: AnimePosterCardProps) {
   const router = useRouter()
 
@@ -41,63 +43,71 @@ export function AnimePosterCard({
     if (resumeTo) router.push(resumeTo, { scroll: scrollOnNavigate(resumeTo) })
   }
 
-  return (
-    <Link
-      href={to}
-      prefetch={false}
-      scroll={scrollOnNavigate(to)}
-      className={`block w-full max-w-[200px] overflow-hidden bg-card relative group hover:z-10 focus-visible:z-10 [@media(max-height:600px)]:max-w-[150px] ${
-        fullRounded ? 'rounded-lg' : 'rounded-t-lg'
-      }`}
-    >
-      <div className="relative aspect-[3/4] overflow-hidden">
-        <Image
-          src={thumbnail}
-          alt={title}
-          width={300}
-          height={400}
-          priority={priority}
-          sizes="(min-width: 640px) 200px, 50vw"
-          className="object-cover w-full h-full"
-        />
-        {badge ? (
-          <div
-            className={`absolute top-2 right-2 text-xs px-2 py-0.5 rounded font-medium short-landscape:top-1.5 short-landscape:right-1.5 short-landscape:text-[11px] short-landscape:px-1.5 ${
-              newEpisode ? 'bg-teal-500 text-white' : 'bg-zinc-700 text-zinc-200'
-            }`}
-          >
-            {badge}
-          </div>
-        ) : null}
-        {overlay}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/40 group-hover:from-black/60 to-transparent" />
+  const className = `block w-full max-w-[200px] overflow-hidden bg-card relative group hover:z-10 focus-visible:z-10 [@media(max-height:600px)]:max-w-[150px] ${
+    fullRounded ? 'rounded-lg' : 'rounded-t-lg'
+  }`
+  const content = (
+    <div className="relative aspect-[3/4] overflow-hidden">
+      <Image
+        src={thumbnail}
+        alt={title}
+        width={300}
+        height={400}
+        priority={priority}
+        sizes="(min-width: 640px) 200px, 50vw"
+        className="object-cover w-full h-full"
+      />
+      {badge ? (
         <div
-          className={`absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 to-transparent p-3 short-landscape:px-2 ${resumeTo ? 'pb-5 short-landscape:pb-4 !pt-12' : 'pt-8 short-landscape:pt-6'}`}
+          className={`absolute top-2 right-2 text-xs px-2 py-0.5 rounded font-medium short-landscape:top-1.5 short-landscape:right-1.5 short-landscape:text-[11px] short-landscape:px-1.5 ${
+            newEpisode ? 'bg-teal-500 text-white' : 'bg-zinc-700 text-zinc-200'
+          }`}
         >
-          <p className="text-sm font-medium text-white leading-snug tracking-[-0.006em] line-clamp-2 short-landscape:text-xs">
-            {title}
-          </p>
-          {resumeTo ? (
-            <span
-              className="block text-xs text-zinc-400 mt-1 cursor-pointer short-landscape:text-[11px] short-landscape:mt-0"
-              onClick={openResume}
-            >
-              {subtitle}
-            </span>
-          ) : subtitle ? (
-            <p className="text-xs text-zinc-400 mt-1 short-landscape:text-[11px] short-landscape:mt-0">{subtitle}</p>
-          ) : null}
+          {badge}
         </div>
-        {resumeTo && progressPct !== undefined ? (
+      ) : null}
+      {overlay}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/40 group-hover:from-black/60 to-transparent" />
+      <div
+        className={`absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 to-transparent p-3 short-landscape:px-2 ${resumeTo ? 'pb-5 short-landscape:pb-4 !pt-12' : 'pt-8 short-landscape:pt-6'}`}
+      >
+        <p className="text-sm font-medium text-white leading-snug tracking-[-0.006em] line-clamp-2 short-landscape:text-xs">
+          {title}
+        </p>
+        {resumeTo ? (
           <span
-            aria-hidden="true"
-            className="absolute bottom-2 left-3 right-3 h-[3px] bg-white/20 rounded-full overflow-hidden cursor-pointer short-landscape:left-2 short-landscape:right-2 animate-[fadeSlideIn_250ms_ease-out]"
+            className="block text-xs text-zinc-400 mt-1 cursor-pointer short-landscape:text-[11px] short-landscape:mt-0"
             onClick={openResume}
           >
-            <span className="block h-full bg-white rounded-full" style={{ width: `${progressPct}%` }} />
+            {subtitle}
           </span>
+        ) : subtitle ? (
+          <p className="text-xs text-zinc-400 mt-1 short-landscape:text-[11px] short-landscape:mt-0">{subtitle}</p>
         ) : null}
       </div>
+      {resumeTo && progressPct !== undefined ? (
+        <span
+          aria-hidden="true"
+          className="absolute bottom-2 left-3 right-3 h-[3px] bg-white/20 rounded-full overflow-hidden cursor-pointer short-landscape:left-2 short-landscape:right-2 animate-[fadeSlideIn_250ms_ease-out]"
+          onClick={openResume}
+        >
+          <span className="block h-full bg-white rounded-full" style={{ width: `${progressPct}%` }} />
+        </span>
+      ) : null}
+    </div>
+  )
+
+  if (hardNavigate) {
+    return (
+      <a href={to} className={className}>
+        {content}
+      </a>
+    )
+  }
+
+  return (
+    <Link href={to} prefetch={false} scroll={scrollOnNavigate(to)} className={className}>
+      {content}
     </Link>
   )
 }

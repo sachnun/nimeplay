@@ -39,6 +39,8 @@ export interface AnimeRelation {
   title: string
   thumbnail: string
   relation: AnimeRelationType
+  season: string
+  episodeCount: number
 }
 
 export interface AnimeDetail {

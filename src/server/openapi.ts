@@ -106,6 +106,16 @@ const components = {
         },
       },
     },
+    Relation: {
+      type: 'object',
+      required: ['malId', 'title', 'thumbnail', 'relation'],
+      properties: {
+        malId: { type: 'integer', example: 52991 },
+        title: { type: 'string', example: 'Sousou no Frieren' },
+        thumbnail,
+        relation: { type: 'string', enum: ['prequel', 'sequel', 'related'], example: 'sequel' },
+      },
+    },
     AnimeDetail: {
       type: 'object',
       required: [
@@ -126,6 +136,7 @@ const components = {
         'synopsis',
         'episodes',
         'characters',
+        'relations',
       ],
       properties: {
         malId: { type: 'integer', example: 52991 },
@@ -155,6 +166,7 @@ const components = {
           },
         },
         characters: { type: 'array', items: ref('Character') },
+        relations: { type: 'array', items: ref('Relation') },
       },
     },
     Stream: {

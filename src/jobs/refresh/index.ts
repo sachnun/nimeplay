@@ -10,7 +10,14 @@ import type { AniList } from '@/modules/metadata/anilist'
 import type { Http } from '@/server/net/http'
 import type { AnimeSource, ScrapedAnimeDetail } from '@/modules/sources/types'
 import { backfillCompleted, syncOngoingCatalog } from './catalog'
-import { getSourceRow, refreshCanonicalMetadata, syncAnimeAggregate, upsertEpisodes } from './persist'
+import {
+  animeHasRelations,
+  getSourceRow,
+  refreshCanonicalMetadata,
+  refreshCanonicalRelations,
+  syncAnimeAggregate,
+  upsertEpisodes,
+} from './persist'
 import { resolveSourceMetadata } from './resolve'
 import { acquireSync, releaseSync } from './state'
 import { resolveEpisodeNumber } from './util'
@@ -100,6 +107,8 @@ function syncLinked(
       yield* Effect.promise(() =>
         db().update(animeSources).set({ metadataSyncedAt: new Date() }).where(eq(animeSources.id, sourceRow.id)),
       )
+    } else if (!(yield* Effect.promise(() => animeHasRelations(linkedAnimeId)))) {
+      yield* Effect.promise(() => refreshCanonicalRelations(linkedAnimeId))
     }
     yield* Effect.promise(() => markNewEpisode(linkedAnimeId, maxInDetail))
     yield* Effect.promise(() => syncAnimeAggregate(linkedAnimeId))

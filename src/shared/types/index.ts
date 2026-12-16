@@ -32,6 +32,15 @@ export interface GenreAnimeCard {
   date: string
 }
 
+export type AnimeRelationType = 'prequel' | 'sequel' | 'related'
+
+export interface AnimeRelation {
+  malId: number
+  title: string
+  thumbnail: string
+  relation: AnimeRelationType
+}
+
 export interface AnimeDetail {
   malId: number
   title: string
@@ -50,6 +59,7 @@ export interface AnimeDetail {
   season?: string
   episodes: { number: number; date: string }[]
   characters: AnimeCharacter[]
+  relations: AnimeRelation[]
 }
 
 export interface AnimeCharacter {

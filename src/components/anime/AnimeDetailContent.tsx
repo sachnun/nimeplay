@@ -21,6 +21,7 @@ export function AnimeDetailContent({ anime, hideBack = false }: { anime: AnimeDe
       episodes={anime.episodes.map(entry => entry.number)}
       synopsis={anime.synopsis}
       characters={anime.characters}
+      relations={anime.relations ?? []}
     />
   )
 }

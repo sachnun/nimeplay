@@ -1,5 +1,5 @@
 import { and, inArray, sql } from 'drizzle-orm'
-import type { AnimeCharacter, AnimeDetail, Genre } from '@/shared/types'
+import type { AnimeCharacter, AnimeDetail, AnimeRelation, Genre } from '@/shared/types'
 import { anime, animeGenres, animeSources, characters, episodes, genres } from '@/server/db/schema'
 import { db } from '@/server/db/client'
 import { resultRows } from '@/server/db/rows'
@@ -22,6 +22,12 @@ interface AnimeRecord {
   genres: Genre[]
   characters: RawCharacter[]
   episodes: RawEpisode[]
+  relations: RawRelation[]
+}
+
+interface RawRelation {
+  malId: number
+  relation: AnimeRelation['relation']
 }
 
 interface RawCharacter {
@@ -52,6 +58,7 @@ async function getAnimeByMalId(malId: number): Promise<AnimeRecord | null> {
         ${anime.status} as status,
         ${anime.type} as type,
         ${anime.studio} as studio,
+        coalesce(${anime.extra} -> 'relations', '[]'::jsonb) as relations,
         coalesce((
           select json_agg(json_build_object('name', ${genres.name}, 'slug', ${genres.slug}))
           from ${animeGenres}
@@ -107,6 +114,45 @@ export async function getAnimeSummaries(malIds: number[]): Promise<AnimeSummary[
   return rows.map(row => ({ malId: row.malId, title: row.title, thumbnail: posterSrc(row.posterKey) }))
 }
 
+const RELATION_PRIORITY: Record<AnimeRelation['relation'], number> = { prequel: 0, sequel: 1, related: 2 }
+
+async function getAnimeRelations(malId: number, relations: RawRelation[]): Promise<AnimeRelation[]> {
+  const wanted = relations.filter(relation => relation.malId !== malId && Number.isInteger(relation.malId))
+  if (wanted.length === 0) return []
+
+  const rows = await db()
+    .select({
+      malId: anime.malId,
+      title: sql<string>`coalesce(${anime.title}, '')`,
+      posterKey: anime.posterKey,
+    })
+    .from(anime)
+    .where(
+      and(
+        inArray(
+          anime.malId,
+          wanted.map(relation => relation.malId),
+        ),
+        CATALOG_READY,
+      ),
+    )
+  const byMalId = new Map(rows.map(row => [row.malId, row]))
+  const seen = new Set<number>()
+  const cards: AnimeRelation[] = []
+  for (const relation of wanted) {
+    const row = byMalId.get(relation.malId)
+    if (!row || seen.has(relation.malId)) continue
+    seen.add(relation.malId)
+    cards.push({
+      malId: row.malId,
+      title: row.title,
+      thumbnail: posterSrc(row.posterKey),
+      relation: relation.relation,
+    })
+  }
+  return cards.toSorted((a, b) => RELATION_PRIORITY[a.relation] - RELATION_PRIORITY[b.relation])
+}
+
 export async function getAnimeDetail(malId: number): Promise<AnimeDetail | null> {
   const row = await getAnimeByMalId(malId)
   if (!row) return null
@@ -149,5 +195,6 @@ export async function getAnimeDetail(malId: number): Promise<AnimeDetail | null>
     season: formatSeason(row.season, row.year),
     episodes: episodeRows,
     characters: characterRows,
+    relations: await getAnimeRelations(malId, row.relations),
   }
 }

@@ -59,6 +59,12 @@ export interface AniListMedia {
       voiceActors?: { name?: { full?: string | null } | null; image?: { large?: string | null } | null }[] | null
     }[]
   } | null
+  relations?: {
+    edges?: {
+      relationType?: string | null
+      node?: { idMal?: number | null; type?: string | null } | null
+    }[]
+  } | null
 }
 
 export class AniListTransport extends Context.Service<
@@ -140,6 +146,12 @@ const ALIAS_MEDIA_FIELDS = `
       role
       node { name { full } image { large } }
       voiceActors(language: JAPANESE) { name { full } image { large } }
+    }
+  }
+  relations {
+    edges {
+      relationType
+      node { idMal type }
     }
   }`
 

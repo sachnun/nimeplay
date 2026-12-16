@@ -1,0 +1,40 @@
+'use client'
+
+import { useProgressMap } from '@/shared/progress-map'
+import type { AnimeRelation } from '@/shared/types'
+import { AnimePosterCard } from '@/components/anime/AnimePosterCard'
+
+const RELATION_LABEL: Record<AnimeRelation['relation'], string> = {
+  prequel: 'Prequel',
+  sequel: 'Sequel',
+  related: 'Related',
+}
+
+export function RelatedAnime({ relations }: { relations: AnimeRelation[] }) {
+  const progressMap = useProgressMap()
+  if (relations.length === 0) return null
+
+  return (
+    <section className="@container">
+      <h2 className="section-heading mb-3">Related Anime</h2>
+      <div className="anime-grid">
+        {relations.map((relation, index) => {
+          const progress = progressMap.get(relation.malId)
+          return (
+            <AnimePosterCard
+              key={relation.malId}
+              to={`/anime/${relation.malId}`}
+              thumbnail={relation.thumbnail}
+              title={relation.title}
+              badge={RELATION_LABEL[relation.relation]}
+              subtitle={progress ? `Lanjutkan EP ${progress.episodeNumber}` : ''}
+              resumeTo={progress ? `/anime/${relation.malId}/${progress.episodeNumber}` : undefined}
+              progressPct={progress && progress.duration > 0 ? (progress.currentTime / progress.duration) * 100 : undefined}
+              priority={index < 6}
+            />
+          )
+        })}
+      </div>
+    </section>
+  )
+}

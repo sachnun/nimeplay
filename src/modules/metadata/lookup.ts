@@ -2,7 +2,9 @@ import { Effect } from 'effect'
 import { AniList, runAniList, type AniListMedia } from '@/modules/metadata/anilist'
 import { decodeEntities, matchTitleOf, stripHtml, titleOf, titlesOf } from '@/modules/metadata/matching'
 import { cleanSynopsis } from '@/modules/metadata/synopsis'
-import type { MalAnime, MalCharacter, MalSearchEntry } from '@/modules/metadata/types'
+import type { MalAnime, MalAnimeRelation, MalCharacter, MalSearchEntry } from '@/modules/metadata/types'
+
+const RELATION_PRIORITY: Record<MalAnimeRelation['relation'], number> = { prequel: 0, sequel: 1, related: 2 }
 
 function catalogStatus(raw: string | null | undefined): 'ONGOING' | 'COMPLETED' | null {
   if (!raw) return null
@@ -95,6 +97,22 @@ function parseCharacters(media: AniListMedia): MalCharacter[] {
     .filter(character => character.name)
 }
 
+export function parseRelations(media: Pick<AniListMedia, 'relations'>): MalAnimeRelation[] {
+  const byMalId = new Map<number, MalAnimeRelation>()
+  for (const edge of media.relations?.edges ?? []) {
+    const node = edge.node
+    const malId = node?.idMal
+    if (!malId || node?.type !== 'ANIME') continue
+    const relation: MalAnimeRelation['relation'] =
+      edge.relationType === 'PREQUEL' ? 'prequel' : edge.relationType === 'SEQUEL' ? 'sequel' : 'related'
+    const current = byMalId.get(malId)
+    if (!current || RELATION_PRIORITY[relation] < RELATION_PRIORITY[current.relation]) {
+      byMalId.set(malId, { malId, relation })
+    }
+  }
+  return [...byMalId.values()].toSorted((a, b) => RELATION_PRIORITY[a.relation] - RELATION_PRIORITY[b.relation])
+}
+
 export function fetchMalAnimeEffect(
   malId: number,
   fallbackTitle?: string,
@@ -125,6 +143,7 @@ export function fetchMalAnimeEffect(
     day: airDay(media.nextAiringEpisode?.airingAt),
     genres: media.genres ?? [],
     characters: parseCharacters(media),
+    relations: parseRelations(media),
   }
   })
 }

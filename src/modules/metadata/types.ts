@@ -19,6 +19,11 @@ export interface MalSearchEntry {
   genres?: string[]
 }
 
+export interface MalAnimeRelation {
+  malId: number
+  relation: 'prequel' | 'sequel' | 'related'
+}
+
 export interface MalAnime {
   malId: number
   title: string
@@ -38,4 +43,5 @@ export interface MalAnime {
   day: number | null
   genres: string[]
   characters: MalCharacter[]
+  relations: MalAnimeRelation[]
 }

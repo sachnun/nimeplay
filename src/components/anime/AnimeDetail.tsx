@@ -6,11 +6,13 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { AnimeCharacter, OtakudesuInfo } from '@/shared/types/player'
+import type { AnimeRelation } from '@/shared/types'
 import { useDraggable } from 'react-use-draggable-scroll'
 import { canGoBack } from '@/shared/navigation'
 import { useScrollMemory } from '@/hooks/use-scroll-memory'
 import { CharacterList } from '@/components/anime/CharacterList'
 import { EpisodeList } from '@/components/anime/EpisodeList'
+import { RelatedAnime } from '@/components/anime/RelatedAnime'
 import { SynopsisSection } from '@/components/anime/SynopsisSection'
 
 interface AnimeDetailViewProps {
@@ -23,6 +25,7 @@ interface AnimeDetailViewProps {
   episodes: number[]
   synopsis: string
   characters: AnimeCharacter[]
+  relations: AnimeRelation[]
   hideBack?: boolean
 }
 
@@ -35,6 +38,7 @@ export function AnimeDetailView({
   episodes,
   synopsis,
   characters,
+  relations = [],
   hideBack = false,
 }: AnimeDetailViewProps) {
   const router = useRouter()
@@ -209,6 +213,12 @@ export function AnimeDetailView({
             {characters && characters.length > 0 ? (
               <div className="min-w-0 md:row-start-3 md:col-span-2">
                 <CharacterList characters={characters} />
+              </div>
+            ) : null}
+
+            {relations.length > 0 ? (
+              <div className="min-w-0 md:row-start-4 md:col-span-2">
+                <RelatedAnime relations={relations} />
               </div>
             ) : null}
           </div>

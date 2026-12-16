@@ -212,6 +212,7 @@ export async function upsertCanonicalAnime(mal: MalAnime): Promise<number> {
     extra: {
       episodeTotal: mal.episodeTotal,
       titles: mal.titles,
+      relations: mal.relations,
       synopsisOriginal,
       ...(synopsisTranslated ? { synopsisLang: 'id' } : {}),
     },
@@ -288,5 +289,29 @@ export async function refreshCanonicalMetadata(animeId: number): Promise<boolean
   const mal = await fetchMalAnime(row.malId)
   if (!mal) return false
   await upsertCanonicalAnime(mal)
+  return true
+}
+
+export async function animeHasRelations(animeId: number): Promise<boolean> {
+  const [row] = await db()
+    .select({ present: sql<boolean>`jsonb_exists(${anime.extra}, 'relations')` })
+    .from(anime)
+    .where(eq(anime.id, animeId))
+    .limit(1)
+  return row?.present === true
+}
+
+export async function refreshCanonicalRelations(animeId: number): Promise<boolean> {
+  const [row] = await db().select({ malId: anime.malId }).from(anime).where(eq(anime.id, animeId)).limit(1)
+  if (!row) return false
+  const mal = await fetchMalAnime(row.malId)
+  if (!mal) return false
+  await db()
+    .update(anime)
+    .set({
+      extra: sql`jsonb_set(${anime.extra}, '{relations}', ${JSON.stringify(mal.relations)}::jsonb, true)`,
+      updatedAt: new Date(),
+    })
+    .where(eq(anime.id, animeId))
   return true
 }

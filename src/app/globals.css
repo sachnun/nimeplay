@@ -135,6 +135,24 @@ body {
   @apply text-xs font-medium text-zinc-400 uppercase tracking-[0.12em];
 }
 
+@utility detail-title {
+  --title-cpl: 45;
+  --title-scale: clamp(0.7, calc(var(--title-cpl) / var(--title-length, var(--title-cpl))), 1);
+  font-size: calc(1.25rem * var(--title-scale));
+
+  @media (min-width: 640px) {
+    font-size: calc(1.5rem * var(--title-scale));
+  }
+
+  @media (min-width: 1024px) {
+    font-size: calc(1.875rem * var(--title-scale));
+  }
+
+  @media (min-width: 1280px) {
+    font-size: calc(2.25rem * var(--title-scale));
+  }
+}
+
 @utility hud-pill {
   @apply flex items-center gap-2 px-4 py-2 rounded-full bg-black/60 backdrop-blur-sm;
 }

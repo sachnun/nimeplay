@@ -130,7 +130,10 @@ export function AnimeDetailView({
                 className="flex-shrink-0 w-32 sm:w-40 lg:w-48 xl:w-56 aspect-[3/4] object-cover rounded-lg shadow-2xl shadow-black/50 [filter:brightness(0.9)]"
               />
               <div className="flex-1 min-w-0">
-                <h1 className="text-xl sm:text-2xl lg:text-3xl xl:text-4xl font-semibold tracking-[-0.015em] text-zinc-100 leading-tight">
+                <h1
+                  className="detail-title font-semibold tracking-[-0.015em] text-zinc-100 leading-tight"
+                  style={{ '--title-length': String(Math.max(title.length, 1)) } as React.CSSProperties}
+                >
                   {title}
                 </h1>
                 <div className="flex flex-wrap gap-1.5 mt-3">

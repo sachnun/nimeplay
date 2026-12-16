@@ -1,6 +1,6 @@
-import { and, eq, inArray, ne, sql } from 'drizzle-orm'
+import { and, inArray, sql } from 'drizzle-orm'
 import type { AnimeCharacter, AnimeDetail, AnimeRelation, Genre } from '@/shared/types'
-import { anime, animeGenres, animeRelations, animeSources, characters, episodes, genres } from '@/server/db/schema'
+import { anime, animeGenres, animeSources, characters, episodes, genres } from '@/server/db/schema'
 import { db } from '@/server/db/client'
 import { resultRows } from '@/server/db/rows'
 import { posterSrc } from '@/modules/media/storage'
@@ -110,26 +110,71 @@ export async function getAnimeSummaries(malIds: number[]): Promise<AnimeSummary[
 }
 
 async function getAnimeRelations(animeId: number, malId: number): Promise<AnimeRelation[]> {
-  const rows = await db()
-    .select({
-      malId: anime.malId,
-      title: sql<string>`coalesce(${anime.title}, '')`,
-      posterKey: anime.posterKey,
-      relation: animeRelations.relation,
+  const rows = resultRows<{
+    malId: number
+    title: string
+    posterKey: string | null
+    relation: AnimeRelation['relation']
+  }>(
+    await db().execute(sql`
+      with recursive prequels(mal_id) as (
+        select r.related_mal_id
+        from anime_relations r
+        where r.anime_id = ${animeId} and r.relation = 'prequel'
+        union
+        select r.related_mal_id
+        from prequels p
+        inner join anime src on src.mal_id = p.mal_id
+        inner join anime_relations r on r.anime_id = src.id
+        where r.relation = 'prequel'
+      ),
+      sequels(mal_id) as (
+        select r.related_mal_id
+        from anime_relations r
+        where r.anime_id = ${animeId} and r.relation = 'sequel'
+        union
+        select r.related_mal_id
+        from sequels s
+        inner join anime src on src.mal_id = s.mal_id
+        inner join anime_relations r on r.anime_id = src.id
+        where r.relation = 'sequel'
+      ),
+      direct_related(mal_id) as (
+        select r.related_mal_id
+        from anime_relations r
+        where r.anime_id = ${animeId} and r.relation = 'related'
+      )
+      select
+        anime.mal_id as "malId",
+        coalesce(anime.title, '') as title,
+        anime.poster_key as "posterKey",
+        sets.relation as relation
+      from (
+        select mal_id, 'prequel'::text as relation, 0 as grp from prequels
+        union all
+        select mal_id, 'sequel'::text as relation, 1 as grp from sequels
+        union all
+        select mal_id, 'related'::text as relation, 2 as grp from direct_related
+      ) sets
+      inner join anime on anime.mal_id = sets.mal_id
+      where sets.mal_id <> ${malId}
+        and ${CATALOG_READY}
+      order by sets.grp, anime.year nulls last, anime.mal_id
+    `),
+  )
+  const seen = new Set<number>()
+  const relations: AnimeRelation[] = []
+  for (const row of rows) {
+    if (seen.has(row.malId)) continue
+    seen.add(row.malId)
+    relations.push({
+      malId: row.malId,
+      title: row.title,
+      thumbnail: posterSrc(row.posterKey),
+      relation: row.relation,
     })
-    .from(animeRelations)
-    .innerJoin(anime, eq(anime.malId, animeRelations.relatedMalId))
-    .where(and(eq(animeRelations.animeId, animeId), ne(animeRelations.relatedMalId, malId), CATALOG_READY))
-    .orderBy(
-      sql`case ${animeRelations.relation} when 'prequel' then 0 when 'sequel' then 1 else 2 end`,
-      animeRelations.id,
-    )
-  return rows.map(row => ({
-    malId: row.malId,
-    title: row.title,
-    thumbnail: posterSrc(row.posterKey),
-    relation: row.relation,
-  }))
+  }
+  return relations
 }
 
 export async function getAnimeDetail(malId: number): Promise<AnimeDetail | null> {

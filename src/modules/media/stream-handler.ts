@@ -2,14 +2,14 @@ import * as workers from 'cloudflare:workers'
 import { getRequestExecutionContext } from 'vinext/shims/request-context'
 import { openStreamRequest, rewriteHlsPlaylist, proxiedStreamUrl } from '@/modules/media/stream'
 import { streamMega } from '@/modules/media/mega'
-import { upstreamHeadersFor } from '@/modules/extractors/hosts'
+import { needsUpstreamReferer, upstreamHeadersFor } from '@/modules/extractors/hosts'
 import { jsonError } from '@/server/http/responses'
 
 const UPSTREAM_TIMEOUT_MS = 10_000
 const STRIPPED_ON_RETRY = ['User-Agent', 'Referer', 'Origin', 'Accept', 'Accept-Language']
-const MEDIA_CACHE_MAX_BYTES = 8 * 1024 * 1024
-const FIRST_CHUNK_BYTES = MEDIA_CACHE_MAX_BYTES
-const MEGA_FIRST_CHUNK_BYTES = 1024 * 1024
+const MEDIA_WINDOW_BYTES = 8 * 1024 * 1024
+const MEGA_WINDOW_BYTES = 1024 * 1024
+const MEDIA_CACHE_MAX_BYTES = MEDIA_WINDOW_BYTES
 
 const MEDIA_TYPES: Record<string, string> = {
   mp4: 'video/mp4',
@@ -75,10 +75,13 @@ function storeMedia(cache: Cache | null, key: Request | null, response: Response
   getRequestExecutionContext()?.waitUntil(cache.put(key, response.clone()).catch(() => {}))
 }
 
-export function normalizeRange(range: string | undefined, firstChunkBytes: number = FIRST_CHUNK_BYTES): string | undefined {
+export function normalizeRange(range: string | undefined, windowBytes: number = MEDIA_WINDOW_BYTES): string | undefined {
   if (!range) return undefined
-  if (!/^bytes=0-\s*$/i.test(range.trim())) return range
-  return `bytes=0-${firstChunkBytes - 1}`
+  const parsed = parseRange(range)
+  if (!parsed) return range
+  const maxEnd = parsed.start + windowBytes - 1
+  const end = parsed.end === null ? maxEnd : Math.min(parsed.end, maxEnd)
+  return `bytes=${parsed.start}-${end}`
 }
 
 interface ByteRange {
@@ -161,6 +164,29 @@ function sliceBody(body: ReadableStream<Uint8Array> | null, start: number, count
 }
 
 const RANGEABLE_FILE = /\.(mp4|m4v|webm|mkv|mov)$/i
+const CONTENT_RANGE = /^bytes\s+(\d+)-(\d+)\/(\d+|\*)$/i
+
+function limitPartial(res: Response, windowBytes: number, contentType: string | null): Response | null {
+  const match = CONTENT_RANGE.exec(res.headers.get('content-range')?.trim() ?? '')
+  if (!match) return null
+  const start = Number(match[1])
+  const end = Number(match[2])
+  const span = end - start + 1
+  const length = Number(res.headers.get('content-length'))
+  const actual = Number.isFinite(length) && length > 0 ? Math.min(length, span) : span
+  if (actual <= windowBytes) return null
+  const body = sliceBody(res.body, 0, windowBytes)
+  if (!body) return null
+  return new Response(body, {
+    status: 206,
+    headers: {
+      'Content-Type': contentType || 'application/octet-stream',
+      'Content-Range': `bytes ${start}-${start + windowBytes - 1}/${match[3]}`,
+      'Content-Length': String(windowBytes),
+      'Accept-Ranges': 'bytes',
+    },
+  })
+}
 
 function rangedResponse(res: Response, range: ByteRange, total: number, contentType: string | null): Response | null {
   const end = Math.min(range.end ?? total - 1, total - 1)
@@ -275,10 +301,28 @@ export async function streamResponse(request: Request, token: string): Promise<R
   const target = parseTarget(streamRequest.url)
   if (!target) return finalize(jsonError(400, 'Invalid stream URL'), 'no-store', true)
 
-  const chunkBytes = streamRequest.megaKey ? MEGA_FIRST_CHUNK_BYTES : FIRST_CHUNK_BYTES
+  const customHeaders = Object.keys(streamRequest.headers).length > 0
+  const directFile =
+    !streamRequest.megaKey &&
+    !customHeaders &&
+    !isPlaylistUrl(target) &&
+    RANGEABLE_FILE.test(target.pathname) &&
+    !needsUpstreamReferer(target.toString())
+  if (directFile) {
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: target.toString(),
+        'Cache-Control': 'no-store',
+        'Referrer-Policy': 'no-referrer',
+      },
+    })
+  }
+
+  const windowBytes = streamRequest.megaKey ? MEGA_WINDOW_BYTES : MEDIA_WINDOW_BYTES
   const range =
-    normalizeRange(request.headers.get('range') || undefined, chunkBytes) ??
-    (RANGEABLE_FILE.test(target.pathname) ? `bytes=0-${chunkBytes - 1}` : undefined)
+    normalizeRange(request.headers.get('range') || undefined, windowBytes) ??
+    (RANGEABLE_FILE.test(target.pathname) ? `bytes=0-${windowBytes - 1}` : undefined)
   const cache = isPlaylistUrl(target) || range ? null : mediaCache()
   const cacheKey = cache ? mediaCacheKey(target, range, streamRequest.megaKey) : null
   const cached = cacheKey ? await cache?.match(cacheKey) : undefined
@@ -303,26 +347,26 @@ export async function streamResponse(request: Request, token: string): Promise<R
   if (isPlaylistUrl(target) || isPlaylistResponse(contentType)) {
     return finalize(await sendPlaylist(res, target, contentType), 'public, max-age=15', true)
   }
+  const partial = res.status === 206 ? limitPartial(res, windowBytes, contentType) : null
+  if (partial) {
+    return finalizeMedia(partial)
+  }
   const rangeSpec = parseRange(range)
-  if (res.status === 200 && !rangeSpec && RANGEABLE_FILE.test(target.pathname)) {
+  if (res.status === 200 && rangeSpec) {
     const length = Number(res.headers.get('content-length'))
     const total = Number.isFinite(length) && length > 0 ? length : await upstreamTotal(target, streamRequest.headers)
-    if (total !== null) {
-      const bounded = rangedResponse(res, { start: 0, end: FIRST_CHUNK_BYTES - 1 }, total, contentType)
-      if (bounded) return finalizeMedia(bounded, total > MEDIA_CACHE_MAX_BYTES ? 'no-store' : 'public, max-age=600')
-    }
-  }
-  if (res.status === 200 && rangeSpec) {
-    const total = await upstreamTotal(target, streamRequest.headers)
     if (total === null) {
       await res.body?.cancel().catch(() => {})
       return finalize(jsonError(502, 'Unknown media size'), 'no-store', true)
     }
     const ranged = rangedResponse(res, rangeSpec, total, contentType)
-    if (ranged) return finalizeMedia(ranged)
-    await res.body?.cancel().catch(() => {})
-    return finalize(jsonError(416, 'Range not satisfiable'), 'no-store', true)
+    if (!ranged) {
+      await res.body?.cancel().catch(() => {})
+      return finalize(jsonError(416, 'Range not satisfiable'), 'no-store', true)
+    }
+    return finalizeMedia(ranged)
   }
+
   const file = sendFile(res, contentType)
   if (file.status !== 200 && file.status !== 206) return finalize(file, 'no-store', true)
   const cacheControl = file.headers.get('Cache-Control') ?? 'public, max-age=600'

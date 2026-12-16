@@ -21,7 +21,7 @@ function headerNames(response: Response): string[] {
 
 async function call(
   requestHeaders: Record<string, string> = SEEK,
-  tokenHeaders?: Record<string, string>,
+  tokenHeaders: Record<string, string> | undefined = UPSTREAM_HEADERS,
   target = 'https://cdn.example.com/video.mp4',
 ): Promise<Response> {
   const token = await createStreamToken(target, tokenHeaders)
@@ -31,6 +31,14 @@ async function call(
 describe('normalizeRange', () => {
   test('caps an open-ended range to the requested chunk size', () => {
     expect(normalizeRange('bytes=0-', 1024 * 1024)).toBe('bytes=0-1048575')
+  })
+
+  test('caps an open-ended range that starts past zero', () => {
+    expect(normalizeRange('bytes=100-', 1024)).toBe('bytes=100-1123')
+  })
+
+  test('caps a closed range wider than the window', () => {
+    expect(normalizeRange('bytes=100-5000', 1024)).toBe('bytes=100-1123')
   })
 
   test('leaves a closed range untouched', () => {
@@ -48,7 +56,34 @@ describe('streamResponse headers', () => {
     vi.unstubAllGlobals()
   })
 
-  test('proxies plain file streams so the browser keeps a same-origin source', async () => {
+  test('redirects plain file streams so the browser reads upstream ranges directly', async () => {
+    const response = await call(SEEK, {})
+
+    expect(fetch).not.toHaveBeenCalled()
+    expect(response.status).toBe(302)
+    expect(response.headers.get('location')).toBe('https://cdn.example.com/video.mp4')
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(response.headers.get('referrer-policy')).toBe('no-referrer')
+  })
+
+  test('proxies plain file streams that need a dedicated upstream referer', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      upstream(206, {
+        'content-type': 'video/mp4',
+        'content-length': '100',
+        'content-range': 'bytes 100-199/1000',
+        'accept-ranges': 'bytes',
+      }),
+    )
+
+    const response = await call(SEEK, {}, 'https://cdn.vidcache.net/video.mp4')
+
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(response.status).toBe(206)
+    expect(response.headers.get('content-range')).toBe('bytes 100-199/1000')
+  })
+
+  test('proxies plain file streams when the token carries upstream headers', async () => {
     vi.mocked(fetch).mockResolvedValue(
       upstream(206, {
         'content-type': 'video/mp4',
@@ -77,14 +112,14 @@ describe('streamResponse headers', () => {
     expect(headers.Range).toBe('bytes=0-8388607')
   })
 
-  test('keeps an open-ended range that does not start at zero', async () => {
-    vi.mocked(fetch).mockResolvedValue(upstream(206, { 'content-type': 'video/mp4', 'content-range': 'bytes 100-199/1000' }))
+  test('bounds an open-ended range that does not start at zero', async () => {
+    vi.mocked(fetch).mockResolvedValue(upstream(206, { 'content-type': 'video/mp4', 'content-range': 'bytes 100-8388707/10000000' }))
 
     await call({ range: 'bytes=100-' })
 
     const init = vi.mocked(fetch).mock.calls[0]?.[1]
     const headers = (init?.headers ?? {}) as Record<string, string>
-    expect(headers.Range).toBe('bytes=100-')
+    expect(headers.Range).toBe('bytes=100-8388707')
   })
 
   test('keeps a single copy of every range header on 206', async () => {
@@ -139,6 +174,27 @@ describe('streamResponse headers', () => {
     expect(headers.Range).toBe('bytes=0-8388607')
     expect(response.status).toBe(206)
     expect(response.headers.get('content-range')).toBe('bytes 0-8388607/100000000')
+  })
+
+  test('trims a partial response that spans more than one window', async () => {
+    const span = 9 * 1024 * 1024
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(new Uint8Array(span), {
+        status: 206,
+        headers: {
+          'content-type': 'video/mp4',
+          'content-range': `bytes 0-${span - 1}/10000000`,
+          'content-length': String(span),
+        },
+      }),
+    )
+
+    const response = await call({ range: `bytes=0-${span - 1}` })
+
+    expect(response.status).toBe(206)
+    expect(response.headers.get('content-range')).toBe('bytes 0-8388607/10000000')
+    expect(response.headers.get('content-length')).toBe('8388608')
+    expect((await response.arrayBuffer()).byteLength).toBe(8 * 1024 * 1024)
   })
 
   test('turns a full upstream response into a partial one for a range request', async () => {

@@ -2,16 +2,64 @@
 
 import { X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
+import { useLongPress } from '@/hooks/use-long-press'
+import { useEpisodeProgress } from '@/shared/progress-map'
+import { markWatched, progressKey, statusFromRatio } from '@/shared/storage'
 
 interface EpisodeDrawerProps {
+  malId: number
   episodes: number[]
   currentEpisodeNumber: number
   onclose: () => void
   onnavigate: (episodeNumber: number) => void
 }
 
-export function EpisodeDrawer({ episodes, currentEpisodeNumber, onclose, onnavigate }: EpisodeDrawerProps) {
+interface EpisodeButtonProps {
+  malId: number
+  number: number
+  current: boolean
+  ratio: number
+  latestEpisode: number
+  onnavigate: (episodeNumber: number) => void
+}
+
+function EpisodeButton({ malId, number, current, ratio, latestEpisode, onnavigate }: EpisodeButtonProps) {
+  const handlers = useLongPress(
+    () => {
+      void markWatched(progressKey(malId, number), {
+        currentTime: 1,
+        duration: 1,
+        malId,
+        episodeNumber: number,
+        latestEpisode,
+      }).catch(() => {})
+    },
+    () => {
+      if (!current) onnavigate(number)
+    },
+  )
+  const completed = statusFromRatio(ratio) === 'completed'
+  const stateClass = current
+    ? 'bg-white/25 text-white font-semibold'
+    : completed
+      ? 'bg-white/5 text-white/30 hover:bg-white/10'
+      : 'bg-white/5 text-zinc-300 hover:bg-white/15'
+
+  return (
+    <button
+      type="button"
+      data-current={current ? 'true' : undefined}
+      className={`relative flex items-center justify-center text-sm font-medium tabular-nums py-2.5 rounded-lg transition-all cursor-pointer select-none touch-manipulation [-webkit-touch-callout:none] ${stateClass}`}
+      {...handlers}
+    >
+      {number}
+    </button>
+  )
+}
+
+export function EpisodeDrawer({ malId, episodes, currentEpisodeNumber, onclose, onnavigate }: EpisodeDrawerProps) {
   const listRef = useRef<HTMLDivElement | null>(null)
+  const episodeProgress = useEpisodeProgress(malId)
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -20,6 +68,8 @@ export function EpisodeDrawer({ episodes, currentEpisodeNumber, onclose, onnavig
     })
     return () => cancelAnimationFrame(frame)
   }, [])
+
+  const latestEpisode = episodes.length > 0 ? Math.max(...episodes) : 0
 
   return (
     <>
@@ -47,22 +97,17 @@ export function EpisodeDrawer({ episodes, currentEpisodeNumber, onclose, onnavig
         </div>
         <div ref={listRef} className="flex-1 overflow-y-auto p-3 scrollbar-thin">
           <div className="grid grid-cols-4 md:grid-cols-5 gap-2">
-            {episodes.toReversed().map(number => {
-              const current = number === currentEpisodeNumber
-              return (
-                <button
-                  key={number}
-                  type="button"
-                  data-current={current ? 'true' : undefined}
-                  className={`relative flex items-center justify-center text-sm font-medium tabular-nums py-2.5 rounded-lg transition-all cursor-pointer ${
-                    current ? 'bg-white/25 text-white font-semibold' : 'bg-white/5 text-zinc-300 hover:bg-white/15'
-                  }`}
-                  onClick={() => !current && onnavigate(number)}
-                >
-                  {number}
-                </button>
-              )
-            })}
+            {episodes.toReversed().map(number => (
+              <EpisodeButton
+                key={number}
+                malId={malId}
+                number={number}
+                current={number === currentEpisodeNumber}
+                ratio={episodeProgress[progressKey(malId, number)] ?? 0}
+                latestEpisode={latestEpisode}
+                onnavigate={onnavigate}
+              />
+            ))}
           </div>
         </div>
       </div>

@@ -1,7 +1,7 @@
 'use client'
 
 import { autoUpdate, flip, offset, shift, useDismiss, useFloating, useInteractions } from '@floating-ui/react'
-import { BookOpen, ExternalLink, History, LogOut, Menu, Search, User } from 'lucide-react'
+import { BookOpen, ExternalLink, History, LogOut, Menu, Search, Sparkles, User } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -15,10 +15,11 @@ import { clearAllProgress } from '@/shared/storage'
 interface GenreFilterProps {
   genres: Genre[]
   selectedGenre: Genre | null
+  forYou: boolean
   onsearch: () => void
 }
 
-export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProps) {
+export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFilterProps) {
   const router = useRouter()
   const { data: session } = authClient.useSession()
   const scrollRef = useRef<HTMLDivElement | null>(null)
@@ -150,6 +151,23 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
             className="gloss px-3 py-1.5 rounded-full bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100 transition-colors shrink-0 flex items-center [-webkit-user-drag:none] animate-[fadeSlideIn_250ms_ease-out]"
           >
             <History className="w-3.5 h-3.5" />
+          </Link>
+        ) : null}
+
+        {hasHistory ? (
+          <Link
+            href={forYou ? '/' : '/for-you'}
+            draggable="false"
+            data-active={forYou ? 'true' : undefined}
+            aria-current={forYou ? 'page' : undefined}
+            className={`chip whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5 [-webkit-user-drag:none] ${
+              forYou
+                ? 'gloss-light bg-white text-black'
+                : 'gloss bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5" strokeWidth={2.5} />
+            For You
           </Link>
         ) : null}
 

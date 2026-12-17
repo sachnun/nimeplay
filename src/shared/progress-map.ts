@@ -9,6 +9,7 @@ interface ProgressEntry {
   episodeNumber: number
   currentTime: number
   duration: number
+  updatedAt: number
   latestEpisode?: number
 }
 
@@ -16,6 +17,7 @@ const EMPTY: ReadonlyMap<number, ProgressEntry> = new Map()
 const listeners = new Set<() => void>()
 let entries = new Map<number, ProgressEntry>()
 let snapshot: ReadonlyMap<number, ProgressEntry> = EMPTY
+let ready = false
 
 function emit(): void {
   snapshot = entries.size === 0 ? EMPTY : new Map(entries)
@@ -31,8 +33,16 @@ export function getProgressMapSnapshot(): ReadonlyMap<number, ProgressEntry> {
   return snapshot
 }
 
+export function getProgressReadySnapshot(): boolean {
+  return ready
+}
+
 function getProgressMapServerSnapshot(): ReadonlyMap<number, ProgressEntry> {
   return EMPTY
+}
+
+function getProgressReadyServerSnapshot(): boolean {
+  return false
 }
 
 export async function reloadProgressMap(): Promise<void> {
@@ -42,6 +52,7 @@ export async function reloadProgressMap(): Promise<void> {
   } catch {
     entries = new Map()
   }
+  ready = true
   emit()
 }
 
@@ -51,15 +62,19 @@ export async function syncProgressMap(fallback: ProgressEntry[] = []): Promise<v
     const all = await getContinueWatching()
     const next = all.length > 0 ? all : fallback
     entries = new Map(next.map(item => [item.malId, item]))
-    emit()
   } catch {
     entries = new Map(fallback.map(item => [item.malId, item]))
-    emit()
   }
+  ready = true
+  emit()
 }
 
 export function useProgressMap(): ReadonlyMap<number, ProgressEntry> {
   return useSyncExternalStore(subscribeProgressMap, getProgressMapSnapshot, getProgressMapServerSnapshot)
+}
+
+export function useProgressReady(): boolean {
+  return useSyncExternalStore(subscribeProgressMap, getProgressReadySnapshot, getProgressReadyServerSnapshot)
 }
 
 export function useEpisodeProgress(malId: number): Record<string, number> {

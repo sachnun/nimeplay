@@ -10,6 +10,7 @@ export function BrowseChrome({ genres, children }: { genres: Genre[]; children: 
   const [searchOpen, setSearchOpen] = useState(false)
   const pathname = usePathname()
   const segment = pathname.split('/').filter(Boolean)[0] ?? ''
+  const forYou = segment === 'for-you'
   const selectedGenre = genres.find(genre => genre.slug === segment) ?? null
 
   return (
@@ -17,6 +18,7 @@ export function BrowseChrome({ genres, children }: { genres: Genre[]; children: 
       <GenreFilter
         genres={genres}
         selectedGenre={selectedGenre}
+        forYou={forYou}
         onsearch={() => setSearchOpen(true)}
       />
 

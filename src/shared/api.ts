@@ -8,6 +8,7 @@ import type {
   SearchResult,
 } from '@/shared/types/player'
 import type { AnimeCard, AnimeDetail } from '@/shared/types'
+import type { RecommendationHistoryItem } from '@/shared/recommendations'
 
 export type AnimeStatus = 'ONGOING' | 'COMPLETED'
 
@@ -22,6 +23,7 @@ const API_PATHS = {
   anime: '/api/v1/anime',
   genre: '/api/v1/genre',
   summaries: '/api/summaries',
+  recommendations: '/api/recommendations',
   skip: '/api/v1/skip',
 } as const
 
@@ -51,6 +53,17 @@ export function fetchGenrePage(slug: string, page: number): Promise<PageData<Gen
   return fetchJson<ApiList<GenreAnimeCard>>(`${API_PATHS.genre}/${encodeURIComponent(slug)}?${params.toString()}`).then(
     toPageData,
   )
+}
+
+export function fetchRecommendations(
+  history: RecommendationHistoryItem[],
+  page: number,
+): Promise<PageData<GenreAnimeCard>> {
+  return fetchJson<ApiList<GenreAnimeCard>>(API_PATHS.recommendations, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ history, page }),
+  }).then(toPageData)
 }
 
 export function fetchSummaries(malIds: number[]): Promise<AnimeSummary[]> {

@@ -25,12 +25,12 @@ describe('progressKey', () => {
 
 describe('statusFromRatio', () => {
   test('marks a completed episode at the threshold', () => {
-    expect(statusFromRatio(0.87)).toBe('completed')
+    expect(statusFromRatio(0.85)).toBe('completed')
     expect(statusFromRatio(1)).toBe('completed')
   })
 
   test('marks partial progress as in progress', () => {
-    expect(statusFromRatio(0.86)).toBe('in_progress')
+    expect(statusFromRatio(0.84)).toBe('in_progress')
     expect(statusFromRatio(0.01)).toBe('in_progress')
   })
 

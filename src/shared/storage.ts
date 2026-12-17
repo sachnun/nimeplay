@@ -5,7 +5,7 @@ export type { WatchProgress, WatchProgressStatus } from '@/shared/types/player'
 
 const DB_NAME = 'nimeplay'
 const DB_VERSION = 3
-const COMPLETED_PROGRESS_THRESHOLD = 0.87
+const COMPLETED_PROGRESS_THRESHOLD = 0.85
 
 let dbPromise: Promise<IDBPDatabase> | null = null
 

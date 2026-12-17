@@ -26,8 +26,8 @@ describe('resumeTarget', () => {
     })
   })
 
-  test('treats the completion threshold as completed', () => {
-    expect(resumeTarget({ ...base, currentTime: 87, duration: 100, latestEpisode: 12 })).toMatchObject({
+  test('treats exiting during the ending credits as completed', () => {
+    expect(resumeTarget({ ...base, currentTime: 85, duration: 100, latestEpisode: 12 })).toMatchObject({
       episodeNumber: 4,
       progressPct: 0,
     })

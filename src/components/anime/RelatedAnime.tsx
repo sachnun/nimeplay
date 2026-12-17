@@ -39,7 +39,6 @@ export function RelatedAnime({ relations }: { relations: AnimeRelation[] }) {
               resumeTo={progress ? episodePath(relation.malId, progress.episodeNumber) : undefined}
               progressPct={progress && progress.duration > 0 ? (progress.currentTime / progress.duration) * 100 : undefined}
               priority={index < 6}
-              hardNavigate
             />
           )
         })}

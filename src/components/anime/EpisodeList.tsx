@@ -36,7 +36,6 @@ export function EpisodeList({ episodes, malId }: { episodes: number[]; malId: nu
           <Link
             key={number}
             href={episodePath(malId, number)}
-            prefetch={false}
             draggable={false}
             className={`episode-cell gloss ${episodeClass(number)}`}
             style={{ opacity: episodeOpacity(ratio(number)) }}

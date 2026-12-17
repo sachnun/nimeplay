@@ -1,13 +1,10 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
-import { Suspense } from 'react'
 import { EpisodePlayer } from '@/components/player/EpisodePlayer'
 import { JsonLd } from '@/components/ui/JsonLd'
-import { LoadingShell } from '@/components/player/LoadingShell'
 import { episodeNumbers as loadEpisodeNumbers, resolvedEpisode } from '@/modules/read-model'
 import { preloadPoster } from '@/server/preload'
 import { breadcrumbJsonLd } from '@/modules/catalog/structured-data'
-import { LOADING_PREPARE_PLAYER } from '@/player/messages'
 import { buildPageMetadata } from '@/modules/catalog/metadata'
 import { episodeDescription, episodeTitle, SITE_NAME } from '@/shared/site'
 import { animePath, episodePath } from '@/shared/navigation'
@@ -56,15 +53,7 @@ export async function generateMetadata({ params }: EpisodePageProps): Promise<Me
   })
 }
 
-export default function EpisodePage({ params }: EpisodePageProps) {
-  return (
-    <Suspense fallback={<LoadingShell message={LOADING_PREPARE_PLAYER} />}>
-      <EpisodePageContent params={params} />
-    </Suspense>
-  )
-}
-
-async function EpisodePageContent({ params }: { params: EpisodePageProps['params'] }) {
+export default async function EpisodePage({ params }: EpisodePageProps) {
   const { malId, episode } = await params
   const header = await loadEpisodeHeader(malId, episode)
   if (!header.data) redirect(animePath(header.malId))

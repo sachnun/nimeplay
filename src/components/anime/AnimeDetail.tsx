@@ -25,7 +25,6 @@ interface AnimeDetailViewProps {
   synopsis: string
   characters: AnimeCharacter[]
   relations: AnimeRelation[]
-  hideBack?: boolean
 }
 
 export function AnimeDetailView({
@@ -38,7 +37,6 @@ export function AnimeDetailView({
   synopsis,
   characters,
   relations = [],
-  hideBack = false,
 }: AnimeDetailViewProps) {
   const router = useRouter()
   const episodesScrollRef = useRef<HTMLDivElement | null>(null)
@@ -90,12 +88,10 @@ export function AnimeDetailView({
     return () => observer.disconnect()
   }, [updateEpisodesOverflow])
 
-  const backdropHeight = hideBack ? 'h-[80vh]' : 'h-[140vh]'
-
   return (
     <div className="relative overflow-hidden min-h-full">
       <div
-        className={`pointer-events-none absolute inset-x-0 top-0 z-0 overflow-hidden ${backdropHeight} [mask-image:linear-gradient(to_bottom,black_60%,transparent)]`}
+        className="pointer-events-none absolute inset-x-0 top-0 z-0 overflow-hidden h-[140vh] [mask-image:linear-gradient(to_bottom,black_60%,transparent)]"
       >
         <img
           src={thumbnail}
@@ -107,19 +103,17 @@ export function AnimeDetailView({
       <div className="absolute inset-0 z-[1] bg-[linear-gradient(to_bottom,rgba(0,0,0,0.2)_0%,rgba(0,0,0,0.35)_15%,rgba(0,0,0,0.55)_30%,rgba(0,0,0,0.75)_45%,rgba(0,0,0,0.9)_60%,rgba(0,0,0,1)_75%)] lg:bg-[linear-gradient(to_bottom,rgba(0,0,0,0.15)_0%,rgba(0,0,0,0.3)_15%,rgba(0,0,0,0.45)_30%,rgba(0,0,0,0.6)_45%,rgba(0,0,0,0.8)_60%,rgba(0,0,0,0.95)_75%,rgba(0,0,0,1)_85%)]" />
 
       <div className="relative z-10">
-        <section className={`max-w-6xl mx-auto px-4 sm:px-6 ${hideBack ? 'py-6' : 'py-8'}`}>
-          {!hideBack ? (
-            <div className="mb-4">
-              <button
-                type="button"
-                className="gloss inline-flex items-center gap-1 text-sm px-3 py-1 rounded-full bg-white/15 text-zinc-200 hover:bg-white/25 transition-colors w-fit cursor-pointer"
-                onClick={goBack}
-              >
-                <ChevronLeft className="w-4 h-4" />
-                Back
-              </button>
-            </div>
-          ) : null}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+          <div className="mb-4">
+            <button
+              type="button"
+              className="gloss inline-flex items-center gap-1 text-sm px-3 py-1 rounded-full bg-white/15 text-zinc-200 hover:bg-white/25 transition-colors w-fit cursor-pointer"
+              onClick={goBack}
+            >
+              <ChevronLeft className="w-4 h-4" />
+              Back
+            </button>
+          </div>
           <div className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,1fr)_minmax(280px,360px)] md:gap-8 xl:gap-10">
             <div className="flex min-w-0 items-start gap-4 md:col-start-1 md:row-start-1">
               <img
@@ -142,7 +136,6 @@ export function AnimeDetailView({
                     <Link
                       key={genre.slug}
                       href={`/${genre.slug}`}
-                      prefetch={false}
                       className="gloss text-xs px-2 py-0.5 rounded-full bg-white/15 text-zinc-200 hover:bg-white/25 transition-colors"
                     >
                       {genre.name}

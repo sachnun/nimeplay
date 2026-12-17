@@ -1,5 +1,3 @@
-export const SHEET_PATH_RE = /^\/anime\/\d+\/?$/
-
 export function animePath(malId: number): string {
   return `/anime/${malId}`
 }
@@ -37,13 +35,4 @@ export function historyDepth(): number {
 
 export function canGoBack(): boolean {
   return historyDepth() > 0
-}
-
-export function isSheetPath(href: string): boolean {
-  const path = href.split(/[?#]/)[0] ?? href
-  return SHEET_PATH_RE.test(path)
-}
-
-export function scrollOnNavigate(href: string): boolean {
-  return !isSheetPath(href)
 }

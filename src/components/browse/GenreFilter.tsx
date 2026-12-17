@@ -144,7 +144,6 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
         {hasHistory ? (
           <Link
             href="/history"
-            prefetch={false}
             title="History"
             aria-label="History"
             draggable="false"
@@ -160,7 +159,6 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
             <Link
               key={genre.slug}
               href={active ? '/' : `/${genre.slug}`}
-              prefetch={false}
               draggable="false"
               data-active={active ? 'true' : undefined}
               aria-current={active ? 'true' : undefined}
@@ -227,11 +225,11 @@ export function GenreFilter({ genres, selectedGenre, onsearch }: GenreFilterProp
               Sign In
             </button>
           )}
-          <Link href="/docs" target="_blank" rel="noopener" prefetch={false} className="menu-item">
+          <a href="/docs" target="_blank" rel="noopener noreferrer" className="menu-item">
             <BookOpen className="w-4 h-4" />
             API Docs
             <ExternalLink className="w-3 h-3 ml-auto opacity-50" />
-          </Link>
+          </a>
           {session?.user ? (
             <div className="mt-1 truncate border-t border-zinc-800 px-3 pt-2 pb-1 text-xs text-zinc-500">
               {session.user.name || session.user.email}

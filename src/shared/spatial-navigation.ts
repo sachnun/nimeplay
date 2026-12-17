@@ -79,12 +79,6 @@ function recallFocus(scope: HTMLElement): HTMLElement | null {
   return scope.contains(remembered) && isVisible(remembered) ? remembered : null
 }
 
-export function restoreFocus(): void {
-  const remembered = lastPageFocus
-  if (!remembered || !remembered.isConnected || !isVisible(remembered)) return
-  focusElement(remembered)
-}
-
 function findActiveElement(scope: HTMLElement): HTMLElement | null {
   const active = document.activeElement
   if (!(active instanceof HTMLElement) || active === document.body) return null

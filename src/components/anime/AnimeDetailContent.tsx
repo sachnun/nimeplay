@@ -1,7 +1,7 @@
 import type { AnimeDetail } from '@/shared/types'
 import { AnimeDetailView } from '@/components/anime/AnimeDetail'
 
-export function AnimeDetailContent({ anime, hideBack = false }: { anime: AnimeDetail; hideBack?: boolean }) {
+export function AnimeDetailContent({ anime }: { anime: AnimeDetail }) {
   return (
     <AnimeDetailView
       malId={anime.malId}
@@ -9,7 +9,6 @@ export function AnimeDetailContent({ anime, hideBack = false }: { anime: AnimeDe
       japaneseTitle={anime.japanese || undefined}
       thumbnail={anime.thumbnail}
       genres={anime.genres}
-      hideBack={hideBack}
       otakudesu={{
         score: anime.score,
         status: anime.status,

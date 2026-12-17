@@ -2,11 +2,9 @@
 
 import { ChevronLeft } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { animePath, canGoBack } from '@/shared/navigation'
 
 interface TopBarProps {
   title: string
-  malId: number
   episodeCount: number
   currentEpisodeNum: number
   controlsVisible: boolean
@@ -16,7 +14,6 @@ interface TopBarProps {
 
 export function TopBar({
   title,
-  malId,
   episodeCount,
   currentEpisodeNum,
   controlsVisible,
@@ -26,9 +23,7 @@ export function TopBar({
   const router = useRouter()
 
   function goBack() {
-    const detailPath = animePath(malId)
-    if (canGoBack()) router.back()
-    else router.replace(detailPath)
+    router.back()
   }
 
   return (

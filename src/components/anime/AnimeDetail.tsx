@@ -7,8 +7,6 @@ import { useRouter } from 'next/navigation'
 import type { AnimeCharacter, OtakudesuInfo } from '@/shared/types/player'
 import type { AnimeRelation } from '@/shared/types'
 import { useDraggable } from 'react-use-draggable-scroll'
-import { canGoBack } from '@/shared/navigation'
-import { useScrollMemory } from '@/hooks/use-scroll-memory'
 import { CharacterList } from '@/components/anime/CharacterList'
 import { EpisodeList } from '@/components/anime/EpisodeList'
 import { RelatedAnime } from '@/components/anime/RelatedAnime'
@@ -40,20 +38,11 @@ export function AnimeDetailView({
 }: AnimeDetailViewProps) {
   const router = useRouter()
   const episodesScrollRef = useRef<HTMLDivElement | null>(null)
-  const setEpisodesScrollMemory = useScrollMemory<HTMLDivElement>(`episodes:${malId}`)
   const [hasMoreTop, setHasMoreTop] = useState(false)
   const [hasMoreBottom, setHasMoreBottom] = useState(false)
   const { events: episodeDragEvents } = useDraggable(episodesScrollRef as React.MutableRefObject<HTMLElement>, {
     safeDisplacement: 4,
   })
-
-  const setEpisodesScroll = useCallback(
-    (element: HTMLDivElement | null) => {
-      episodesScrollRef.current = element
-      setEpisodesScrollMemory(element)
-    },
-    [setEpisodesScrollMemory],
-  )
 
   const infoItems = [
     { label: 'Status', value: otakudesu.status },
@@ -68,8 +57,7 @@ export function AnimeDetailView({
   }, [])
 
   function goBack() {
-    if (canGoBack()) router.back()
-    else router.push('/')
+    router.back()
   }
 
   useEffect(() => {
@@ -179,7 +167,7 @@ export function AnimeDetailView({
                 <h2 className="section-heading mb-3 shrink-0">Episodes</h2>
                 <div className="relative flex min-h-0 flex-1 flex-col">
                   <div
-                    ref={setEpisodesScroll}
+                    ref={episodesScrollRef}
                     className="min-h-0 flex-1 select-none overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [-webkit-overflow-scrolling:touch]"
                     onScroll={updateEpisodesOverflow}
                     {...episodeDragEvents}

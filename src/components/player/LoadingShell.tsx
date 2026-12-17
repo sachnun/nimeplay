@@ -3,7 +3,6 @@
 import { ChevronLeft } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { animePath, canGoBack } from '@/shared/navigation'
 
 interface LoadingShellProps {
   className?: string
@@ -72,12 +71,7 @@ export function LoadingShell({
   const [fading, setFading] = useState(false)
 
   function goBack() {
-    if (canGoBack()) {
-      router.back()
-      return
-    }
-    if (malId) router.replace(animePath(malId))
-    else router.replace('/')
+    router.back()
   }
 
   useEffect(() => {

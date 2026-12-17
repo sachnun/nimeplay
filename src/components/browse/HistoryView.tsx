@@ -1,6 +1,6 @@
 'use client'
 
-import { animePath, canGoBack, episodePath } from '@/shared/navigation'
+import { animePath, episodePath } from '@/shared/navigation'
 import { ChevronLeft, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
@@ -47,8 +47,7 @@ export function HistoryView() {
   }, [router])
 
   function goBack() {
-    if (canGoBack()) router.back()
-    else router.push('/')
+    router.back()
   }
 
   async function removeItem(malId: number) {

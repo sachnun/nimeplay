@@ -189,7 +189,6 @@ export function EpisodePlayer({ malId, episodeNumber, episode, episodes, animeTi
 
       <TopBar
         title={state.episode.title}
-        malId={malId}
         episodeCount={episodes.length}
         currentEpisodeNum={state.currentEpisodeNum}
         controlsVisible={state.controlsVisible}

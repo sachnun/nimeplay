@@ -1,10 +1,11 @@
 name: Cron
 
 on:
-  schedule:
-    - cron: '7 0,3,10,15,20,22 * * *'
-      timezone: "Asia/Jakarta"
   workflow_dispatch:
+
+concurrency:
+  group: cron
+  cancel-in-progress: false
 
 permissions:
   contents: read

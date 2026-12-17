@@ -1,4 +1,4 @@
-import { bindings, defineConfig, defineWorker } from 'cf/config'
+import { bindings, defineConfig, defineWorker, triggers } from 'cf/config'
 import { createWorkersCacheConfig } from '@vinext/cloudflare/cache/config'
 
 const workersCache = await createWorkersCacheConfig()
@@ -7,7 +7,8 @@ export default defineConfig({
   worker: defineWorker({
     ...workersCache,
     name: 'nimeplay',
-    entrypoint: 'vinext/server/fetch-handler',
+    entrypoint: 'src/worker.ts',
+    triggers: [triggers.scheduled({ schedule: '0 3,8,13,15,17,20 * * *' })],
     compatibilityDate: '2026-12-12',
     compatibilityFlags: ['global_fetch_strictly_public'],
     placement: { mode: 'targeted', region: 'gcp:asia-southeast2' },
@@ -32,6 +33,7 @@ export default defineConfig({
       AWS_ENDPOINT_URL_S3: bindings.secret(),
       AWS_REGION: bindings.secret(),
       STREAM_TOKEN_SECRET: bindings.secret(),
+      GITHUB_CRON_TOKEN: bindings.secret(),
       STREAM_RATE_LIMIT: bindings.rateLimit({ namespace: '1001', simple: { limit: 600, period: 60 } }),
     },
   }),

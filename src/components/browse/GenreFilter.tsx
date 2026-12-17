@@ -1,7 +1,7 @@
 'use client'
 
 import { autoUpdate, flip, offset, shift, useDismiss, useFloating, useInteractions } from '@floating-ui/react'
-import { BookOpen, ExternalLink, History, LogOut, Menu, Search, Sparkles, User } from 'lucide-react'
+import { BookOpen, ExternalLink, History, LogOut, Menu, Search, User } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -148,7 +148,7 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
             title="History"
             aria-label="History"
             draggable="false"
-            className="gloss px-3 py-1.5 rounded-full bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100 transition-colors shrink-0 flex items-center [-webkit-user-drag:none] animate-[fadeSlideIn_250ms_ease-out]"
+            className="gloss px-3 py-1.5 rounded-full bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100 transition-colors shrink-0 flex items-center [-webkit-user-drag:none]"
           >
             <History className="w-3.5 h-3.5" />
           </Link>
@@ -160,13 +160,12 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
             draggable="false"
             data-active={forYou ? 'true' : undefined}
             aria-current={forYou ? 'page' : undefined}
-            className={`chip whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5 [-webkit-user-drag:none] ${
+            className={`chip whitespace-nowrap shrink-0 cursor-pointer [-webkit-user-drag:none] ${
               forYou
                 ? 'gloss-light bg-white text-black'
                 : 'gloss bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5" strokeWidth={2.5} />
             For You
           </Link>
         ) : null}

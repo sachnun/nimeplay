@@ -6,7 +6,7 @@ export const PROGRESS_PULL_MIN_INTERVAL_MS = 30_000
 export const PROGRESS_SYNC_INTERVAL_MS = 300_000
 export const PROGRESS_MAX_ITEMS = 500
 export const PROGRESS_MAX_REMOVALS = 200
-export const EPISODE_WATCH_HOLD_MS = 2_000
+export const EPISODE_WATCH_HOLD_MS = 1_000
 
 export type ProgressLoadResult =
   | { status: 'unchanged'; etag: string }

@@ -38,7 +38,7 @@ export function EpisodeDrawer({ episodes, currentEpisodeNumber, onclose, onnavig
           <h2 className="text-sm font-semibold tracking-[-0.006em] text-white">Episodes</h2>
           <button
             type="button"
-            aria-label="Tutup"
+            aria-label="Close"
             className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-white/10 text-white/60 hover:text-white transition-colors cursor-pointer"
             onClick={onclose}
           >

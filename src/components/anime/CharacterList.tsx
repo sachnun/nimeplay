@@ -123,7 +123,7 @@ export function CharacterList({ characters }: { characters?: AnimeCharacter[] })
             <button
               key={index}
               type="button"
-              aria-label={`Halaman karakter ${index + 1}`}
+              aria-label={`Character page ${index + 1}`}
               aria-current={index === currentPage ? 'true' : undefined}
               onClick={() => goToPage(index)}
               className={`relative h-1.5 w-1.5 rounded-full transition-colors cursor-pointer after:absolute after:-inset-1.5 after:content-[''] ${

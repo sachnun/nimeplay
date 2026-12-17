@@ -77,7 +77,7 @@ export function AnimePosterCard({
         {resumeTo && progressPct !== undefined ? (
           <Link
             href={resumeTo}
-            aria-label={`Lanjutkan ${title}`}
+            aria-label={`Resume ${title}`}
             className="absolute bottom-2 left-3 right-3 z-20 h-[3px] bg-white/20 rounded-full overflow-hidden cursor-pointer short-landscape:left-2 short-landscape:right-2 animate-[fadeSlideIn_250ms_ease-out]"
           >
             <span className="block h-full bg-white rounded-full" style={{ width: `${progressPct}%` }} />

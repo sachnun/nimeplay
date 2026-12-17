@@ -91,7 +91,7 @@ export function HistoryView() {
         <button
           type="button"
           title="Kembali"
-          aria-label="Kembali"
+          aria-label="Back"
           className="gloss px-3 py-1.5 rounded-full bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100 transition-colors shrink-0 flex items-center cursor-pointer"
           onClick={goBack}
         >
@@ -125,7 +125,7 @@ export function HistoryView() {
                 <button
                   type="button"
                   title="Hapus dari history"
-                  aria-label="Hapus dari history"
+                  aria-label="Remove from history"
                   className="gloss absolute top-2 left-2 p-1.5 rounded-full bg-black/60 text-zinc-300 hover:text-white hover:bg-black/80 transition-colors cursor-pointer opacity-0 pointer-coarse:opacity-100 group-hover:opacity-100 focus:opacity-100"
                   onClick={event => {
                     event.stopPropagation()

@@ -230,7 +230,7 @@ export function LoadingShell({
               <button
                 type="button"
                 className="gloss w-9 h-9 player-btn shrink-0 rounded-full bg-white/15 hover:bg-white/25"
-                aria-label="Kembali"
+                aria-label="Back"
                 onClick={goBack}
               >
                 <ChevronLeft className="w-5 h-5 text-white" />

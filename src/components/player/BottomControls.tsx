@@ -158,12 +158,12 @@ export function BottomControls({
             )}
           </button>
           {prevEpisode ? (
-            <button className="w-8 h-8 player-btn text-white/70 hover:text-white" aria-label="Episode sebelumnya" onClick={() => onnavigate(prevEpisode.num)}>
+            <button className="w-8 h-8 player-btn text-white/70 hover:text-white" aria-label="Previous episode" onClick={() => onnavigate(prevEpisode.num)}>
               <ChevronsLeft className="w-5 h-5" fill="currentColor" />
             </button>
           ) : null}
           {nextEpisode ? (
-            <button className="w-8 h-8 player-btn text-white/70 hover:text-white" aria-label="Episode selanjutnya" onClick={() => onnavigate(nextEpisode.num)}>
+            <button className="w-8 h-8 player-btn text-white/70 hover:text-white" aria-label="Next episode" onClick={() => onnavigate(nextEpisode.num)}>
               <ChevronsRight className="w-5 h-5" fill="currentColor" />
             </button>
           ) : null}

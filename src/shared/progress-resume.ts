@@ -38,8 +38,8 @@ export function resumeTarget(progress: WatchProgress, options: ResumeOptions = {
     }
     if ((options.status ?? 'ONGOING') === 'COMPLETED') {
       return {
-        episodeNumber: progress.episodeNumber,
-        label: `Tonton ulang EP ${progress.episodeNumber}`,
+        episodeNumber: 1,
+        label: 'Tonton ulang dari EP 1',
         progressPct: 0,
         replay: true,
       }

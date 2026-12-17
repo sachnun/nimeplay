@@ -61,26 +61,26 @@ describe('resumeTarget', () => {
     })
   })
 
-  test('replays the last episode of a completed anime from the start', () => {
+  test('replays a completed anime from episode one', () => {
     expect(
       resumeTarget(
         { ...base, episodeNumber: 12, currentTime: 100, duration: 100, latestEpisode: 12 },
         { status: 'COMPLETED' },
       ),
     ).toEqual({
-      episodeNumber: 12,
-      label: 'Tonton ulang EP 12',
+      episodeNumber: 1,
+      label: 'Tonton ulang dari EP 1',
       progressPct: 0,
       replay: true,
     })
   })
 
-  test('replays the last episode when the latest episode is unknown and the anime is completed', () => {
+  test('replays from episode one when the latest episode is unknown and the anime is completed', () => {
     expect(
       resumeTarget({ ...base, currentTime: 100, duration: 100 }, { status: 'COMPLETED' }),
     ).toMatchObject({
-      episodeNumber: 3,
-      label: 'Tonton ulang EP 3',
+      episodeNumber: 1,
+      label: 'Tonton ulang dari EP 1',
       progressPct: 0,
       replay: true,
     })

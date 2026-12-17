@@ -1,7 +1,7 @@
-import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, or, sql } from 'drizzle-orm'
 import { watchProgress } from '@/server/db/schema'
 import { db } from '@/server/db/client'
-import type { ProgressSaveItem } from '@/modules/progress/input'
+import type { ProgressEpisodeRef, ProgressSaveItem } from '@/modules/progress/input'
 import type { ProgressLoadResult } from '@/shared/progress'
 
 interface ProgressInsert {
@@ -89,6 +89,16 @@ export async function removeProgress(userId: string, malIds: number[]): Promise<
   await db()
     .delete(watchProgress)
     .where(and(eq(watchProgress.userId, userId), inArray(watchProgress.malId, malIds)))
+}
+
+export async function removeEpisodeProgress(userId: string, episodes: ProgressEpisodeRef[]): Promise<void> {
+  if (episodes.length === 0) return
+  const matches = episodes.map(item =>
+    and(eq(watchProgress.malId, item.malId), eq(watchProgress.episodeNumber, item.episodeNumber)),
+  )
+  await db()
+    .delete(watchProgress)
+    .where(and(eq(watchProgress.userId, userId), or(...matches)))
 }
 
 export async function clearProgress(userId: string): Promise<void> {

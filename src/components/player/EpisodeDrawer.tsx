@@ -4,7 +4,7 @@ import { X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useLongPress } from '@/hooks/use-long-press'
 import { useEpisodeProgress } from '@/shared/progress-map'
-import { markWatched, progressKey, statusFromRatio } from '@/shared/storage'
+import { markWatched, progressKey, removeEpisodeProgress, statusFromRatio } from '@/shared/storage'
 
 interface EpisodeDrawerProps {
   malId: number
@@ -24,8 +24,13 @@ interface EpisodeButtonProps {
 }
 
 function EpisodeButton({ malId, number, current, ratio, latestEpisode, onnavigate }: EpisodeButtonProps) {
+  const completed = statusFromRatio(ratio) === 'completed'
   const handlers = useLongPress(
     () => {
+      if (completed) {
+        void removeEpisodeProgress(malId, number).catch(() => {})
+        return
+      }
       void markWatched(progressKey(malId, number), {
         currentTime: 1,
         duration: 1,
@@ -38,7 +43,6 @@ function EpisodeButton({ malId, number, current, ratio, latestEpisode, onnavigat
       if (!current) onnavigate(number)
     },
   )
-  const completed = statusFromRatio(ratio) === 'completed'
   const stateClass = current
     ? 'bg-white/25 text-white font-semibold'
     : completed

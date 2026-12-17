@@ -1,10 +1,16 @@
 'use server'
 
 import { authSession } from '@/server/auth/server'
-import { parseProgressItems, parseProgressRemovals } from '@/modules/progress/input'
+import {
+  parseProgressEpisodeRemovals,
+  parseProgressItems,
+  parseProgressRemovals,
+  type ProgressEpisodeRef,
+} from '@/modules/progress/input'
 import {
   clearProgress as clearStoredProgress,
   loadProgress,
+  removeEpisodeProgress as removeStoredEpisodeProgress,
   removeProgress as removeStoredProgress,
   saveProgress as saveStoredProgress,
 } from '@/modules/progress/store'
@@ -34,6 +40,12 @@ export async function removeProgress(malIds: number[]): Promise<void> {
   const parsed = parseProgressRemovals(malIds)
   const userId = await currentUserId()
   await removeStoredProgress(userId, parsed)
+}
+
+export async function removeEpisodeProgress(episodes: ProgressEpisodeRef[]): Promise<void> {
+  const parsed = parseProgressEpisodeRemovals(episodes)
+  const userId = await currentUserId()
+  await removeStoredEpisodeProgress(userId, parsed)
 }
 
 export async function clearProgress(): Promise<void> {

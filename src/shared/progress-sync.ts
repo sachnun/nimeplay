@@ -1,4 +1,10 @@
-import { clearProgress, readProgress, removeProgress, saveProgress } from '@/actions/progress'
+import {
+  clearProgress,
+  readProgress,
+  removeEpisodeProgress,
+  removeProgress,
+  saveProgress,
+} from '@/actions/progress'
 import type { WatchProgress } from '@/shared/types/player'
 import {
   applyRemoteProgress,
@@ -32,6 +38,7 @@ let lastPullAt = 0
 
 const pending = new Map<string, WatchProgress>()
 const pendingRemovals = new Set<number>()
+const pendingEpisodeRemovals = new Map<string, { malId: number; episodeNumber: number }>()
 let pendingClear = false
 
 function isBrowser(): boolean {
@@ -82,6 +89,13 @@ async function flush(): Promise<void> {
       await removeProgress(malIds)
       for (const malId of malIds) pendingRemovals.delete(malId)
     }
+    if (pendingEpisodeRemovals.size > 0) {
+      const episodes = [...pendingEpisodeRemovals.values()].slice(0, PROGRESS_MAX_REMOVALS)
+      await removeEpisodeProgress(episodes)
+      for (const episode of episodes) {
+        pendingEpisodeRemovals.delete(progressKey(episode.malId, episode.episodeNumber))
+      }
+    }
     if (pending.size > 0) {
       const items = [...pending.values()]
       await saveProgress(items)
@@ -95,7 +109,10 @@ async function flush(): Promise<void> {
     if (flushAgain) {
       flushAgain = false
       scheduleFlush(0)
-    } else if (!failed && (pending.size > 0 || pendingRemovals.size > 0 || pendingClear)) {
+    } else if (
+      !failed &&
+      (pending.size > 0 || pendingRemovals.size > 0 || pendingEpisodeRemovals.size > 0 || pendingClear)
+    ) {
       scheduleFlush()
     }
   }
@@ -104,14 +121,24 @@ async function flush(): Promise<void> {
 function onChange(change: ProgressChange): void {
   if (!userId) return
   if (change.type === 'upsert') {
+    const key = progressKey(change.item.malId, change.item.episodeNumber)
     pendingRemovals.delete(change.item.malId)
-    pending.set(progressKey(change.item.malId, change.item.episodeNumber), change.item)
+    pendingEpisodeRemovals.delete(key)
+    pending.set(key, change.item)
   } else if (change.type === 'remove') {
     for (const [key, item] of pending) if (item.malId === change.malId) pending.delete(key)
+    for (const [key, episode] of pendingEpisodeRemovals) if (episode.malId === change.malId) pendingEpisodeRemovals.delete(key)
     pendingRemovals.add(change.malId)
+  } else if (change.type === 'remove-episode') {
+    const key = progressKey(change.malId, change.episodeNumber)
+    pending.delete(key)
+    if (!pendingRemovals.has(change.malId)) {
+      pendingEpisodeRemovals.set(key, { malId: change.malId, episodeNumber: change.episodeNumber })
+    }
   } else {
     pending.clear()
     pendingRemovals.clear()
+    pendingEpisodeRemovals.clear()
     pendingClear = true
   }
   scheduleFlush()
@@ -129,7 +156,9 @@ export async function pullProgress(options: PullOptions = {}): Promise<void> {
     lastPullAt = Date.now()
     if (result.status === 'unchanged') return
     pullEtag = result.etag
-    await applyRemoteProgress(result.data, new Set(pending.keys()))
+    const preserve = new Set(pending.keys())
+    for (const key of pendingEpisodeRemovals.keys()) preserve.add(key)
+    await applyRemoteProgress(result.data, preserve)
   })()
     .catch(() => {})
     .finally(() => {
@@ -149,6 +178,7 @@ function detach(): void {
   }
   pending.clear()
   pendingRemovals.clear()
+  pendingEpisodeRemovals.clear()
   pendingClear = false
   pullEtag = null
   lastPullAt = 0

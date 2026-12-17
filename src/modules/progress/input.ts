@@ -12,6 +12,11 @@ export interface ProgressSaveItem {
   latestEpisode: number | null
 }
 
+export interface ProgressEpisodeRef {
+  malId: number
+  episodeNumber: number
+}
+
 const positiveInt = Schema.Finite.pipe(Schema.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(1)))
 
 const nonNegativeNumber = Schema.Finite.pipe(
@@ -33,8 +38,14 @@ const progressItem = Schema.Struct({
   latestEpisode: Schema.optional(Schema.Unknown),
 })
 
+const progressEpisodeRef = Schema.Struct({
+  malId: positiveInt,
+  episodeNumber: positiveInt,
+})
+
 const progressItems = Schema.Array(Schema.Unknown)
 const progressRemovals = Schema.Array(Schema.Unknown)
+const progressEpisodeRemovals = Schema.Array(Schema.Unknown)
 
 function decode<S extends Schema.ConstraintDecoder<unknown>>(schema: S, input: unknown): S['Type'] | null {
   return Option.getOrNull(Schema.decodeUnknownOption(schema)(input))
@@ -75,4 +86,19 @@ export function parseProgressRemovals(input: unknown): number[] {
   if (ids.size === 0) throw new Error('Missing progress ids')
   if (ids.size > PROGRESS_MAX_REMOVALS) throw new Error('Too many progress ids')
   return [...ids]
+}
+
+export function parseProgressEpisodeRemovals(input: unknown): ProgressEpisodeRef[] {
+  const raw = decode(progressEpisodeRemovals, input)
+  if (!raw) throw new Error('Invalid progress episodes')
+  if (raw.length === 0) throw new Error('Missing progress episodes')
+  if (raw.length > PROGRESS_MAX_REMOVALS) throw new Error('Too many progress episodes')
+
+  const refs = new Map<string, ProgressEpisodeRef>()
+  for (const value of raw) {
+    const ref = decode(progressEpisodeRef, value)
+    if (!ref) throw new Error('Invalid progress episode')
+    refs.set(`${ref.malId}:${ref.episodeNumber}`, ref)
+  }
+  return [...refs.values()]
 }

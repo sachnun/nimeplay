@@ -6,6 +6,7 @@ const state = vi.hoisted(() => ({
   readProgress: vi.fn(),
   saveProgress: vi.fn(),
   removeProgress: vi.fn(),
+  removeEpisodeProgress: vi.fn(),
   clearProgress: vi.fn(),
   getAllProgress: vi.fn(),
   applyRemoteProgress: vi.fn(),
@@ -17,6 +18,7 @@ vi.mock('@/actions/progress', () => ({
   readProgress: state.readProgress,
   saveProgress: state.saveProgress,
   removeProgress: state.removeProgress,
+  removeEpisodeProgress: state.removeEpisodeProgress,
   clearProgress: state.clearProgress,
 }))
 vi.mock('@/shared/storage', () => ({
@@ -66,6 +68,7 @@ describe('progress sync', () => {
     state.readProgress.mockResolvedValue({ status: 'unchanged', etag: 'W/"0-0"' })
     state.saveProgress.mockResolvedValue(undefined)
     state.removeProgress.mockResolvedValue(undefined)
+    state.removeEpisodeProgress.mockResolvedValue(undefined)
     state.clearProgress.mockResolvedValue(undefined)
     state.getAllProgress.mockResolvedValue([])
     state.applyRemoteProgress.mockResolvedValue(undefined)
@@ -130,6 +133,12 @@ describe('progress sync', () => {
       listener?.({ type: 'remove', malId: localItem.malId })
       await vi.advanceTimersByTimeAsync(PROGRESS_FLUSH_DELAY_MS)
       expect(state.removeProgress).toHaveBeenCalledWith([localItem.malId])
+
+      listener?.({ type: 'remove-episode', malId: localItem.malId, episodeNumber: localItem.episodeNumber })
+      await vi.advanceTimersByTimeAsync(PROGRESS_FLUSH_DELAY_MS)
+      expect(state.removeEpisodeProgress).toHaveBeenCalledWith([
+        { malId: localItem.malId, episodeNumber: localItem.episodeNumber },
+      ])
 
       listener?.({ type: 'clear' })
       await vi.advanceTimersByTimeAsync(PROGRESS_FLUSH_DELAY_MS)

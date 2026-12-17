@@ -15,6 +15,7 @@ const LEGACY_V2_STORES = ['jikan', 'animeDetail', 'jikanData', 'skipTimes']
 export type ProgressChange =
   | { type: 'upsert'; item: WatchProgress }
   | { type: 'remove'; malId: number }
+  | { type: 'remove-episode'; malId: number; episodeNumber: number }
   | { type: 'clear' }
 
 const progressListeners = new Set<(change: ProgressChange) => void>()
@@ -184,6 +185,13 @@ export async function getEpisodeProgressMap(malId: number): Promise<Record<strin
   } catch {
     return {}
   }
+}
+
+export async function removeEpisodeProgress(malId: number, episodeNumber: number): Promise<void> {
+  if (!isBrowser()) return
+  const db = await getDb()
+  await db.delete('progress', progressKey(malId, episodeNumber))
+  notifyProgress({ type: 'remove-episode', malId, episodeNumber })
 }
 
 export async function removeAnimeProgress(malId: number): Promise<void> {

@@ -10,6 +10,7 @@ import {
   markWatched,
   progressKey,
   removeAnimeProgress,
+  removeEpisodeProgress,
   saveProgress,
   setAutoSkip,
   statusFromRatio,
@@ -70,6 +71,7 @@ describe('outside the browser', () => {
       markWatched('21:3', { malId: 21, episodeNumber: 3, currentTime: 10, duration: 100 }),
     ).resolves.toBeUndefined()
     await expect(setAutoSkip(true)).resolves.toBeUndefined()
+    await expect(removeEpisodeProgress(21, 3)).resolves.toBeUndefined()
     await expect(removeAnimeProgress(21)).resolves.toBeUndefined()
     await expect(clearAllProgress()).resolves.toBeUndefined()
   })

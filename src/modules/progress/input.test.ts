@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { parseProgressItems, parseProgressRemovals } from '@/modules/progress/input'
+import { parseProgressEpisodeRemovals, parseProgressItems, parseProgressRemovals } from '@/modules/progress/input'
 import { PROGRESS_MAX_ITEMS, PROGRESS_MAX_REMOVALS } from '@/shared/progress'
 
 const validItem = {
@@ -51,5 +51,27 @@ describe('parseProgressRemovals', () => {
     expect(() => parseProgressRemovals([0])).toThrow('Invalid progress id')
     const tooMany = Array.from({ length: PROGRESS_MAX_REMOVALS + 1 }, (_, index) => index + 1)
     expect(() => parseProgressRemovals(tooMany)).toThrow('Too many progress ids')
+  })
+})
+
+describe('parseProgressEpisodeRemovals', () => {
+  const episode = { malId: 21, episodeNumber: 3 }
+
+  test('deduplicates valid episode refs', () => {
+    expect(parseProgressEpisodeRemovals([episode, episode, { malId: 7, episodeNumber: 1 }])).toEqual([
+      episode,
+      { malId: 7, episodeNumber: 1 },
+    ])
+  })
+
+  test('rejects invalid, empty and oversized removals', () => {
+    expect(() => parseProgressEpisodeRemovals(null)).toThrow('Invalid progress episodes')
+    expect(() => parseProgressEpisodeRemovals([])).toThrow('Missing progress episodes')
+    expect(() => parseProgressEpisodeRemovals([{ ...episode, episodeNumber: 0 }])).toThrow('Invalid progress episode')
+    const tooMany = Array.from({ length: PROGRESS_MAX_REMOVALS + 1 }, (_, index) => ({
+      malId: 21,
+      episodeNumber: index + 1,
+    }))
+    expect(() => parseProgressEpisodeRemovals(tooMany)).toThrow('Too many progress episodes')
   })
 })

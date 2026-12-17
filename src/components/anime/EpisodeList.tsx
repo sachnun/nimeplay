@@ -4,7 +4,7 @@ import { episodePath } from '@/shared/navigation'
 import Link from 'next/link'
 import { useLongPress } from '@/hooks/use-long-press'
 import { useEpisodeProgress } from '@/shared/progress-map'
-import { episodeOpacity, markWatched, progressKey, statusFromRatio } from '@/shared/storage'
+import { episodeOpacity, markWatched, progressKey, removeEpisodeProgress, statusFromRatio } from '@/shared/storage'
 
 function loadPlayerChunk() {
   void import('@/components/player/EpisodePlayer').catch(() => {})
@@ -18,7 +18,12 @@ interface EpisodeLinkProps {
 }
 
 function EpisodeLink({ malId, number, ratio, latestEpisode }: EpisodeLinkProps) {
+  const status = statusFromRatio(ratio)
   const handlers = useLongPress(() => {
+    if (status === 'completed') {
+      void removeEpisodeProgress(malId, number).catch(() => {})
+      return
+    }
     void markWatched(progressKey(malId, number), {
       currentTime: 1,
       duration: 1,
@@ -27,7 +32,6 @@ function EpisodeLink({ malId, number, ratio, latestEpisode }: EpisodeLinkProps) 
       latestEpisode,
     }).catch(() => {})
   })
-  const status = statusFromRatio(ratio)
   const statusClass =
     status === 'completed'
       ? 'bg-white/10 text-white/35'

@@ -5,6 +5,7 @@ const state = vi.hoisted(() => ({
   loadProgress: vi.fn(),
   saveProgress: vi.fn(),
   removeProgress: vi.fn(),
+  removeEpisodeProgress: vi.fn(),
   clearProgress: vi.fn(),
 }))
 
@@ -17,10 +18,13 @@ vi.mock('@/modules/progress/store', () => ({
   loadProgress: (...args: unknown[]) => state.loadProgress(...args),
   saveProgress: (...args: unknown[]) => state.saveProgress(...args),
   removeProgress: (...args: unknown[]) => state.removeProgress(...args),
+  removeEpisodeProgress: (...args: unknown[]) => state.removeEpisodeProgress(...args),
   clearProgress: (...args: unknown[]) => state.clearProgress(...args),
 }))
 
-const { clearProgress, readProgress, removeProgress, saveProgress } = await import('@/actions/progress')
+const { clearProgress, readProgress, removeEpisodeProgress, removeProgress, saveProgress } = await import(
+  '@/actions/progress'
+)
 
 const item = {
   malId: 21,
@@ -50,18 +54,22 @@ describe('progress actions', () => {
     await expect(readProgress()).rejects.toThrow('Unauthorized')
     await expect(saveProgress([item])).rejects.toThrow('Unauthorized')
     await expect(removeProgress([21])).rejects.toThrow('Unauthorized')
+    await expect(removeEpisodeProgress([{ malId: 21, episodeNumber: 3 }])).rejects.toThrow('Unauthorized')
     await expect(clearProgress()).rejects.toThrow('Unauthorized')
     expect(state.loadProgress).not.toHaveBeenCalled()
     expect(state.saveProgress).not.toHaveBeenCalled()
     expect(state.removeProgress).not.toHaveBeenCalled()
+    expect(state.removeEpisodeProgress).not.toHaveBeenCalled()
     expect(state.clearProgress).not.toHaveBeenCalled()
   })
 
   test('validates progress payloads at the action boundary', async () => {
     await expect(saveProgress({ malId: 1 } as never)).rejects.toThrow('Invalid progress items')
     await expect(removeProgress(['21'] as never)).rejects.toThrow('Invalid progress id')
+    await expect(removeEpisodeProgress([{ malId: 21, episodeNumber: 0 }])).rejects.toThrow('Invalid progress episode')
     expect(state.saveProgress).not.toHaveBeenCalled()
     expect(state.removeProgress).not.toHaveBeenCalled()
+    expect(state.removeEpisodeProgress).not.toHaveBeenCalled()
   })
 
   test('delegates validated saves, removals and clears for the session user', async () => {
@@ -70,6 +78,12 @@ describe('progress actions', () => {
 
     await removeProgress([21, 21, 7])
     expect(state.removeProgress).toHaveBeenCalledWith('user-1', [21, 7])
+
+    await removeEpisodeProgress([
+      { malId: 21, episodeNumber: 3 },
+      { malId: 21, episodeNumber: 3 },
+    ])
+    expect(state.removeEpisodeProgress).toHaveBeenCalledWith('user-1', [{ malId: 21, episodeNumber: 3 }])
 
     await clearProgress()
     expect(state.clearProgress).toHaveBeenCalledWith('user-1')

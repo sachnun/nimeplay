@@ -110,22 +110,21 @@ describe('ProgressTracker', () => {
     expect(target.marked).toBe(1)
   })
 
-  it('marks after ten playback seconds and saves every fifteen seconds', async () => {
+  it('saves periodically without marking a partially watched episode as completed', async () => {
     vi.useFakeTimers()
     const target = host()
     const tracker = new ProgressTracker(target)
     tracker.startPlaybackTimers()
 
-    vi.advanceTimersByTime(10_000)
-    await Promise.resolve()
-    expect(tracker.watchedMarked).toBe(true)
-    expect(target.marked).toBe(1)
-    expect(state.saved).toHaveLength(0)
-
-    vi.advanceTimersByTime(5_000)
+    vi.advanceTimersByTime(15_000)
     await Promise.resolve()
     await Promise.resolve()
     expect(state.saved.length).toBeGreaterThanOrEqual(1)
+    expect(state.saved[0]?.data.currentTime).toBe(30)
+    expect(state.saved[0]?.data.duration).toBe(100)
+    expect(tracker.watchedMarked).toBe(false)
+    expect(target.marked).toBe(0)
+    expect(state.marked).toHaveLength(0)
   })
 
   it('stops the timers on clear and reset', async () => {

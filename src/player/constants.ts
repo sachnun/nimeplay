@@ -7,8 +7,6 @@ export const LONG_PRESS_MS = 400
 export const PLAYER_STALL_TIMEOUT_MS = 15_000
 
 export const PROGRESS_SAVE_INTERVAL_MS = 15_000
-export const WATCH_MARK_SECONDS = 10
-export const WATCH_TICK_MS = 1_000
 
 export const RESOLUTION_ROUNDS = 2
 export const RESOLUTION_RETRIES = 1

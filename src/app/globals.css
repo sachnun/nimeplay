@@ -114,6 +114,22 @@ body {
   }
 }
 
+.gloss:active,
+.gloss-light:active,
+:is(button, a):active .gloss,
+:is(button, a):active .gloss-light {
+  animation: buttonPulse 260ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gloss:active,
+  .gloss-light:active,
+  :is(button, a):active .gloss,
+  :is(button, a):active .gloss-light {
+    animation: none;
+  }
+}
+
 @utility menu-item {
   @apply w-full flex items-center gap-3 px-3 py-2 text-sm text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800 rounded-lg transition-colors;
 }
@@ -177,6 +193,24 @@ body {
 ::-webkit-scrollbar-thumb {
   background: var(--border);
   border-radius: 3px;
+}
+
+@keyframes buttonPulse {
+  0% {
+    transform: scale(1);
+  }
+  20% {
+    transform: scale(0.9);
+  }
+  45% {
+    transform: scale(1.06);
+  }
+  70% {
+    transform: scale(0.97);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 @keyframes seekBump {

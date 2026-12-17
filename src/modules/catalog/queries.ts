@@ -1,5 +1,6 @@
 import { and, inArray, sql } from 'drizzle-orm'
 import type { AnimeCharacter, AnimeDetail, AnimeRelation, Genre } from '@/shared/types'
+import type { AnimeSummary } from '@/shared/types/player'
 import { anime, animeGenres, animeSources, characters, episodes, genres } from '@/server/db/schema'
 import { db } from '@/server/db/client'
 import { resultRows } from '@/server/db/rows'
@@ -89,12 +90,6 @@ async function getAnimeByMalId(malId: number): Promise<AnimeRecord | null> {
   return rows[0] ?? null
 }
 
-export interface AnimeSummary {
-  malId: number
-  title: string
-  thumbnail: string
-}
-
 export async function getAnimeSummaries(malIds: number[]): Promise<AnimeSummary[]> {
   const ids = [...new Set(malIds)].filter(id => Number.isInteger(id) && id > 0)
   if (ids.length === 0) return []
@@ -103,10 +98,18 @@ export async function getAnimeSummaries(malIds: number[]): Promise<AnimeSummary[
       malId: anime.malId,
       title: sql<string>`coalesce(${anime.title}, '')`,
       posterKey: anime.posterKey,
+      status: anime.status,
+      latestEpisode: sql<number | null>`coalesce(${anime.latestEpisode}, ${anime.episodeCount})`,
     })
     .from(anime)
     .where(and(inArray(anime.malId, ids), CATALOG_READY))
-  return rows.map(row => ({ malId: row.malId, title: row.title, thumbnail: posterSrc(row.posterKey) }))
+  return rows.map(row => ({
+    malId: row.malId,
+    title: row.title,
+    thumbnail: posterSrc(row.posterKey),
+    status: row.status === 'COMPLETED' ? 'COMPLETED' : 'ONGOING',
+    latestEpisode: row.latestEpisode ?? 0,
+  }))
 }
 
 async function getAnimeRelations(animeId: number, malId: number): Promise<AnimeRelation[]> {
@@ -118,6 +121,7 @@ async function getAnimeRelations(animeId: number, malId: number): Promise<AnimeR
     season: string | null
     year: number | null
     episodeCount: number
+    status: string | null
   }>(
     await db().execute(sql`
       with recursive prequels(mal_id) as (
@@ -159,6 +163,7 @@ async function getAnimeRelations(animeId: number, malId: number): Promise<AnimeR
         sets.relation as relation,
         anime.season as season,
         anime.year as year,
+        anime.status as status,
         coalesce(anime.latest_episode, anime.episode_count, 0) as "episodeCount"
       from (
         select mal_id, 'prequel'::text as relation, 0 as grp, 0::bigint as sort_order from prequels
@@ -187,6 +192,7 @@ async function getAnimeRelations(animeId: number, malId: number): Promise<AnimeR
       relation: row.relation,
       season: formatSeason(row.season, row.year),
       episodeCount: row.episodeCount,
+      status: row.status === 'COMPLETED' ? 'COMPLETED' : 'ONGOING',
     })
   }
   return relations

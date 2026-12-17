@@ -12,6 +12,7 @@ import {
   removeAnimeProgress,
   removeEpisodeProgress,
   saveProgress,
+  selectLatestEpisodeProgress,
   setAutoSkip,
   statusFromRatio,
 } from '@/shared/storage'
@@ -51,6 +52,41 @@ describe('episodeOpacity', () => {
 
   test('never fades below half opacity', () => {
     expect(episodeOpacity(2)).toBe(0.5)
+  })
+})
+
+describe('selectLatestEpisodeProgress', () => {
+  test('keeps the furthest episode per anime even when an earlier episode was rewatched later', () => {
+    const result = selectLatestEpisodeProgress([
+      {
+        malId: 21,
+        episodeNumber: 4,
+        currentTime: 80,
+        duration: 100,
+        updatedAt: 300,
+        latestEpisode: 12,
+      },
+      {
+        malId: 21,
+        episodeNumber: 7,
+        currentTime: 100,
+        duration: 100,
+        updatedAt: 200,
+        latestEpisode: 12,
+      },
+      {
+        malId: 9,
+        episodeNumber: 2,
+        currentTime: 10,
+        duration: 100,
+        updatedAt: 100,
+      },
+    ])
+
+    expect(result.map(item => [item.malId, item.episodeNumber])).toEqual([
+      [21, 7],
+      [9, 2],
+    ])
   })
 })
 

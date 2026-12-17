@@ -33,6 +33,7 @@ export async function listAnimePage(
       day: anime.day,
       season: anime.season,
       year: anime.year,
+      status: anime.status,
       maxEpisode: sql<number | null>`coalesce(${anime.latestEpisode}, ${anime.episodeCount})`,
       total: sql<number>`cast(count(*) over() as integer)`,
     })
@@ -56,6 +57,7 @@ export async function listAnimePage(
       day: formatDay(row.day),
       date: formatSeason(row.season, row.year),
       rating: row.rating != null ? String(row.rating) : undefined,
+      status: row.status === 'COMPLETED' ? 'COMPLETED' : 'ONGOING',
     })),
     totalPages: Math.max(1, Math.ceil((rows[0]?.total ?? 0) / PAGE_SIZE)),
   }

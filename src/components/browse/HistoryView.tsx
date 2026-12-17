@@ -5,14 +5,17 @@ import { ChevronLeft, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import { fetchSummaries } from '@/actions/catalog'
-import type { WatchProgress } from '@/shared/storage'
+import type { AnimeStatus, WatchProgress } from '@/shared/types/player'
 import { clearAllProgress, getContinueWatching, removeAnimeProgress } from '@/shared/storage'
+import { resumeTarget } from '@/shared/progress-resume'
 import { pullProgress } from '@/shared/progress-sync'
 import { AnimePosterCard } from '@/components/anime/AnimePosterCard'
 
 interface HistoryItem extends WatchProgress {
   title: string
   thumbnail: string
+  status: AnimeStatus
+  availableEpisode: number
 }
 
 const CLEAR_CONFIRM_TIMEOUT_MS = 3000
@@ -40,7 +43,17 @@ export function HistoryView() {
         progressList
           .flatMap(entry => {
             const summary = summaryById.get(entry.malId)
-            return summary ? [{ ...entry, title: summary.title, thumbnail: summary.thumbnail }] : []
+            return summary
+              ? [
+                  {
+                    ...entry,
+                    title: summary.title,
+                    thumbnail: summary.thumbnail,
+                    status: summary.status,
+                    availableEpisode: summary.latestEpisode,
+                  },
+                ]
+              : []
           })
           .toSorted((a, b) => b.updatedAt - a.updatedAt),
       )
@@ -74,11 +87,6 @@ export function HistoryView() {
     } finally {
       setClearing(false)
     }
-  }
-
-  function progressPct(item: HistoryItem): number {
-    if (!item.duration || item.duration <= 0) return 0
-    return Math.min((item.currentTime / item.duration) * 100, 100)
   }
 
   useEffect(() => {
@@ -129,33 +137,39 @@ export function HistoryView() {
 
       {items.length > 0 ? (
         <div className="anime-grid" data-spatial-content>
-          {items.map(item => (
-            <AnimePosterCard
-              key={item.malId}
-              to={animePath(item.malId)}
-              thumbnail={item.thumbnail}
-              title={item.title}
-              subtitle={`Lanjutkan EP ${item.episodeNumber}`}
-              resumeTo={episodePath(item.malId, item.episodeNumber)}
-              progressPct={progressPct(item)}
-              fullRounded
-              overlay={
-                <button
-                  type="button"
-                  title="Hapus dari history"
-                  aria-label="Remove from history"
-                  className="gloss absolute top-2 left-2 p-1.5 rounded-full bg-black/60 text-zinc-300 hover:text-white hover:bg-black/80 transition-colors cursor-pointer opacity-0 pointer-coarse:opacity-100 group-hover:opacity-100 focus:opacity-100"
-                  onClick={event => {
-                    event.stopPropagation()
-                    event.preventDefault()
-                    void removeItem(item.malId)
-                  }}
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              }
-            />
-          ))}
+          {items.map(item => {
+            const resume = resumeTarget(item, {
+              status: item.status,
+              latestEpisode: item.availableEpisode,
+            })
+            return (
+              <AnimePosterCard
+                key={item.malId}
+                to={animePath(item.malId)}
+                thumbnail={item.thumbnail}
+                title={item.title}
+                subtitle={resume.label}
+                resumeTo={episodePath(item.malId, resume.episodeNumber)}
+                progressPct={resume.progressPct}
+                fullRounded
+                overlay={
+                  <button
+                    type="button"
+                    title="Hapus dari history"
+                    aria-label="Remove from history"
+                    className="gloss absolute top-2 left-2 p-1.5 rounded-full bg-black/60 text-zinc-300 hover:text-white hover:bg-black/80 transition-colors cursor-pointer opacity-0 pointer-coarse:opacity-100 group-hover:opacity-100 focus:opacity-100"
+                    onClick={event => {
+                      event.stopPropagation()
+                      event.preventDefault()
+                      void removeItem(item.malId)
+                    }}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                }
+              />
+            )
+          })}
         </div>
       ) : null}
     </div>

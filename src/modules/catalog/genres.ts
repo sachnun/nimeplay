@@ -49,6 +49,7 @@ export async function getGenreAnimePage(
       rating: sql<string>`coalesce(cast(${anime.rating} as text), '')`,
       season: anime.season,
       year: anime.year,
+      status: anime.status,
       genres: sql<string>`coalesce(string_agg(${allGenres.name}, ', '), '')`,
       total: sql<number>`cast(count(*) over() as integer)`,
     })
@@ -82,6 +83,7 @@ export async function getGenreAnimePage(
     rating: row.rating,
     genres: row.genres,
     date: formatSeason(row.season, row.year),
+    status: row.status === 'COMPLETED' ? 'COMPLETED' : 'ONGOING',
   }))
 
   return { anime: cards, totalPages: Math.max(1, Math.ceil((rows[0]?.total ?? 0) / PAGE_SIZE)) }

@@ -13,6 +13,7 @@ export interface AnimeCard {
   day: string
   date: string
   rating?: string
+  status: AnimeStatus
 }
 
 export interface SearchResult {
@@ -32,6 +33,7 @@ export interface GenreAnimeCard {
   rating: string
   genres: string
   date: string
+  status: AnimeStatus
 }
 
 export type AnimeRelationType = 'prequel' | 'sequel' | 'related' | 'recommendation'
@@ -43,6 +45,7 @@ export interface AnimeRelation {
   relation: AnimeRelationType
   season: string
   episodeCount: number
+  status: AnimeStatus
 }
 
 export interface AnimeDetail {

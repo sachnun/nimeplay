@@ -260,6 +260,7 @@ export async function getRecommendations(
       rating: row.rating != null ? String(row.rating) : '',
       genres: row.genres,
       date: day ? (season ? `${day} · ${season}` : day) : season,
+      status: row.status === 'COMPLETED' ? 'COMPLETED' : 'ONGOING',
     }
   })
 

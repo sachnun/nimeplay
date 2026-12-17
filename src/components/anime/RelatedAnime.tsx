@@ -2,6 +2,7 @@
 
 import { animePath, episodePath } from '@/shared/navigation'
 import { useProgressMap } from '@/shared/progress-map'
+import { resumeTarget } from '@/shared/progress-resume'
 import type { AnimeRelation } from '@/shared/types'
 import { AnimePosterCard } from '@/components/anime/AnimePosterCard'
 
@@ -22,6 +23,9 @@ export function RelatedAnime({ relations }: { relations: AnimeRelation[] }) {
       <div className="anime-grid">
         {relations.map((relation, index) => {
           const progress = progressMap.get(relation.malId)
+          const resume = progress
+            ? resumeTarget(progress, { status: relation.status, latestEpisode: relation.episodeCount })
+            : null
           const badge =
             relation.relation === 'recommendation'
               ? relation.episodeCount > 0
@@ -35,9 +39,9 @@ export function RelatedAnime({ relations }: { relations: AnimeRelation[] }) {
               thumbnail={relation.thumbnail}
               title={relation.title}
               badge={badge}
-              subtitle={progress ? `Lanjutkan EP ${progress.episodeNumber}` : relation.season}
-              resumeTo={progress ? episodePath(relation.malId, progress.episodeNumber) : undefined}
-              progressPct={progress && progress.duration > 0 ? (progress.currentTime / progress.duration) * 100 : undefined}
+              subtitle={resume ? resume.label : relation.season}
+              resumeTo={resume ? episodePath(relation.malId, resume.episodeNumber) : undefined}
+              progressPct={resume ? resume.progressPct : undefined}
               priority={index < 6}
             />
           )

@@ -4,6 +4,7 @@ import { animePath, episodePath } from '@/shared/navigation'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { fetchAnimePage } from '@/actions/catalog'
 import { useProgressMap } from '@/shared/progress-map'
+import { resumeTarget } from '@/shared/progress-resume'
 import type { AnimeCard, AnimeStatus, PageData } from '@/shared/types/player'
 import { useInfiniteScroll } from '@/hooks/use-infinite-scroll'
 import { AnimePosterCard } from '@/components/anime/AnimePosterCard'
@@ -71,9 +72,15 @@ export function AnimeGrid({
     ...nextAnime.map(anime => ({ anime, isFromNext: true })),
   ].map(({ anime, isFromNext }, index) => {
     const progress = progressMap.get(anime.malId)
-    const resumeTo = progress ? episodePath(anime.malId, progress.episodeNumber) : undefined
-    const showDate = anime.day && (isFromNext ? nextShowDay : showDay)
     const latest = Number(anime.episode.match(/\d+/)?.[0])
+    const resume = progress
+      ? resumeTarget(progress, {
+          status: anime.status,
+          latestEpisode: Number.isFinite(latest) ? latest : undefined,
+        })
+      : null
+    const resumeTo = resume ? episodePath(anime.malId, resume.episodeNumber) : undefined
+    const showDate = anime.day && (isFromNext ? nextShowDay : showDay)
     const num = anime.episode.match(/\d+/)?.[0]
     return {
       key: `${anime.malId}-${index}`,
@@ -82,14 +89,14 @@ export function AnimeGrid({
       newEpisode: progress?.latestEpisode !== undefined && Number.isFinite(latest) && latest > progress.latestEpisode,
       to: animePath(anime.malId),
       resumeTo,
-      subtitle: progress
-        ? `Lanjutkan EP ${progress.episodeNumber}`
+      subtitle: resume
+        ? resume.label
         : showDate
           ? anime.date
             ? `${anime.day} · ${anime.date}`
             : anime.day
           : anime.date,
-      progressPct: progress && progress.duration > 0 ? (progress.currentTime / progress.duration) * 100 : undefined,
+      progressPct: resume ? resume.progressPct : undefined,
     }
   })
 

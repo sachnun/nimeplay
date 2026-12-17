@@ -155,17 +155,24 @@ export async function applyRemoteProgress(items: WatchProgress[], preserve: Set<
   }
 }
 
-export async function getContinueWatching(): Promise<WatchProgress[]> {
-  const all = await getAllProgress()
-  const seen = new Set<number>()
-  const result: WatchProgress[] = []
-  for (const p of all) {
-    if (!p.duration || p.duration <= 0) continue
-    if (seen.has(p.malId)) continue
-    seen.add(p.malId)
-    result.push(p)
+export function selectLatestEpisodeProgress(items: WatchProgress[]): WatchProgress[] {
+  const selected = new Map<number, WatchProgress>()
+  for (const item of items) {
+    if (!item.duration || item.duration <= 0) continue
+    const current = selected.get(item.malId)
+    if (
+      !current ||
+      item.episodeNumber > current.episodeNumber ||
+      (item.episodeNumber === current.episodeNumber && item.updatedAt > current.updatedAt)
+    ) {
+      selected.set(item.malId, item)
+    }
   }
-  return result
+  return [...selected.values()].toSorted((a, b) => b.updatedAt - a.updatedAt)
+}
+
+export async function getContinueWatching(): Promise<WatchProgress[]> {
+  return selectLatestEpisodeProgress(await getAllProgress())
 }
 
 export async function getEpisodeStatus(key: string): Promise<WatchProgressStatus> {

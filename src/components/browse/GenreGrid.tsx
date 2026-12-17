@@ -4,6 +4,7 @@ import { animePath, episodePath } from '@/shared/navigation'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { fetchGenrePage } from '@/actions/catalog'
 import { useProgressMap } from '@/shared/progress-map'
+import { resumeTarget } from '@/shared/progress-resume'
 import type { GenreAnimeCard, PageData } from '@/shared/types/player'
 import { useInfiniteScroll } from '@/hooks/use-infinite-scroll'
 import { AnimePosterCard } from '@/components/anime/AnimePosterCard'
@@ -35,14 +36,20 @@ export function GenreGrid({ genreSlug, initialData }: { genreSlug: string; initi
   const animeCards = cards.map(anime => {
     const progress = progressMap.get(anime.malId)
     const latest = Number(anime.episodes?.match(/\d+/)?.[0])
+    const resume = progress
+      ? resumeTarget(progress, {
+          status: anime.status,
+          latestEpisode: Number.isFinite(latest) ? latest : undefined,
+        })
+      : null
     return {
       anime,
       to: animePath(anime.malId),
       badge: anime.episodes && /\d/.test(anime.episodes) ? anime.episodes : '',
       newEpisode: progress?.latestEpisode !== undefined && Number.isFinite(latest) && latest > progress.latestEpisode,
-      resumeTo: progress ? episodePath(anime.malId, progress.episodeNumber) : undefined,
-      subtitle: progress ? `Lanjutkan EP ${progress.episodeNumber}` : anime.date,
-      progressPct: progress && progress.duration > 0 ? (progress.currentTime / progress.duration) * 100 : undefined,
+      resumeTo: resume ? episodePath(anime.malId, resume.episodeNumber) : undefined,
+      subtitle: resume ? resume.label : anime.date,
+      progressPct: resume ? resume.progressPct : undefined,
     }
   })
 

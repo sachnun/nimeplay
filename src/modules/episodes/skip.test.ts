@@ -1,17 +1,16 @@
-import { afterEach, describe, expect, vi, test } from 'vitest'
-import { fetchSkipTimes } from '@/shared/api'
+import { afterEach, describe, expect, test, vi } from 'vitest'
+import { fetchSkipTimes } from '@/modules/episodes/skip'
 import type { SkipTime } from '@/shared/types/player'
 
 const spies: { mockRestore(): void }[] = []
-
 const captured: { url: string; init?: RequestInit } = { url: '' }
 
 function mockFetch(handler: (url: string, init?: RequestInit) => Promise<Response>): void {
   spies.push(
-    vi.spyOn(globalThis, 'fetch').mockImplementation((async (url: string, init?: RequestInit) => {
-      captured.url = url
+    vi.spyOn(globalThis, 'fetch').mockImplementation((async (input: RequestInfo | URL, init?: RequestInit) => {
+      captured.url = String(input)
       captured.init = init
-      return handler(url, init)
+      return handler(String(input), init)
     }) as unknown as typeof fetch),
   )
 }
@@ -35,13 +34,17 @@ function json(body: unknown, status = 200): Response {
 }
 
 describe('fetchSkipTimes', () => {
-  test('posts the episode payload and returns the intervals', async () => {
+  test('requests the aniskip intervals and returns them', async () => {
     mockFetch(async () => json({ found: true, results: [opening] }))
 
     expect(await fetchSkipTimes(21, 3, 1440.7)).toEqual([opening])
-    expect(captured.url).toBe('/api/v1/skip')
-    expect(captured.init?.method).toBe('POST')
-    expect(JSON.parse(String(captured.init?.body))).toEqual({ malId: 21, episode: 3, episodeLength: 1440 })
+
+    const url = new URL(captured.url)
+    expect(url.origin).toBe('https://api.aniskip.com')
+    expect(url.pathname).toBe('/v2/skip-times/21/3')
+    expect(url.searchParams.getAll('types')).toEqual(['op', 'ed', 'mixed-op', 'mixed-ed', 'recap'])
+    expect(url.searchParams.get('episodeLength')).toBe('1440')
+    expect(captured.init?.method).toBeUndefined()
   })
 
   test('returns an empty list when no interval was found', async () => {

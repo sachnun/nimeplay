@@ -1,7 +1,7 @@
 import { STREAM_FILE_EXTENSIONS } from '@/shared/utils/media'
 import { createStreamToken, isStreamToken, readStreamToken, STREAM_TOKEN_TTL_MS } from '@/modules/media/stream-token'
 
-const STREAM_PATH = '/api/stream'
+const STREAM_PATH = '/media/stream'
 
 export async function openStreamRequest(
   value: string,

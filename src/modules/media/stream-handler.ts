@@ -1,5 +1,4 @@
-import * as workers from 'cloudflare:workers'
-import { getRequestExecutionContext } from 'vinext/shims/request-context'
+import { env, waitUntil } from 'cloudflare:workers'
 import { openStreamRequest, rewriteHlsPlaylist, proxiedStreamUrl } from '@/modules/media/stream'
 import { streamMega } from '@/modules/media/mega'
 import { needsUpstreamReferer, upstreamHeadersFor } from '@/modules/extractors/hosts'
@@ -20,7 +19,7 @@ interface RateLimiter {
 }
 
 async function isRateLimited(request: Request): Promise<boolean> {
-  const limiter = (workers.env as unknown as { STREAM_RATE_LIMIT?: RateLimiter }).STREAM_RATE_LIMIT
+  const limiter = (env as { STREAM_RATE_LIMIT?: RateLimiter }).STREAM_RATE_LIMIT
   if (!limiter) return false
   const key = request.headers.get('cf-connecting-ip') ?? 'anonymous'
   const { success } = await limiter.limit({ key }).catch(() => ({ success: true }))
@@ -66,7 +65,7 @@ function storeMedia(cache: Cache | null, key: Request | null, response: Response
   if (response.status !== 200) return
   const length = Number(response.headers.get('content-length'))
   if (!Number.isFinite(length) || length <= 0 || length > MEDIA_CACHE_MAX_BYTES) return
-  getRequestExecutionContext()?.waitUntil(cache.put(key, response.clone()).catch(() => {}))
+  waitUntil(cache.put(key, response.clone()).catch(() => {}))
 }
 
 export function normalizeRange(range: string | undefined, windowBytes: number = MEDIA_WINDOW_BYTES): string | undefined {
@@ -269,30 +268,28 @@ function finalizeMedia(response: Response, cacheControl = 'public, max-age=600')
   const length = headers.get('Content-Length')
   if (length === null || !(Number(length) > 0)) headers.delete('Content-Length')
   headers.set('Cache-Control', cacheControl)
-  headers.set('Access-Control-Allow-Origin', '*')
   return response
 }
 
-function finalize(response: Response, cacheControl: string, cors: boolean): Response {
+function finalize(response: Response, cacheControl: string): Response {
   const headers = new Headers(response.headers)
   headers.set('Cache-Control', cacheControl)
-  if (cors) headers.set('Access-Control-Allow-Origin', '*')
   return new Response(response.body, { status: response.status, headers })
 }
 
 export async function streamResponse(request: Request, token: string): Promise<Response> {
-  if (!token) return finalize(jsonError(400, 'Missing stream token'), 'no-store', true)
+  if (!token) return finalize(jsonError(400, 'Missing stream token'), 'no-store')
   if (await isRateLimited(request)) {
     const limited = jsonError(429, 'Too many requests')
     limited.headers.set('retry-after', '60')
-    return finalize(limited, 'no-store', true)
+    return finalize(limited, 'no-store')
   }
 
   const streamRequest = await openStreamRequest(token)
-  if (!streamRequest) return finalize(jsonError(403, 'Invalid or expired stream token'), 'no-store', true)
+  if (!streamRequest) return finalize(jsonError(403, 'Invalid or expired stream token'), 'no-store')
 
   const target = parseTarget(streamRequest.url)
-  if (!target) return finalize(jsonError(400, 'Invalid stream URL'), 'no-store', true)
+  if (!target) return finalize(jsonError(400, 'Invalid stream URL'), 'no-store')
 
   const customHeaders = Object.keys(streamRequest.headers).length > 0
   const directFile =
@@ -323,7 +320,7 @@ export async function streamResponse(request: Request, token: string): Promise<R
 
   if (streamRequest.megaKey) {
     const upstream = await respondMega(streamRequest.megaKey, target, range)
-    if (upstream.status !== 200 && upstream.status !== 206) return finalize(upstream, 'no-store', true)
+    if (upstream.status !== 200 && upstream.status !== 206) return finalize(upstream, 'no-store')
     const mega = finalizeMedia(upstream)
     storeMedia(cache, cacheKey, mega)
     return mega
@@ -333,12 +330,12 @@ export async function streamResponse(request: Request, token: string): Promise<R
   if (!res || (!res.ok && res.status !== 206)) {
     console.error('stream upstream failed', { host: target.hostname, status: res?.status ?? null })
     await res?.body?.cancel().catch(() => {})
-    return finalize(jsonError(502, 'Failed to fetch stream'), 'no-store', true)
+    return finalize(jsonError(502, 'Failed to fetch stream'), 'no-store')
   }
 
   const contentType = mediaContentType(res.headers.get('content-type'), target)
   if (isPlaylistUrl(target) || isPlaylistResponse(contentType)) {
-    return finalize(await sendPlaylist(res, target, contentType), 'public, max-age=15', true)
+    return finalize(await sendPlaylist(res, target, contentType), 'public, max-age=15')
   }
   const partial = res.status === 206 ? limitPartial(res, windowBytes, contentType) : null
   if (partial) {
@@ -350,18 +347,18 @@ export async function streamResponse(request: Request, token: string): Promise<R
     const total = Number.isFinite(length) && length > 0 ? length : await upstreamTotal(target, streamRequest.headers)
     if (total === null) {
       await res.body?.cancel().catch(() => {})
-      return finalize(jsonError(502, 'Unknown media size'), 'no-store', true)
+      return finalize(jsonError(502, 'Unknown media size'), 'no-store')
     }
     const ranged = rangedResponse(res, rangeSpec, total, contentType)
     if (!ranged) {
       await res.body?.cancel().catch(() => {})
-      return finalize(jsonError(416, 'Range not satisfiable'), 'no-store', true)
+      return finalize(jsonError(416, 'Range not satisfiable'), 'no-store')
     }
     return finalizeMedia(ranged)
   }
 
   const file = sendFile(res, contentType)
-  if (file.status !== 200 && file.status !== 206) return finalize(file, 'no-store', true)
+  if (file.status !== 200 && file.status !== 206) return finalize(file, 'no-store')
   const cacheControl = file.headers.get('Cache-Control') ?? 'public, max-age=600'
   const response = finalizeMedia(file, cacheControl)
   storeMedia(cache, cacheKey, response)

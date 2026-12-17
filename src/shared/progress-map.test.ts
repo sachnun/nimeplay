@@ -1,4 +1,12 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
+
+vi.mock('@/actions/progress', () => ({
+  clearProgress: vi.fn(async () => {}),
+  readProgress: vi.fn(async () => ({ status: 'unchanged', etag: '' })),
+  removeProgress: vi.fn(async () => {}),
+  saveProgress: vi.fn(async () => {}),
+}))
+
 import { getProgressMapSnapshot, getProgressReadySnapshot, syncProgressMap } from '@/shared/progress-map'
 
 const fallback = [

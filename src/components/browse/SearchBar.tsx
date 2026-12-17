@@ -5,7 +5,7 @@ import { Loader2, Search, X } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { useDebounceValue, useMediaQuery } from 'usehooks-ts'
-import { searchAnime } from '@/shared/api'
+import { searchAnime } from '@/actions/catalog'
 import { animePath } from '@/shared/navigation'
 
 interface SearchBarProps {

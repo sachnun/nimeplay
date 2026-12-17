@@ -18,7 +18,7 @@ const mirrors = [
 ]
 
 const failed = { playUrl: null, kind: null, ok: false }
-const ready = { playUrl: '/api/stream/token.mp4', kind: 'file' as const, ok: true }
+const ready = { playUrl: '/media/stream/token.mp4', kind: 'file' as const, ok: true }
 
 function run(effect: Effect.Effect<EpisodeStream | null, never, Http>): Promise<EpisodeStream | null> {
   return Effect.runPromise(effect as unknown as Effect.Effect<EpisodeStream | null>)
@@ -32,7 +32,7 @@ describe('resolveStreamFromMirrors', () => {
 
     const result = await run(resolveStreamFromMirrors(mirrors, '720p'))
 
-    expect(result).toEqual({ playUrl: '/api/stream/token.mp4', kind: 'file', quality: '720p' })
+    expect(result).toEqual({ playUrl: '/media/stream/token.mp4', kind: 'file', quality: '720p' })
     expect(prepare).toHaveBeenCalledTimes(2)
   })
 

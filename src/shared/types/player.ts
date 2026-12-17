@@ -1,4 +1,4 @@
-export type { AnimeCard, AnimeCharacter, AnimeDetail, Genre, GenreAnimeCard, SearchResult } from '@/shared/types'
+export type { AnimeCard, AnimeCharacter, AnimeDetail, AnimeStatus, Genre, GenreAnimeCard, SearchResult } from '@/shared/types'
 
 export interface EpisodeStream {
   playUrl: string
@@ -48,15 +48,6 @@ export interface AnimeSummary {
   malId: number
   title: string
   thumbnail: string
-}
-
-export interface EpisodeResponse {
-  anime: { malId: number; title: string; thumbnail: string }
-  episodeNumber: number
-  title: string
-  episodes: number[]
-  qualities: string[]
-  stream: EpisodeStream | null
 }
 
 export type WatchProgressStatus = 'unstarted' | 'in_progress' | 'completed'

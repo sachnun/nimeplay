@@ -5,7 +5,7 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo } from 'react'
-import { fetchRecommendations } from '@/shared/api'
+import { fetchRecommendations } from '@/actions/catalog'
 import { useProgressMap, useProgressReady } from '@/shared/progress-map'
 import {
   RECOMMENDATION_HISTORY_LIMIT,

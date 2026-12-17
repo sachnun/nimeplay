@@ -18,8 +18,7 @@
     "db:seed": "tsx scripts/seed.ts",
     "postinstall": "patch-package",
     "cron": "tsx scripts/cron.ts",
-    "check:boundaries": "tsx scripts/cli/boundaries.ts",
-    "vendor:swagger": "tsx scripts/cli/vendor-swagger.ts"
+    "check:boundaries": "tsx scripts/cli/boundaries.ts"
   },
   "trustedDependencies": [
     "esbuild",
@@ -28,7 +27,7 @@
   "dependencies": {
     "@bbc/tv-lrud-spatial": "^0.0.18",
     "@floating-ui/react": "^0.27.20",
-    "@neondatabase/auth": "^0.7.0-beta",
+    "@neondatabase/auth": "0.7.0-beta",
     "@neondatabase/serverless": "^1.2.2",
     "@radix-ui/react-slider": "^1.6.4",
     "@tanstack/react-query": "^5.108.4",
@@ -67,7 +66,6 @@
     "oxlint": "1.97.0",
     "patch-package": "^8.0.1",
     "sharp": "^0.35.6",
-    "swagger-ui-dist": "5.36.0",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
     "typescript": "7.0.2",

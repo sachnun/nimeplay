@@ -39,7 +39,7 @@ for (const file of files) {
       violations.push({ file: `src/${rel}`, specifier, rule: 'client code must stay free of server imports' })
     }
 
-    const isUiFree = top === 'server' || top === 'modules'
+    const isUiFree = top === 'server' || top === 'modules' || top === 'actions'
     if (isUiFree && UI_IMPORTS.some(prefix => specifier.startsWith(prefix))) {
       violations.push({ file: `src/${rel}`, specifier, rule: `${top} layer must not depend on UI or routes` })
     }

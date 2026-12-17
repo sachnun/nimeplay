@@ -1,0 +1,141 @@
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+import type { WatchProgress } from '@/shared/types/player'
+import { PROGRESS_FLUSH_DELAY_MS } from '@/shared/progress'
+
+const state = vi.hoisted(() => ({
+  readProgress: vi.fn(),
+  saveProgress: vi.fn(),
+  removeProgress: vi.fn(),
+  clearProgress: vi.fn(),
+  getAllProgress: vi.fn(),
+  applyRemoteProgress: vi.fn(),
+  subscribeProgressChanges: vi.fn(),
+  clearAllProgress: vi.fn(),
+}))
+
+vi.mock('@/actions/progress', () => ({
+  readProgress: state.readProgress,
+  saveProgress: state.saveProgress,
+  removeProgress: state.removeProgress,
+  clearProgress: state.clearProgress,
+}))
+vi.mock('@/shared/storage', () => ({
+  getAllProgress: state.getAllProgress,
+  applyRemoteProgress: state.applyRemoteProgress,
+  subscribeProgressChanges: state.subscribeProgressChanges,
+  clearAllProgress: state.clearAllProgress,
+  progressKey: (malId: number, episodeNumber: number) => `${malId}:${episodeNumber}`,
+}))
+
+const storage = new Map<string, string>()
+vi.stubGlobal('window', {})
+vi.stubGlobal('localStorage', {
+  getItem: (key: string) => storage.get(key) ?? null,
+  setItem: (key: string, value: string) => {
+    storage.set(key, String(value))
+  },
+  removeItem: (key: string) => {
+    storage.delete(key)
+  },
+})
+
+const { pullProgress, setProgressUser } = await import('@/shared/progress-sync')
+
+const localItem: WatchProgress = {
+  malId: 21,
+  episodeNumber: 3,
+  currentTime: 120,
+  duration: 1440,
+  updatedAt: 1_700_000_000_123,
+  latestEpisode: 12,
+}
+
+const remoteItem: WatchProgress = {
+  malId: 7,
+  episodeNumber: 1,
+  currentTime: 30,
+  duration: 1440,
+  updatedAt: 1_700_000_000_456,
+}
+
+describe('progress sync', () => {
+  beforeEach(async () => {
+    await setProgressUser(null)
+    vi.clearAllMocks()
+    storage.clear()
+    state.readProgress.mockResolvedValue({ status: 'unchanged', etag: 'W/"0-0"' })
+    state.saveProgress.mockResolvedValue(undefined)
+    state.removeProgress.mockResolvedValue(undefined)
+    state.clearProgress.mockResolvedValue(undefined)
+    state.getAllProgress.mockResolvedValue([])
+    state.applyRemoteProgress.mockResolvedValue(undefined)
+    state.subscribeProgressChanges.mockReturnValue(() => {})
+    state.clearAllProgress.mockResolvedValue(undefined)
+  })
+
+  test('pushes local progress on first link and applies remote progress', async () => {
+    state.getAllProgress.mockResolvedValue([localItem])
+    state.readProgress.mockResolvedValue({ status: 'data', data: [remoteItem], etag: 'W/"2-1"' })
+
+    await setProgressUser('user-1')
+
+    expect(state.saveProgress).toHaveBeenCalledWith([localItem])
+    expect(state.readProgress).toHaveBeenCalledWith(null)
+    expect(state.applyRemoteProgress).toHaveBeenCalledWith([remoteItem], new Set())
+    expect(storage.get('nimeplay:progress-owner')).toBe('user-1')
+  })
+
+  test('keeps the existing owner data out of the upload queue', async () => {
+    storage.set('nimeplay:progress-owner', 'user-1')
+    state.getAllProgress.mockResolvedValue([localItem])
+    state.readProgress.mockResolvedValue({ status: 'data', data: [], etag: 'W/"1-1"' })
+
+    await setProgressUser('user-1')
+
+    expect(state.getAllProgress).not.toHaveBeenCalled()
+    expect(state.saveProgress).not.toHaveBeenCalled()
+    expect(state.readProgress).toHaveBeenCalledWith(null)
+    expect(state.applyRemoteProgress).toHaveBeenCalledWith([], new Set())
+  })
+
+  test('skips applying an unchanged remote snapshot', async () => {
+    storage.set('nimeplay:progress-owner', 'user-1')
+    state.readProgress
+      .mockResolvedValueOnce({ status: 'data', data: [], etag: 'W/"1-1"' })
+      .mockResolvedValueOnce({ status: 'unchanged', etag: 'W/"1-1"' })
+
+    await setProgressUser('user-1')
+    await pullProgress({ force: true })
+
+    expect(state.readProgress).toHaveBeenNthCalledWith(1, null)
+    expect(state.readProgress).toHaveBeenNthCalledWith(2, 'W/"1-1"')
+    expect(state.applyRemoteProgress).toHaveBeenCalledTimes(1)
+  })
+
+  test('flushes local upserts, removals and clears through actions', async () => {
+    storage.set('nimeplay:progress-owner', 'user-1')
+    let listener: ((change: unknown) => void) | undefined
+    state.subscribeProgressChanges.mockImplementation((callback: (change: unknown) => void) => {
+      listener = callback
+      return () => {}
+    })
+
+    await setProgressUser('user-1')
+    vi.useFakeTimers()
+    try {
+      listener?.({ type: 'upsert', item: localItem })
+      await vi.advanceTimersByTimeAsync(PROGRESS_FLUSH_DELAY_MS)
+      expect(state.saveProgress).toHaveBeenCalledWith([localItem])
+
+      listener?.({ type: 'remove', malId: localItem.malId })
+      await vi.advanceTimersByTimeAsync(PROGRESS_FLUSH_DELAY_MS)
+      expect(state.removeProgress).toHaveBeenCalledWith([localItem.malId])
+
+      listener?.({ type: 'clear' })
+      await vi.advanceTimersByTimeAsync(PROGRESS_FLUSH_DELAY_MS)
+      expect(state.clearProgress).toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

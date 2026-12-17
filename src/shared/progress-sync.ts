@@ -1,3 +1,4 @@
+import { clearProgress, readProgress, removeProgress, saveProgress } from '@/actions/progress'
 import type { WatchProgress } from '@/shared/types/player'
 import {
   applyRemoteProgress,
@@ -8,7 +9,6 @@ import {
   type ProgressChange,
 } from '@/shared/storage'
 import {
-  PROGRESS_API_PATH,
   PROGRESS_FLUSH_DELAY_MS,
   PROGRESS_MAX_REMOVALS,
   PROGRESS_PULL_MIN_INTERVAL_MS,
@@ -16,15 +16,6 @@ import {
 } from '@/shared/progress'
 
 const OWNER_KEY = 'nimeplay:progress-owner'
-
-interface ProgressResponse {
-  data?: WatchProgress[]
-}
-
-interface SendOptions {
-  body?: unknown
-  etag?: string | null
-}
 
 interface PullOptions {
   force?: boolean
@@ -44,7 +35,7 @@ const pendingRemovals = new Set<number>()
 let pendingClear = false
 
 function isBrowser(): boolean {
-  return typeof window !== 'undefined' && typeof fetch !== 'undefined'
+  return typeof window !== 'undefined'
 }
 
 function isHidden(): boolean {
@@ -73,20 +64,6 @@ function scheduleFlush(delay = PROGRESS_FLUSH_DELAY_MS): void {
   }, delay)
 }
 
-async function send(method: 'PUT' | 'DELETE' | 'GET', query = '', options: SendOptions = {}): Promise<Response> {
-  const url = `${PROGRESS_API_PATH}${query}`
-  const init: RequestInit = { method, credentials: 'same-origin' }
-  if (method === 'GET') {
-    if (options.etag) init.headers = { 'if-none-match': options.etag }
-    return fetch(url, init)
-  }
-  if (options.body !== undefined) {
-    init.headers = { 'content-type': 'application/json' }
-    init.body = JSON.stringify(options.body)
-  }
-  return fetch(url, init)
-}
-
 async function flush(): Promise<void> {
   if (!userId || !isBrowser()) return
   if (flushing) {
@@ -97,20 +74,17 @@ async function flush(): Promise<void> {
   let failed = false
   try {
     if (pendingClear) {
-      const response = await send('DELETE', '?all=1')
-      if (!response.ok) throw new Error(`Clear failed: ${response.status}`)
+      await clearProgress()
       pendingClear = false
     }
     if (pendingRemovals.size > 0) {
       const malIds = [...pendingRemovals].slice(0, PROGRESS_MAX_REMOVALS)
-      const response = await send('DELETE', `?malIds=${malIds.join(',')}`)
-      if (!response.ok) throw new Error(`Remove failed: ${response.status}`)
+      await removeProgress(malIds)
       for (const malId of malIds) pendingRemovals.delete(malId)
     }
     if (pending.size > 0) {
       const items = [...pending.values()]
-      const response = await send('PUT', '', { body: { items } })
-      if (!response.ok) throw new Error(`Save failed: ${response.status}`)
+      await saveProgress(items)
       for (const item of items) pending.delete(progressKey(item.malId, item.episodeNumber))
     }
   } catch {
@@ -151,14 +125,11 @@ export async function pullProgress(options: PullOptions = {}): Promise<void> {
     await flush()
     if (!userId) return
     if (!options.force && pullEtag && Date.now() - lastPullAt < PROGRESS_PULL_MIN_INTERVAL_MS) return
-    const response = await send('GET', '', { etag: pullEtag })
+    const result = await readProgress(pullEtag)
     lastPullAt = Date.now()
-    if (response.status === 304) return
-    if (!response.ok) return
-    const body = (await response.json()) as ProgressResponse
-    if (!Array.isArray(body.data)) return
-    pullEtag = response.headers.get('etag')
-    await applyRemoteProgress(body.data, new Set(pending.keys()))
+    if (result.status === 'unchanged') return
+    pullEtag = result.etag
+    await applyRemoteProgress(result.data, new Set(pending.keys()))
   })()
     .catch(() => {})
     .finally(() => {

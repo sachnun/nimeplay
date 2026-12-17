@@ -31,21 +31,30 @@ describe('posterSrc', () => {
     expect(posterSrc('/api/image?id=1')).toBe('/api/image?id=1')
   })
 
-  test('maps media paths to the media route', () => {
-    expect(posterSrc('/media/posters/abcd.webp')).toBe('/media/posters/abcd.webp')
-    expect(posterSrc('posters/abcd.webp')).toBe('/media/posters/abcd.webp')
-  })
-
-  test('uses the public neon bucket url when available', () => {
+  test('maps media keys and legacy media paths to the direct bucket url', () => {
     vi.stubEnv('AWS_ENDPOINT_URL_S3', 'https://br-test.storage.c-4.ap-southeast-1.aws.neon.tech')
     expect(posterSrc('posters/abcd.webp')).toBe(
       'https://br-test.storage.c-4.ap-southeast-1.aws.neon.tech/nimeplay/posters/abcd.webp',
     )
+    expect(posterSrc('/media/posters/abcd.webp')).toBe(
+      'https://br-test.storage.c-4.ap-southeast-1.aws.neon.tech/nimeplay/posters/abcd.webp',
+    )
   })
 
-  test('falls back when the endpoint is not a public neon host', () => {
+  test('keeps an already direct bucket url unchanged', () => {
+    vi.stubEnv('AWS_ENDPOINT_URL_S3', 'https://br-test.storage.c-4.ap-southeast-1.aws.neon.tech/')
+    expect(posterSrc('https://br-test.storage.c-4.ap-southeast-1.aws.neon.tech/nimeplay/posters/abcd.webp')).toBe(
+      'https://br-test.storage.c-4.ap-southeast-1.aws.neon.tech/nimeplay/posters/abcd.webp',
+    )
+  })
+
+  test('uses the configured storage endpoint for direct media urls', () => {
     vi.stubEnv('AWS_ENDPOINT_URL_S3', 'http://localhost:9')
-    expect(posterSrc('posters/abcd.webp')).toBe('/media/posters/abcd.webp')
+    expect(posterSrc('posters/abcd.webp')).toBe('http://localhost:9/nimeplay/posters/abcd.webp')
+  })
+
+  test('does not emit a local media path when no storage endpoint is configured', () => {
+    expect(posterSrc('posters/abcd.webp')).toBe('')
   })
 })
 

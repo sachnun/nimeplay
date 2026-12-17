@@ -2,7 +2,7 @@
 
 import { animePath, episodePath } from '@/shared/navigation'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { fetchGenrePage } from '@/shared/api'
+import { fetchGenrePage } from '@/actions/catalog'
 import { useProgressMap } from '@/shared/progress-map'
 import type { GenreAnimeCard, PageData } from '@/shared/types/player'
 import { useInfiniteScroll } from '@/hooks/use-infinite-scroll'

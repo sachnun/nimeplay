@@ -1,7 +1,7 @@
 'use client'
 
 import { autoUpdate, flip, offset, shift, useDismiss, useFloating, useInteractions } from '@floating-ui/react'
-import { BookOpen, ExternalLink, History, LogOut, Menu, Search, User } from 'lucide-react'
+import { History, LogOut, Menu, Search, User } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -242,11 +242,6 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
               Sign In
             </button>
           )}
-          <a href="/docs" target="_blank" rel="noopener noreferrer" className="menu-item">
-            <BookOpen className="w-4 h-4" />
-            API Docs
-            <ExternalLink className="w-3 h-3 ml-auto opacity-50" />
-          </a>
           {session?.user ? (
             <div className="mt-1 truncate border-t border-zinc-800 px-3 pt-2 pb-1 text-xs text-zinc-500">
               {session.user.name || session.user.email}

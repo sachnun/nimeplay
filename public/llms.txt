@@ -2,8 +2,7 @@
 
 > Minimal anime streaming with no ads, comments, popups, or other distractions.
 
-Nimeplay serves a server-rendered anime catalog and a public read-only JSON API.
-All URLs below are stable and safe for automated agents to crawl.
+Nimeplay serves a server-rendered anime catalog. All URLs below are stable and safe for automated agents to crawl.
 
 ## Pages
 
@@ -12,16 +11,6 @@ All URLs below are stable and safe for automated agents to crawl.
 - [Episode player](https://nimeplay.web.id/anime/5114/1): Streaming page for one episode.
 - [Genre](https://nimeplay.web.id/action): Anime filtered by genre slug.
 - [History](https://nimeplay.web.id/history): Watch history stored locally in the browser.
-
-## API
-
-- [OpenAPI spec](https://nimeplay.web.id/openapi.json): Machine-readable description of the JSON API.
-- [API docs](https://nimeplay.web.id/docs): Interactive API documentation.
-- [Anime list](https://nimeplay.web.id/api/v1/anime): Paginated list; query params `type=ongoing|completed`, `page`, `q`.
-- [Anime detail](https://nimeplay.web.id/api/v1/anime/5114): Metadata and episodes for one anime, keyed by MyAnimeList ID.
-- [Episode detail](https://nimeplay.web.id/api/v1/anime/5114/1): Streaming sources for one episode.
-- [Genres](https://nimeplay.web.id/api/v1/genres): All genres.
-- [Genre detail](https://nimeplay.web.id/api/v1/genre/action): Anime in one genre.
 
 ## Optional
 

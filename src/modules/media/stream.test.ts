@@ -2,10 +2,10 @@ import { describe, expect, test } from 'vitest'
 import { openStreamRequest, streamPlayPath, tokenFromStreamPath } from '@/modules/media/stream'
 import { createStreamToken, readStreamToken } from '@/modules/media/stream-token'
 
-const TOKEN_PATTERN = /^\/api\/stream\/[A-Za-z0-9_-]+\.(ts|mp4|m3u8)$/
+const TOKEN_PATTERN = /^\/media\/stream\/[A-Za-z0-9_-]+\.(ts|mp4|m3u8)$/
 
 function streamToken(path: string): string {
-  return tokenFromStreamPath(path.slice('/api/stream/'.length).split('/'))
+  return tokenFromStreamPath(path.slice('/media/stream/'.length).split('/'))
 }
 
 describe('streamPlayPath', () => {

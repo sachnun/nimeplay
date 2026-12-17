@@ -1,6 +1,7 @@
 import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from 'react'
-import { fetchEpisodeInfo, fetchEpisodeStream, fetchSkipTimes } from '@/shared/api'
+import { fetchEpisodeInfo, fetchEpisodeStream } from '@/actions/player'
 import type { EpisodeInfo, EpisodeMeta, SkipTime } from '@/shared/types/player'
+import { fetchSkipTimes } from '@/player/skip'
 import { attachNativeSource, lockPlayerOrientation, shouldSkipSegment, type SeekIndicator } from '@/player/dom'
 import { bufferedEndAt, findDefaultQuality, hasFiniteDuration, listQualityLevels } from '@/player/media'
 import { ControlsVisibility } from '@/player/controls'

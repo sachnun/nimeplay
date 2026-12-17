@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
-const execution = vi.hoisted(() => ({ current: null as { waitUntil: (promise: Promise<unknown>) => void } | null }))
-
-vi.mock('cloudflare:workers', () => ({ env: {} }))
-vi.mock('vinext/shims/request-context', () => ({ getRequestExecutionContext: () => execution.current }))
+vi.mock('cloudflare:workers', () => ({
+  env: {},
+  waitUntil: (promise: Promise<unknown>) => void promise,
+}))
 
 const { createStreamToken } = await import('@/modules/media/stream-token')
 const { normalizeRange, streamResponse } = await import('@/modules/media/stream-handler')
@@ -25,7 +25,7 @@ async function call(
   target = 'https://cdn.example.com/video.mp4',
 ): Promise<Response> {
   const token = await createStreamToken(target, tokenHeaders)
-  return streamResponse(new Request('https://nimeplay.web.id/api/stream/token.mp4', { headers: requestHeaders }), token)
+  return streamResponse(new Request('https://nimeplay.web.id/media/stream/token.mp4', { headers: requestHeaders }), token)
 }
 
 describe('normalizeRange', () => {
@@ -52,7 +52,6 @@ describe('streamResponse headers', () => {
   })
 
   afterEach(() => {
-    execution.current = null
     vi.unstubAllGlobals()
   })
 
@@ -139,7 +138,7 @@ describe('streamResponse headers', () => {
     expect(response.headers.get('content-range')).toBe('bytes 100-199/1000')
     expect(response.headers.get('content-length')).toBe('100')
     expect(response.headers.get('accept-ranges')).toBe('bytes')
-    expect(response.headers.get('access-control-allow-origin')).toBe('*')
+    expect(response.headers.get('access-control-allow-origin')).toBeNull()
   })
 
   test('drops content-range when the upstream answers 200', async () => {
@@ -233,7 +232,6 @@ describe('streamResponse headers', () => {
 
   test('does not cache partial responses', async () => {
     const put = vi.fn(async () => {})
-    execution.current = { waitUntil: promise => void promise }
     vi.stubGlobal('fetch', vi.fn(async () => upstream(206, { 'content-type': 'video/mp4', 'content-length': '100', 'content-range': 'bytes 100-199/1000' })))
     vi.stubGlobal('caches', { default: { match: vi.fn(async () => undefined), put } })
 
@@ -244,7 +242,6 @@ describe('streamResponse headers', () => {
 
   test('caches full responses', async () => {
     const put = vi.fn(async () => {})
-    execution.current = { waitUntil: promise => void promise }
     vi.stubGlobal('fetch', vi.fn(async () => upstream(200, { 'content-type': 'video/mp4', 'content-length': '100' })))
     vi.stubGlobal('caches', { default: { match: vi.fn(async () => undefined), put } })
 
@@ -259,7 +256,6 @@ describe('streamResponse headers', () => {
       'content-length': '100',
       'accept-ranges': 'bytes',
       'cache-control': 'public, max-age=600',
-      'access-control-allow-origin': '*',
     })
     vi.stubGlobal('caches', { default: { match: vi.fn(async () => stored.clone()), put: vi.fn() } })
 
@@ -268,7 +264,7 @@ describe('streamResponse headers', () => {
     expect(fetch).not.toHaveBeenCalled()
     expect(new Set(headerNames(response)).size).toBe(headerNames(response).length)
     expect(response.headers.get('content-length')).toBe('100')
-    expect(response.headers.get('access-control-allow-origin')).toBe('*')
+    expect(response.headers.get('access-control-allow-origin')).toBeNull()
   })
 
   test('rejects a range when the upstream size cannot be determined', async () => {

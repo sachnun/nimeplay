@@ -1,7 +1,9 @@
 import { describe, expect, test, vi } from 'vitest'
 
-vi.mock('cloudflare:workers', () => ({ env: {} }))
-vi.mock('vinext/shims/request-context', () => ({ getRequestExecutionContext: () => null }))
+vi.mock('cloudflare:workers', () => ({
+  env: {},
+  waitUntil: (promise: Promise<unknown>) => void promise,
+}))
 
 const streamRoute = await import('./route')
 const streamPathRoute = await import('./[...path]/route')

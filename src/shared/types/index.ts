@@ -3,6 +3,8 @@ export interface Genre {
   slug: string
 }
 
+export type AnimeStatus = 'ONGOING' | 'COMPLETED'
+
 export interface AnimeCard {
   malId: number
   title: string

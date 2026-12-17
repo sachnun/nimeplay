@@ -2,9 +2,9 @@
 
 import { animePath, episodePath } from '@/shared/navigation'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { fetchAnimePage, type AnimeStatus } from '@/shared/api'
+import { fetchAnimePage } from '@/actions/catalog'
 import { useProgressMap } from '@/shared/progress-map'
-import type { AnimeCard, PageData } from '@/shared/types/player'
+import type { AnimeCard, AnimeStatus, PageData } from '@/shared/types/player'
 import { useInfiniteScroll } from '@/hooks/use-infinite-scroll'
 import { AnimePosterCard } from '@/components/anime/AnimePosterCard'
 import { EmptyState } from '@/components/ui/EmptyState'

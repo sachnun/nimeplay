@@ -33,22 +33,9 @@ function mediaClient(): AwsClient | null {
   return s3
 }
 
-function objectUrl(key: string): string | null {
-  mediaClient()
-  return base ? `${base}/${key}` : null
-}
-
 export function isValidMediaKey(key: string): boolean {
   if (!key || key.includes('..')) return false
   return /^(posters|characters|voiceactors)\/[a-zA-Z0-9_/.-]+$/i.test(key)
-}
-
-function mediaKey(value: string): string | null {
-  mediaClient()
-  if (/^(posters|characters|voiceactors)\//.test(value)) return value
-  if (value.startsWith('/media/')) return value.slice(7)
-  if (base && value.startsWith(`${base}/`)) return value.slice(base.length + 1)
-  return null
 }
 
 function publicMediaBase(): string | null {
@@ -56,19 +43,26 @@ function publicMediaBase(): string | null {
   if (!endpoint) return null
   try {
     const url = new URL(endpoint)
-    if (url.protocol !== 'https:' || !url.hostname.endsWith('.neon.tech')) return null
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
     return `${endpoint}/${MEDIA_BUCKET}`
   } catch {
     return null
   }
 }
 
+function normalizedMediaKey(value: string): string | null {
+  if (/^(posters|characters|voiceactors)\//.test(value)) return value
+  if (value.startsWith('/media/')) return value.slice('/media/'.length)
+  return null
+}
+
 function mediaUrl(url: string | null | undefined): string {
   if (!url) return ''
-  const key = mediaKey(url)
-  if (!key) return url
-  const directBase = publicMediaBase()
-  return directBase ? `${directBase}/${key}` : `/media/${key}`
+  const bucketBase = publicMediaBase()
+  if (bucketBase && url.startsWith(`${bucketBase}/`)) return url
+  const key = normalizedMediaKey(url)
+  if (key) return bucketBase ? `${bucketBase}/${key}` : ''
+  return url
 }
 
 export function posterSrc(value: string | null | undefined): string {
@@ -93,28 +87,9 @@ export function mediaRef(url: string | null | undefined, type: MediaType): Media
   return { key: randomKey(type), sourceUrl: url }
 }
 
-interface MediaObject {
-  body: ReadableStream | null
-  contentType: string
-  etag?: string
-}
-
-export async function getCachedMedia(key: string): Promise<MediaObject | null> {
-  const client = mediaClient()
-  const url = objectUrl(key)
-  if (!client || !url) return null
-  const res = await client.fetch(url, { signal: AbortSignal.timeout(MEDIA_FETCH_TIMEOUT_MS) }).catch(() => null)
-  if (!res?.ok) return null
-  return {
-    body: res.body,
-    contentType: res.headers.get('content-type') ?? 'image/jpeg',
-    etag: res.headers.get('etag') ?? undefined,
-  }
-}
-
 export async function putMedia(key: string, data: ArrayBuffer, contentType: string): Promise<void> {
   const client = mediaClient()
-  const url = objectUrl(key)
+  const url = base ? `${base}/${key}` : null
   if (!client || !url) return
   await client.fetch(url, {
     method: 'PUT',

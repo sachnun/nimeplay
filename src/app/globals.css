@@ -114,18 +114,18 @@ body {
   }
 }
 
-.gloss:active,
-.gloss-light:active,
-:is(button, a):active .gloss,
-:is(button, a):active .gloss-light {
+.gloss:not([aria-haspopup]):active,
+.gloss-light:not([aria-haspopup]):active,
+:is(button, a):not([aria-haspopup]):active .gloss,
+:is(button, a):not([aria-haspopup]):active .gloss-light {
   animation: buttonPulse 260ms ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gloss:active,
-  .gloss-light:active,
-  :is(button, a):active .gloss,
-  :is(button, a):active .gloss-light {
+  .gloss:not([aria-haspopup]):active,
+  .gloss-light:not([aria-haspopup]):active,
+  :is(button, a):not([aria-haspopup]):active .gloss,
+  :is(button, a):not([aria-haspopup]):active .gloss-light {
     animation: none;
   }
 }

@@ -9,9 +9,11 @@ import {
 interface KeyPress {
   code: string
   key?: string
+  keyCode?: number
   target?: HTMLElement | null
   modifiers?: readonly string[]
   composing?: boolean
+  repeat?: boolean
 }
 
 function keyPress(press: KeyPress): KeyboardEvent {
@@ -19,9 +21,10 @@ function keyPress(press: KeyPress): KeyboardEvent {
   return {
     code: press.code,
     key: press.key ?? press.code,
+    keyCode: press.keyCode ?? 0,
     target: press.target ?? null,
     isComposing: press.composing ?? false,
-    repeat: false,
+    repeat: press.repeat ?? false,
     preventDefault: () => {},
     getModifierState: (modifier: string) => modifiers.has(modifier),
   } as unknown as KeyboardEvent
@@ -81,6 +84,43 @@ describe('createPlayerKeyHandler', () => {
     const { calls, handler } = setup()
     handler(keyPress({ code: 'KeyQ' }))
     handler(keyPress({ code: 'Escape' }))
+    expect(calls).toEqual([])
+  })
+
+  test('toggles play with enter and numpad enter', () => {
+    for (const code of ['Enter', 'NumpadEnter']) {
+      const { calls, handler } = setup()
+      handler(keyPress({ code }))
+      expect(calls).toEqual(['togglePlay'])
+    }
+  })
+
+  test('toggles play with tv remote select keys', () => {
+    const presses = [
+      { code: '', key: 'Enter', keyCode: 13 },
+      { code: '', key: 'Unidentified', keyCode: 13 },
+      { code: '', key: 'Unidentified', keyCode: 23 },
+      { code: '', key: 'Select' },
+      { code: '', key: 'Accept' },
+    ]
+    for (const press of presses) {
+      const { calls, handler } = setup()
+      handler(keyPress(press))
+      expect(calls).toEqual(['togglePlay'])
+    }
+  })
+
+  test('ignores repeated and modified select keys', () => {
+    const { calls, handler } = setup()
+    handler(keyPress({ code: 'Enter', repeat: true }))
+    handler(keyPress({ code: 'Enter', modifiers: ['Shift'] }))
+    expect(calls).toEqual([])
+  })
+
+  test('lets focused controls handle select keys natively', () => {
+    const { calls, handler } = setup()
+    const button = { tagName: 'BUTTON', isContentEditable: false, closest: () => ({}) } as unknown as HTMLElement
+    handler(keyPress({ code: 'Enter', target: button }))
     expect(calls).toEqual([])
   })
 })

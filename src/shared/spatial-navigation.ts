@@ -1,4 +1,5 @@
 import { getNextFocus } from '@bbc/tv-lrud-spatial'
+import { hasModifierKey, isNativeEnter, isSelectKey } from '@/shared/keyboard'
 
 type Direction = 'up' | 'down' | 'left' | 'right'
 
@@ -96,10 +97,23 @@ function defaultFocus(focusables: readonly HTMLElement[], direction: Direction):
   return focusables[0]
 }
 
+function activateFocused(scope: HTMLElement): boolean {
+  const active = findActiveElement(scope)
+  if (!active) return false
+  active.click()
+  return true
+}
+
 export function handleSpatialNavigation(event: KeyboardEvent): boolean {
+  if (event.defaultPrevented || hasModifierKey(event)) return false
   const direction = resolveDirection(event.key)
-  if (!direction) return false
-  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return false
+  if (!direction) {
+    if (!isSelectKey(event) || isNativeEnter(event) || event.repeat) return false
+    if (isSpatialNavigationDisabled() || isTypingTarget(event.target)) return false
+    if (!activateFocused(activeScope())) return false
+    event.preventDefault()
+    return true
+  }
   const allowTypingExit =
     direction === 'down' && event.target instanceof HTMLElement && Boolean(event.target.closest('[data-spatial-input-down]'))
   if (isSpatialNavigationDisabled() || (isTypingTarget(event.target) && !allowTypingExit)) return false

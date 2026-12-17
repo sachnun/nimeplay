@@ -1,4 +1,5 @@
 import { createKeybindingsHandler, type KeybindingFilter, type KeybindingsMap } from 'tinykeys'
+import { hasModifierKey, isSelectKey } from '@/shared/keyboard'
 import { isInteractiveTarget } from '@/player/dom'
 
 export type PlayerAction =
@@ -38,5 +39,14 @@ function createPlayerKeys(handlers: PlayerActionHandlers): KeybindingsMap {
 }
 
 export function createPlayerKeyHandler(handlers: PlayerActionHandlers): (event: KeyboardEvent) => void {
-  return createKeybindingsHandler(createPlayerKeys(handlers), { ignore: ignoreWhileTyping })
+  const handleBindings = createKeybindingsHandler(createPlayerKeys(handlers), { ignore: ignoreWhileTyping })
+  return (event: KeyboardEvent) => {
+    if (isSelectKey(event)) {
+      if (event.repeat || ignoreWhileTyping(event) || hasModifierKey(event)) return
+      event.preventDefault()
+      handlers.togglePlay()
+      return
+    }
+    handleBindings(event)
+  }
 }

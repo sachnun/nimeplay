@@ -86,8 +86,8 @@ export function HistoryView() {
   }, [loadHistory])
 
   return (
-    <div className="px-4 sm:px-6 pt-8 pb-8">
-      <div className="sticky top-2 z-30 -mx-4 sm:-mx-6 px-4 sm:px-6 mb-5 pb-1 flex items-center gap-2 bg-background/85 backdrop-blur-sm">
+    <div className="px-4 sm:px-6 pt-6 pb-8">
+      <div className="sticky top-0 z-30 -mx-4 sm:-mx-6 px-4 sm:px-6 pt-2 pb-2 mb-4 flex items-center gap-2 bg-background">
         <button
           type="button"
           title="Kembali"

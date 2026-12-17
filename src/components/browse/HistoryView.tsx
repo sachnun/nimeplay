@@ -15,11 +15,14 @@ interface HistoryItem extends WatchProgress {
   thumbnail: string
 }
 
+const CLEAR_CONFIRM_TIMEOUT_MS = 3000
+
 export function HistoryView() {
   const router = useRouter()
   const [items, setItems] = useState<HistoryItem[]>([])
   const [loading, setLoading] = useState(true)
   const [clearing, setClearing] = useState(false)
+  const [confirmingClear, setConfirmingClear] = useState(false)
 
   const loadHistory = useCallback(async () => {
     setLoading(true)
@@ -58,6 +61,11 @@ export function HistoryView() {
 
   async function clearHistory() {
     if (clearing || items.length === 0) return
+    if (!confirmingClear) {
+      setConfirmingClear(true)
+      return
+    }
+    setConfirmingClear(false)
     setClearing(true)
     try {
       await clearAllProgress()
@@ -85,6 +93,12 @@ export function HistoryView() {
     }
   }, [loadHistory])
 
+  useEffect(() => {
+    if (!confirmingClear) return
+    const timer = setTimeout(() => setConfirmingClear(false), CLEAR_CONFIRM_TIMEOUT_MS)
+    return () => clearTimeout(timer)
+  }, [confirmingClear])
+
   return (
     <div className="px-4 sm:px-6 pt-6 pb-8">
       <div className="sticky top-0 z-40 -mx-4 sm:-mx-6 px-4 sm:px-6 pt-2 pb-2 mb-4 flex items-center gap-2 bg-background">
@@ -102,10 +116,14 @@ export function HistoryView() {
         <button
           type="button"
           disabled={clearing || loading || items.length === 0}
-          className="gloss px-3 py-1.5 rounded-full text-xs font-medium bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100 transition-colors cursor-pointer disabled:opacity-50"
+          className={`gloss px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 ${
+            confirmingClear
+              ? 'bg-red-900/70 text-red-300 hover:bg-red-900 hover:text-red-200'
+              : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100'
+          }`}
           onClick={() => void clearHistory()}
         >
-          {clearing ? 'Clearing...' : 'Clear'}
+          Clear
         </button>
       </div>
 

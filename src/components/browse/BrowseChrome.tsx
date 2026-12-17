@@ -14,7 +14,7 @@ export function BrowseChrome({ genres, children }: { genres: Genre[]; children: 
   const selectedGenre = genres.find(genre => genre.slug === segment) ?? null
 
   return (
-    <div className="px-4 sm:px-6 pb-8">
+    <div className="px-4 sm:px-6 pt-8 pb-8">
       <GenreFilter
         genres={genres}
         selectedGenre={selectedGenre}

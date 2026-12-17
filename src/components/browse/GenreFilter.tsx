@@ -116,12 +116,16 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
   }, [centerSelected, updateOverflow])
 
   return (
-    <div className="mb-4 select-none relative">
+    <div className="sticky top-2 z-30 mb-5 select-none pb-1">
+      <div
+        className="pointer-events-none absolute inset-y-0 -inset-x-4 sm:-inset-x-6 -z-10 bg-background/85 backdrop-blur-sm"
+        aria-hidden="true"
+      />
       <div
         ref={scrollRef}
         data-genre-scroll
         role="presentation"
-        className="flex gap-2 overflow-x-auto pt-8 -ml-1 pl-1 pr-12 pb-2 [scroll-padding-inline:2.5rem] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [-webkit-overflow-scrolling:touch]"
+        className="flex gap-2 overflow-x-auto -ml-1 pl-1 pr-12 [scroll-padding-inline:2.5rem] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [-webkit-overflow-scrolling:touch]"
         onScroll={updateOverflow}
         {...dragEvents}
       >

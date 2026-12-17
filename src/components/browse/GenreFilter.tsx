@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Genre } from '@/shared/types'
 import { useDraggable } from 'react-use-draggable-scroll'
+import { useHideOnScroll } from '@/hooks/use-hide-on-scroll'
 import { authClient } from '@/shared/auth'
 import { useProgressMap } from '@/shared/progress-map'
 import { setProgressUser } from '@/shared/progress-sync'
@@ -23,6 +24,7 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
   const router = useRouter()
   const { data: session } = authClient.useSession()
   const scrollRef = useRef<HTMLDivElement | null>(null)
+  const stickyRef = useHideOnScroll<HTMLDivElement>()
   const [menuOpen, setMenuOpen] = useState(false)
   const [hasMoreLeft, setHasMoreLeft] = useState(false)
   const [hasMoreRight, setHasMoreRight] = useState(false)
@@ -116,7 +118,10 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
   }, [centerSelected, updateOverflow])
 
   return (
-    <div className="sticky top-0 z-40 -mx-4 sm:-mx-6 px-4 sm:px-6 pt-2 pb-2 mb-4 select-none bg-background">
+    <div
+      ref={stickyRef}
+      className="sticky top-0 z-40 -mx-4 sm:-mx-6 px-4 sm:px-6 pt-2 pb-2 mb-4 select-none bg-background"
+    >
       <div
         ref={scrollRef}
         data-genre-scroll

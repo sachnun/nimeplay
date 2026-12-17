@@ -8,6 +8,7 @@ import { fetchSummaries } from '@/shared/api'
 import type { WatchProgress } from '@/shared/storage'
 import { clearAllProgress, getContinueWatching, removeAnimeProgress } from '@/shared/storage'
 import { pullProgress } from '@/shared/progress-sync'
+import { useHideOnScroll } from '@/hooks/use-hide-on-scroll'
 import { AnimePosterCard } from '@/components/anime/AnimePosterCard'
 
 interface HistoryItem extends WatchProgress {
@@ -19,6 +20,7 @@ const CLEAR_CONFIRM_TIMEOUT_MS = 3000
 
 export function HistoryView() {
   const router = useRouter()
+  const stickyRef = useHideOnScroll<HTMLDivElement>()
   const [items, setItems] = useState<HistoryItem[]>([])
   const [loading, setLoading] = useState(true)
   const [clearing, setClearing] = useState(false)
@@ -101,7 +103,10 @@ export function HistoryView() {
 
   return (
     <div className="px-4 sm:px-6 pt-6 pb-8">
-      <div className="sticky top-0 z-40 -mx-4 sm:-mx-6 px-4 sm:px-6 pt-2 pb-2 mb-4 flex items-center gap-2 bg-background">
+      <div
+        ref={stickyRef}
+        className="sticky top-0 z-40 -mx-4 sm:-mx-6 px-4 sm:px-6 pt-2 pb-2 mb-4 flex items-center gap-2 bg-background"
+      >
         <button
           type="button"
           title="Kembali"

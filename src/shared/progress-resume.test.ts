@@ -69,7 +69,7 @@ describe('resumeTarget', () => {
       ),
     ).toEqual({
       episodeNumber: 1,
-      label: 'Tonton ulang dari EP 1',
+      label: 'Tonton ulang EP 1',
       progressPct: 0,
       replay: true,
     })
@@ -80,7 +80,7 @@ describe('resumeTarget', () => {
       resumeTarget({ ...base, currentTime: 100, duration: 100 }, { status: 'COMPLETED' }),
     ).toMatchObject({
       episodeNumber: 1,
-      label: 'Tonton ulang dari EP 1',
+      label: 'Tonton ulang EP 1',
       progressPct: 0,
       replay: true,
     })

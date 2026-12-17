@@ -116,7 +116,7 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
   }, [centerSelected, updateOverflow])
 
   return (
-    <div className="sticky top-0 z-30 -mx-4 sm:-mx-6 px-4 sm:px-6 pt-2 pb-2 mb-4 select-none bg-background">
+    <div className="sticky top-0 z-40 -mx-4 sm:-mx-6 px-4 sm:px-6 pt-2 pb-2 mb-4 select-none bg-background">
       <div
         ref={scrollRef}
         data-genre-scroll

@@ -111,6 +111,7 @@ export function ForYouGrid() {
             thumbnail={anime.thumbnail}
             title={anime.title}
             badge={anime.episodes}
+            subtitle={anime.date}
             priority={index < 10}
           />
         ))}

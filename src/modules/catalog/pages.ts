@@ -3,9 +3,7 @@ import type { AnimeCard } from '@/shared/types'
 import { anime } from '@/server/db/schema'
 import { db } from '@/server/db/client'
 import { posterSrc } from '@/modules/media/storage'
-import { CATALOG_READY, PAGE_SIZE, SEASON_RANK, formatSeason, statusCondition } from '@/modules/catalog/shared'
-
-const WEEK_DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']
+import { CATALOG_READY, PAGE_SIZE, SEASON_RANK, formatDay, formatSeason, statusCondition } from '@/modules/catalog/shared'
 
 async function getStatusCount(status: 'ONGOING' | 'COMPLETED'): Promise<number> {
   const [row] = await db()
@@ -55,7 +53,7 @@ export async function listAnimePage(
       title: row.title,
       thumbnail: posterSrc(row.posterKey),
       episode: row.maxEpisode ? `Episode ${row.maxEpisode}` : '',
-      day: row.day != null ? (WEEK_DAYS[row.day] ?? '') : '',
+      day: formatDay(row.day),
       date: formatSeason(row.season, row.year),
       rating: row.rating != null ? String(row.rating) : undefined,
     })),

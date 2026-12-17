@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { PgDialect } from 'drizzle-orm/pg-core'
-import { BLOCKED_GENRE_SLUGS, PAGE_SIZE, formatSeason, statusCondition } from '@/modules/catalog/shared'
+import { BLOCKED_GENRE_SLUGS, PAGE_SIZE, formatDay, formatSeason, statusCondition } from '@/modules/catalog/shared'
 
 describe('constants', () => {
   test('exposes the page size and blocked genres', () => {
@@ -26,6 +26,18 @@ describe('formatSeason', () => {
   test('handles a missing season', () => {
     expect(formatSeason(null, 2024)).toBe('2024')
     expect(formatSeason(null, null)).toBe('')
+  })
+})
+
+describe('formatDay', () => {
+  test('maps weekday indexes to Indonesian names', () => {
+    expect(formatDay(0)).toBe('Senin')
+    expect(formatDay(6)).toBe('Minggu')
+  })
+
+  test('returns an empty string when missing or out of range', () => {
+    expect(formatDay(null)).toBe('')
+    expect(formatDay(7)).toBe('')
   })
 })
 

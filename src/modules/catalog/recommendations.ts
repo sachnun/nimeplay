@@ -5,7 +5,7 @@ import { db } from '@/server/db/client'
 import { anime } from '@/server/db/schema'
 import { resultRows } from '@/server/db/rows'
 import { posterSrc } from '@/modules/media/storage'
-import { CATALOG_READY, PAGE_SIZE, formatSeason } from '@/modules/catalog/shared'
+import { CATALOG_READY, PAGE_SIZE, formatDay, formatSeason } from '@/modules/catalog/shared'
 
 const DAY_MS = 86_400_000
 const RECENCY_HALF_LIFE_DAYS = 45
@@ -20,6 +20,8 @@ interface RecommendationRow {
   rating: number | null
   season: string | null
   year: number | null
+  status: string | null
+  day: number | null
   genres: string
   total: number
 }
@@ -93,6 +95,8 @@ export async function getRecommendations(
           anime.rating as rating,
           anime.season as season,
           anime.year as year,
+          anime.status as status,
+          anime.day as day,
           coalesce(string_agg(distinct genres.name, ', ') filter (where genre_scores.weight is not null), '') as genres,
           coalesce(sum(genre_scores.weight), 0) as genre_score,
           coalesce(max(relation_scores.weight), 0) as relation_score
@@ -114,7 +118,7 @@ export async function getRecommendations(
         from scored
       )
       select
-        "malId", title, "posterKey", "episodeCount", "latestEpisode", rating, season, year, genres, total
+        "malId", title, "posterKey", "episodeCount", "latestEpisode", rating, season, year, status, day, genres, total
       from ranked
       order by score desc, rating desc nulls last, "malId"
       limit ${PAGE_SIZE} offset ${(page - 1) * PAGE_SIZE}
@@ -123,6 +127,8 @@ export async function getRecommendations(
 
   const cards: GenreAnimeCard[] = rows.map(row => {
     const episodes = row.latestEpisode ?? row.episodeCount
+    const season = formatSeason(row.season, row.year)
+    const day = row.status === 'ONGOING' ? formatDay(row.day) : ''
     return {
       malId: row.malId,
       title: row.title,
@@ -130,7 +136,7 @@ export async function getRecommendations(
       episodes: episodes > 0 ? `${episodes} Eps` : '',
       rating: row.rating != null ? String(row.rating) : '',
       genres: row.genres,
-      date: formatSeason(row.season, row.year),
+      date: day ? (season ? `${day} · ${season}` : day) : season,
     }
   })
 

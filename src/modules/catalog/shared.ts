@@ -49,6 +49,12 @@ export function formatSeason(season: string | null, year: number | null): string
   return year ? `${name} ${year}` : name
 }
 
+const WEEK_DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']
+
+export function formatDay(day: number | null): string {
+  return day != null ? (WEEK_DAYS[day] ?? '') : ''
+}
+
 export const SEASON_RANK = sql`case
   when ${anime.season} = 'winter' then 1
   when ${anime.season} = 'spring' then 2

@@ -39,10 +39,7 @@ export function AnimeDetailView({
   const router = useRouter()
   const hasManyEpisodes = episodes.length > EPISODE_SIDEBAR_LIMIT
 
-  const infoItems = [
-    { label: 'Status', value: otakudesu.status },
-    { label: 'Studio', value: otakudesu.studio },
-  ].filter(item => item.value)
+  const infoItems = [{ label: 'Studio', value: otakudesu.studio }].filter(item => item.value)
 
   function goBack() {
     router.back()

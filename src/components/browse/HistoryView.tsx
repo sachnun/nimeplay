@@ -86,7 +86,7 @@ export function HistoryView() {
   }, [loadHistory])
 
   return (
-    <div className="px-6 py-8">
+    <div className="px-4 sm:px-6 py-8">
       <div className="flex items-center gap-2 mb-6">
         <button
           type="button"

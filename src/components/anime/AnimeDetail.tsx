@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, ExternalLink } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { AnimeCharacter, OtakudesuInfo } from '@/shared/types/player'
@@ -75,14 +75,26 @@ export function AnimeDetailView({
             <div
               className={`flex min-w-0 items-start gap-4 md:col-start-1 md:row-start-1${hasManyEpisodes ? ' md:col-span-2' : ''}`}
             >
-              <img
-                src={thumbnail}
-                alt={title}
-                width={300}
-                height={400}
-                loading="eager"
-                className="flex-shrink-0 w-32 sm:w-40 lg:w-48 xl:w-56 aspect-[3/4] object-cover rounded-lg shadow-2xl shadow-black/50 [filter:brightness(0.9)]"
-              />
+              <div className="relative flex-shrink-0 w-32 sm:w-40 lg:w-48 xl:w-56">
+                <img
+                  src={thumbnail}
+                  alt={title}
+                  width={300}
+                  height={400}
+                  loading="eager"
+                  className="w-full aspect-[3/4] object-cover rounded-lg shadow-2xl shadow-black/50 [filter:brightness(0.9)]"
+                />
+                <a
+                  href={`https://myanimelist.net/anime/${malId}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="MyAnimeList"
+                  title="Lihat di MyAnimeList"
+                  className="gloss absolute bottom-2 left-2 inline-flex items-center justify-center w-7 h-7 rounded-full bg-black/60 text-zinc-100 hover:bg-black/80 backdrop-blur-sm transition-colors"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
               <div className="flex-1 min-w-0">
                 <h1
                   className="detail-title font-semibold tracking-[-0.015em] text-zinc-100 leading-tight"

@@ -9,7 +9,7 @@ import type { Genre } from '@/shared/types'
 import { useDraggable } from 'react-use-draggable-scroll'
 import { authClient } from '@/shared/auth'
 import { useProgressMap } from '@/shared/progress-map'
-import { setProgressUser } from '@/shared/progress-sync'
+import { clearProgressOwner, setProgressUser } from '@/shared/progress-sync'
 import { clearAllProgress } from '@/shared/storage'
 
 interface GenreFilterProps {
@@ -230,6 +230,7 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
                 await authClient.signOut()
                 await setProgressUser(null)
                 await clearAllProgress()
+                clearProgressOwner()
                 router.refresh()
               }}
             >

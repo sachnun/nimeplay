@@ -45,7 +45,9 @@ vi.stubGlobal('localStorage', {
   },
 })
 
-const { pullAnimeProgress, pullProgress, setProgressUser } = await import('@/shared/progress-sync')
+const { clearProgressOwner, pullAnimeProgress, pullProgress, setProgressUser } = await import(
+  '@/shared/progress-sync'
+)
 
 const localItem: WatchProgress = {
   malId: 21,
@@ -94,17 +96,32 @@ describe('progress sync', () => {
     expect(storage.get('nimeplay:progress-owner')).toBe('user-1')
   })
 
-  test('keeps the existing owner data out of the upload queue', async () => {
+  test('pushes existing owner local progress when logging in again', async () => {
     storage.set('nimeplay:progress-owner', 'user-1')
     state.getAllProgress.mockResolvedValue([localItem])
-    state.readProgress.mockResolvedValue({ status: 'data', data: [], etag: 'W/"1-1"' })
+    state.readProgress.mockResolvedValue({ status: 'data', data: [remoteItem], etag: 'W/"2-1"' })
 
     await setProgressUser('user-1')
 
+    expect(state.getAllProgress).toHaveBeenCalled()
+    expect(state.saveProgress).toHaveBeenCalledWith([localItem])
+    expect(state.readProgress).toHaveBeenCalledWith(null)
+    expect(state.applyRemoteLatestProgress).toHaveBeenCalledWith([remoteItem], new Set(), new Set())
+  })
+
+  test('clears local progress owned by another user without uploading it', async () => {
+    storage.set('nimeplay:progress-owner', 'user-1')
+    state.getAllProgress.mockResolvedValue([localItem])
+    state.readProgress.mockResolvedValue({ status: 'data', data: [remoteItem], etag: 'W/"2-1"' })
+
+    await setProgressUser('user-2')
+
+    expect(state.clearAllProgress).toHaveBeenCalled()
     expect(state.getAllProgress).not.toHaveBeenCalled()
     expect(state.saveProgress).not.toHaveBeenCalled()
     expect(state.readProgress).toHaveBeenCalledWith(null)
-    expect(state.applyRemoteLatestProgress).toHaveBeenCalledWith([], new Set(), new Set())
+    expect(state.applyRemoteLatestProgress).toHaveBeenCalledWith([remoteItem], new Set(), new Set())
+    expect(storage.get('nimeplay:progress-owner')).toBe('user-2')
   })
 
   test('skips applying an unchanged remote snapshot', async () => {
@@ -138,6 +155,14 @@ describe('progress sync', () => {
 
     expect(state.readAnimeProgress).toHaveBeenNthCalledWith(2, 7, 'W/"1-1"')
     expect(state.applyRemoteAnimeProgress).toHaveBeenCalledTimes(1)
+  })
+
+  test('clears the stored owner so logged-out progress syncs to the next login', () => {
+    storage.set('nimeplay:progress-owner', 'user-1')
+
+    clearProgressOwner()
+
+    expect(storage.has('nimeplay:progress-owner')).toBe(false)
   })
 
   test('flushes local upserts, removals and clears through actions', async () => {

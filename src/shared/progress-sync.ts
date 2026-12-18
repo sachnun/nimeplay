@@ -68,6 +68,12 @@ function writeOwner(id: string): void {
   } catch {}
 }
 
+export function clearProgressOwner(): void {
+  try {
+    localStorage.removeItem(OWNER_KEY)
+  } catch {}
+}
+
 function scheduleFlush(delay = PROGRESS_FLUSH_DELAY_MS): void {
   if (flushTimer) clearTimeout(flushTimer)
   flushTimer = setTimeout(() => {
@@ -247,13 +253,13 @@ export async function setProgressUser(id: string | null): Promise<void> {
   }
 
   const owner = readOwner()
-  const firstLink = owner !== id
-  if (owner && firstLink) await clearAllProgress()
+  const sameOwner = !owner || owner === id
+  if (owner && !sameOwner) await clearAllProgress()
   writeOwner(id)
   userId = id
   unsubscribe = subscribeProgressChanges(onChange)
 
-  if (firstLink) {
+  if (sameOwner) {
     for (const item of await getAllProgress()) pending.set(progressKey(item.malId, item.episodeNumber), item)
   }
   await pullProgress({ force: true })

@@ -35,6 +35,7 @@ export function RelatedAnime({ relations }: { relations: AnimeRelation[] }) {
           return (
             <AnimePosterCard
               key={relation.malId}
+              malId={relation.malId}
               to={animePath(relation.malId)}
               thumbnail={relation.thumbnail}
               title={relation.title}

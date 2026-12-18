@@ -4,9 +4,11 @@ import { ChevronLeft, ExternalLink } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCanNavigateBack } from '@/hooks/use-can-navigate-back'
+import { useCursedAnime } from '@/shared/easter-egg'
 import { canNavigateBack } from '@/shared/navigation'
 import type { AnimeCharacter, OtakudesuInfo } from '@/shared/types/player'
 import type { AnimeRelation } from '@/shared/types'
+import { AnimeDetailSkeleton } from '@/components/anime/AnimeDetailSkeleton'
 import { CharacterList } from '@/components/anime/CharacterList'
 import { EpisodeList } from '@/components/anime/EpisodeList'
 import { RelatedAnime } from '@/components/anime/RelatedAnime'
@@ -40,7 +42,10 @@ export function AnimeDetailView({
 }: AnimeDetailViewProps) {
   const router = useRouter()
   const canBack = useCanNavigateBack()
+  const cursed = useCursedAnime(malId)
   const hasManyEpisodes = episodes.length > EPISODE_SIDEBAR_LIMIT
+
+  if (cursed) return <AnimeDetailSkeleton cursed />
 
   const infoItems = [{ label: 'Studio', value: otakudesu.studio }].filter(item => item.value)
 

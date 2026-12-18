@@ -108,6 +108,7 @@ export function ForYouGrid() {
         {cards.map((anime, index) => (
           <AnimePosterCard
             key={`${anime.malId}-${index}`}
+            malId={anime.malId}
             to={animePath(anime.malId)}
             thumbnail={anime.thumbnail}
             title={anime.title}

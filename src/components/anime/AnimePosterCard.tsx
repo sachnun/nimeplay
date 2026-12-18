@@ -1,8 +1,9 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { resolveAnimeBadge, useEasterEgg, type AnimeBadgeType } from '@/shared/easter-egg'
+import { resolveAnimeBadge, resolveAnimeUnaffected, useEasterEgg, type AnimeBadgeType } from '@/shared/easter-egg'
 
 interface AnimePosterCardProps {
+  malId: number
   to: string
   thumbnail: string
   title: string
@@ -18,6 +19,7 @@ interface AnimePosterCardProps {
 }
 
 export function AnimePosterCard({
+  malId,
   to,
   thumbnail,
   title,
@@ -32,7 +34,8 @@ export function AnimePosterCard({
   overlay,
 }: AnimePosterCardProps) {
   const easterEgg = useEasterEgg()
-  const displayBadge = resolveAnimeBadge(badge, badgeType, easterEgg)
+  const unaffected = easterEgg && badgeType === 'episode' ? resolveAnimeUnaffected(malId) : false
+  const displayBadge = resolveAnimeBadge(badge, badgeType, easterEgg, unaffected)
   const className = `block w-full max-w-[200px] bg-card relative group hover:z-10 focus-within:z-10 [@media(max-height:600px)]:max-w-[150px] ${
     fullRounded ? 'rounded-lg' : 'rounded-t-lg'
   }`

@@ -145,6 +145,7 @@ export function HistoryView() {
             return (
               <AnimePosterCard
                 key={item.malId}
+                malId={item.malId}
                 to={animePath(item.malId)}
                 thumbnail={item.thumbnail}
                 title={item.title}

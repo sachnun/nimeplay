@@ -59,6 +59,7 @@ export function GenreGrid({ genreSlug, initialData }: { genreSlug: string; initi
         {animeCards.map((card, index) => (
           <AnimePosterCard
             key={`${card.anime.malId}-${index}`}
+            malId={card.anime.malId}
             to={card.to}
             thumbnail={card.anime.thumbnail}
             title={card.anime.title}

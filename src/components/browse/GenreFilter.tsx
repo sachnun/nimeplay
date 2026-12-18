@@ -25,7 +25,6 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [hasMoreLeft, setHasMoreLeft] = useState(false)
-  const [hasMoreRight, setHasMoreRight] = useState(false)
   const progressReady = useProgressReady()
   const hasHistory = useProgressMap().size > 0
   const { events: dragEvents } = useDraggable(scrollRef as React.MutableRefObject<HTMLElement>, { safeDisplacement: 4 })
@@ -47,7 +46,6 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
     const el = scrollRef.current
     if (!el) return
     setHasMoreLeft(el.scrollLeft > 1)
-    setHasMoreRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1)
   }, [])
 
   const centerSelected = useCallback((behavior: ScrollBehavior = 'smooth') => {
@@ -63,15 +61,15 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
   }, [])
 
   useEffect(() => {
-    if (!selectedGenre) return
+    if (!selectedGenre || !progressReady) return
     const frame = requestAnimationFrame(() => centerSelected())
     return () => cancelAnimationFrame(frame)
-  }, [centerSelected, selectedGenre])
+  }, [centerSelected, progressReady, selectedGenre])
 
   useLayoutEffect(() => {
-    if (hasHistory) centerSelected('auto')
+    if (progressReady || hasHistory) centerSelected('auto')
     updateOverflow()
-  }, [centerSelected, hasHistory, updateOverflow])
+  }, [centerSelected, hasHistory, progressReady, updateOverflow])
 
   useEffect(() => {
     if (genres.length === 0) return
@@ -147,11 +145,14 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
           <>
             <span
               aria-hidden="true"
-              className="skeleton shrink-0 flex items-center px-3 py-1.5 text-transparent"
+              className="shrink-0 flex items-center px-3 py-1.5 rounded-full bg-white/10 animate-pulse text-transparent"
             >
               <History className="w-3.5 h-3.5" />
             </span>
-            <span aria-hidden="true" className="chip skeleton shrink-0 text-transparent">
+            <span
+              aria-hidden="true"
+              className="chip shrink-0 bg-white/10 animate-pulse text-transparent"
+            >
               For You
             </span>
           </>
@@ -213,9 +214,7 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
         aria-hidden="true"
       />
       <div
-        className={`pointer-events-none absolute inset-y-0 right-0 w-14 sm:w-24 bg-gradient-to-l from-background from-30% to-transparent transition-opacity duration-200 motion-reduce:transition-none ${
-          hasMoreRight ? 'opacity-100' : 'opacity-0'
-        }`}
+        className="pointer-events-none absolute inset-y-0 right-0 w-14 sm:w-24 bg-gradient-to-l from-background from-30% to-transparent"
         aria-hidden="true"
       />
 

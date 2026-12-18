@@ -81,9 +81,9 @@
     "esbuild@0.18.20": true,
     "esbuild@0.25.12": true,
     "esbuild@0.28.2": true,
-    "workerd@1.20261208.1": true,
     "core-js": false,
-    "@scarf/scarf@1.4.0": false
+    "@scarf/scarf@1.4.0": false,
+    "workerd@1.20261216.1": true
   },
   "overrides": {
     "zod": "^4.6.7",

@@ -3,10 +3,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, Search, X } from 'lucide-react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { useDebounceValue, useMediaQuery } from 'usehooks-ts'
 import { searchAnime } from '@/actions/catalog'
 import { activateEasterEgg, isEasterEggCommand, pickSearchPlaceholder } from '@/shared/easter-egg'
+import { hasModifierKey, isSelectKey } from '@/shared/keyboard'
 import { animePath } from '@/shared/navigation'
 
 interface SearchBarProps {
@@ -17,6 +19,7 @@ interface SearchBarProps {
 }
 
 export function SearchBar({ open, onclose, onopen, genreSlug }: SearchBarProps) {
+  const router = useRouter()
   const [query, setQuery] = useState('')
   const [placeholder] = useState(() => pickSearchPlaceholder())
   const [debouncedQuery] = useDebounceValue(query, 500)
@@ -93,11 +96,20 @@ export function SearchBar({ open, onclose, onopen, genreSlug }: SearchBarProps) 
             value={query}
             onChange={event => setQuery(event.target.value)}
             onKeyDown={event => {
-              if (event.key !== 'Enter' || !isEasterEggCommand(query)) return
+              const native = event.nativeEvent
+              if (native.isComposing || native.repeat || hasModifierKey(native) || !isSelectKey(native)) return
+              if (isEasterEggCommand(query)) {
+                event.preventDefault()
+                activateEasterEgg()
+                setQuery('')
+                onclose()
+                return
+              }
+              const first = results[0]
+              if (!first) return
               event.preventDefault()
-              activateEasterEgg()
-              setQuery('')
               onclose()
+              router.push(animePath(first.malId))
             }}
             type="text"
             placeholder={placeholder}

@@ -8,6 +8,8 @@ export const SEARCH_PLACEHOLDER = 'Search anime...'
 export const EASTER_EGG_PLACEHOLDER = 'Type hesoyam...'
 export const EASTER_EGG_PLACEHOLDER_CHANCE = 0.2
 export const EASTER_EGG_CURSE_CHANCE = 0.05
+export const EASTER_EGG_CURSE_CHANCE_HORROR = 0.6
+export const HORROR_GENRE_SLUG = 'horror'
 
 export type AnimeBadgeType = 'episode' | 'label'
 
@@ -57,8 +59,17 @@ export function pickSearchPlaceholder(random: () => number = Math.random): strin
   return random() < EASTER_EGG_PLACEHOLDER_CHANCE ? EASTER_EGG_PLACEHOLDER : SEARCH_PLACEHOLDER
 }
 
-export function rollEasterEggCurse(random: () => number = Math.random): boolean {
-  return random() < EASTER_EGG_CURSE_CHANCE
+export function curseChanceForGenre(genreSlug?: string): number {
+  return genreSlug?.trim().toLowerCase() === HORROR_GENRE_SLUG
+    ? EASTER_EGG_CURSE_CHANCE_HORROR
+    : EASTER_EGG_CURSE_CHANCE
+}
+
+export function rollEasterEggCurse(
+  random: () => number = Math.random,
+  chance = EASTER_EGG_CURSE_CHANCE,
+): boolean {
+  return random() < chance
 }
 
 export function resolveAnimeUnaffected(malId: number): boolean {
@@ -83,10 +94,10 @@ export function resolveAnimeBadge(
   return EASTER_EGG_BADGE
 }
 
-export function activateEasterEgg(random: () => number = Math.random): void {
+export function activateEasterEgg(genreSlug?: string, random: () => number = Math.random): void {
   if (!active) {
     cursedMalId = null
-    cursePending = rollEasterEggCurse(random)
+    cursePending = rollEasterEggCurse(random, curseChanceForGenre(genreSlug))
   }
   activePath = window.location.pathname
   setActive(true)

@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import {
   EASTER_EGG_BADGE,
+  EASTER_EGG_CURSE_CHANCE,
+  EASTER_EGG_CURSE_CHANCE_HORROR,
   EASTER_EGG_PLACEHOLDER,
   SEARCH_PLACEHOLDER,
   activateEasterEgg,
+  curseChanceForGenre,
   isCursedAnime,
   isEasterEggCommand,
   pickSearchPlaceholder,
@@ -52,12 +55,31 @@ describe('rollEasterEggCurse', () => {
     expect(rollEasterEggCurse(() => 0.05)).toBe(false)
     expect(rollEasterEggCurse(() => 0.999)).toBe(false)
   })
+
+  test('uses a 60% chance for the horror genre', () => {
+    const chance = EASTER_EGG_CURSE_CHANCE_HORROR
+    expect(chance).toBe(0.6)
+    expect(rollEasterEggCurse(() => 0.599, chance)).toBe(true)
+    expect(rollEasterEggCurse(() => 0.6, chance)).toBe(false)
+  })
+})
+
+describe('curseChanceForGenre', () => {
+  test('raises the chance to 60% for horror', () => {
+    expect(curseChanceForGenre('horror')).toBe(EASTER_EGG_CURSE_CHANCE_HORROR)
+    expect(curseChanceForGenre(' Horror ')).toBe(EASTER_EGG_CURSE_CHANCE_HORROR)
+  })
+
+  test('keeps the default chance for other or missing genres', () => {
+    expect(curseChanceForGenre('action')).toBe(EASTER_EGG_CURSE_CHANCE)
+    expect(curseChanceForGenre()).toBe(EASTER_EGG_CURSE_CHANCE)
+  })
 })
 
 describe('curse selection', () => {
   test('marks at most one anime unaffected when the curse triggers', () => {
     vi.stubGlobal('window', { location: { pathname: '/' } })
-    activateEasterEgg(() => 0.01)
+    activateEasterEgg(undefined, () => 0.01)
     expect(resolveAnimeUnaffected(900001)).toBe(true)
     expect(resolveAnimeUnaffected(900002)).toBe(false)
     expect(resolveAnimeUnaffected(900001)).toBe(true)
@@ -72,11 +94,30 @@ describe('curse selection', () => {
 
   test('leaves all anime affected when the curse does not trigger', () => {
     vi.stubGlobal('window', { location: { pathname: '/' } })
-    activateEasterEgg(() => 0.05)
+    activateEasterEgg(undefined, () => 0.05)
     expect(resolveAnimeUnaffected(900004)).toBe(false)
     expect(resolveAnimeUnaffected(900005)).toBe(false)
     expect(isCursedAnime(900004)).toBe(false)
+    resetEasterEgg('/elsewhere')
+  })
+
+  test('triggers more often when hesoyam is searched from horror', () => {
+    vi.stubGlobal('window', { location: { pathname: '/horror' } })
+    activateEasterEgg('horror', () => 0.5)
+    expect(resolveAnimeUnaffected(900006)).toBe(true)
+    expect(isCursedAnime(900006)).toBe(true)
+    resetEasterEgg('/anime/900006')
+    expect(isCursedAnime(900006)).toBe(true)
     resetEasterEgg('/')
+    expect(isCursedAnime(900006)).toBe(false)
+  })
+
+  test('keeps the default chance outside horror', () => {
+    vi.stubGlobal('window', { location: { pathname: '/action' } })
+    activateEasterEgg('action', () => 0.5)
+    expect(resolveAnimeUnaffected(900007)).toBe(false)
+    expect(isCursedAnime(900007)).toBe(false)
+    resetEasterEgg('/elsewhere')
   })
 })
 

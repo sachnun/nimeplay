@@ -100,7 +100,7 @@ export function SearchBar({ open, onclose, onopen, genreSlug }: SearchBarProps) 
               if (native.isComposing || native.repeat || hasModifierKey(native) || !isSelectKey(native)) return
               if (isEasterEggCommand(query)) {
                 event.preventDefault()
-                activateEasterEgg()
+                activateEasterEgg(genreSlug)
                 setQuery('')
                 onclose()
                 return

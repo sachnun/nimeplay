@@ -14,24 +14,12 @@ import {
 } from '@/shared/recommendations'
 import type { GenreAnimeCard, PageData } from '@/shared/types/player'
 import { useInfiniteScroll } from '@/hooks/use-infinite-scroll'
+import { AnimeGridSkeleton } from '@/components/anime/AnimeGridSkeleton'
 import { AnimePosterCard } from '@/components/anime/AnimePosterCard'
 import { EmptyState } from '@/components/ui/EmptyState'
 
 function nextPageParam(last: PageData<GenreAnimeCard>, all: PageData<GenreAnimeCard>[]) {
   return all.length < last.totalPages ? all.length + 1 : undefined
-}
-
-function Skeleton() {
-  return (
-    <div className="anime-grid">
-      {Array.from({ length: 12 }, (_, index) => (
-        <div
-          key={`skeleton-${index}`}
-          className="aspect-[3/4] w-full max-w-[200px] animate-pulse rounded-t-lg bg-white/10"
-        />
-      ))}
-    </div>
-  )
 }
 
 export function ForYouGrid() {
@@ -73,7 +61,7 @@ export function ForYouGrid() {
   const canLoadMore = Boolean(query.hasNextPage) && !query.isFetching && !query.isError
   const sentinelRef = useInfiniteScroll(loadMore, canLoadMore)
 
-  if (!ready || history.length === 0 || query.isPending) return <Skeleton />
+  if (!ready || history.length === 0 || query.isPending) return <AnimeGridSkeleton />
 
   if (query.isError && cards.length === 0) {
     return (

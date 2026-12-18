@@ -7,6 +7,7 @@ import { useProgressMap } from '@/shared/progress-map'
 import { resumeTarget } from '@/shared/progress-resume'
 import type { GenreAnimeCard, PageData } from '@/shared/types/player'
 import { useInfiniteScroll } from '@/hooks/use-infinite-scroll'
+import { AnimeGridSkeleton } from '@/components/anime/AnimeGridSkeleton'
 import { AnimePosterCard } from '@/components/anime/AnimePosterCard'
 import { EmptyState } from '@/components/ui/EmptyState'
 
@@ -26,6 +27,7 @@ export function GenreGrid({ genreSlug, initialData }: { genreSlug: string; initi
   })
 
   const cards = query.data?.pages.flatMap(page => page.anime) ?? []
+  const showSkeleton = query.isPending && cards.length === 0
   const showPlane = query.isError && cards.length === 0
 
   const loadMore = () => void query.fetchNextPage({ cancelRefetch: false })
@@ -55,23 +57,27 @@ export function GenreGrid({ genreSlug, initialData }: { genreSlug: string; initi
 
   return (
     <div>
-      <div className="anime-grid">
-        {animeCards.map((card, index) => (
-          <AnimePosterCard
-            key={`${card.anime.malId}-${index}`}
-            malId={card.anime.malId}
-            to={card.to}
-            thumbnail={card.anime.thumbnail}
-            title={card.anime.title}
-            badge={card.badge}
-            newEpisode={card.newEpisode}
-            subtitle={card.subtitle}
-            resumeTo={card.resumeTo}
-            progressPct={card.progressPct}
-            priority={index < 10}
-          />
-        ))}
-      </div>
+      {showSkeleton ? (
+        <AnimeGridSkeleton />
+      ) : (
+        <div className="anime-grid">
+          {animeCards.map((card, index) => (
+            <AnimePosterCard
+              key={`${card.anime.malId}-${index}`}
+              malId={card.anime.malId}
+              to={card.to}
+              thumbnail={card.anime.thumbnail}
+              title={card.anime.title}
+              badge={card.badge}
+              newEpisode={card.newEpisode}
+              subtitle={card.subtitle}
+              resumeTo={card.resumeTo}
+              progressPct={card.progressPct}
+              priority={index < 10}
+            />
+          ))}
+        </div>
+      )}
       {showPlane ? <EmptyState /> : null}
       <div ref={sentinelRef} className="py-4">
         {query.isError && !showPlane ? (

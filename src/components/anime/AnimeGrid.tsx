@@ -7,6 +7,7 @@ import { useProgressMap } from '@/shared/progress-map'
 import { resumeTarget } from '@/shared/progress-resume'
 import type { AnimeCard, AnimeStatus, PageData } from '@/shared/types/player'
 import { useInfiniteScroll } from '@/hooks/use-infinite-scroll'
+import { AnimeGridSkeleton } from '@/components/anime/AnimeGridSkeleton'
 import { AnimePosterCard } from '@/components/anime/AnimePosterCard'
 import { EmptyState } from '@/components/ui/EmptyState'
 
@@ -105,31 +106,27 @@ export function AnimeGrid({
 
   return (
     <div>
-      <div className="anime-grid">
-        {showSkeleton
-          ? Array.from({ length: 12 }, (_, index) => (
-              <div
-                key={`skeleton-${index}`}
-                className="aspect-[3/4] w-full max-w-[200px] animate-pulse rounded-t-lg bg-white/10"
-              />
-            ))
-          : null}
-        {displayCards.map((card, index) => (
-          <AnimePosterCard
-            key={card.key}
-            malId={card.anime.malId}
-            to={card.to}
-            thumbnail={card.anime.thumbnail}
-            title={card.anime.title}
-            badge={card.badge}
-            newEpisode={card.newEpisode}
-            subtitle={card.subtitle}
-            resumeTo={card.resumeTo}
-            progressPct={card.progressPct}
-            priority={index < 6}
-          />
-        ))}
-      </div>
+      {showSkeleton ? (
+        <AnimeGridSkeleton />
+      ) : (
+        <div className="anime-grid">
+          {displayCards.map((card, index) => (
+            <AnimePosterCard
+              key={card.key}
+              malId={card.anime.malId}
+              to={card.to}
+              thumbnail={card.anime.thumbnail}
+              title={card.anime.title}
+              badge={card.badge}
+              newEpisode={card.newEpisode}
+              subtitle={card.subtitle}
+              resumeTo={card.resumeTo}
+              progressPct={card.progressPct}
+              priority={index < 6}
+            />
+          ))}
+        </div>
+      )}
       {showPlane ? <EmptyState /> : null}
       <div ref={sentinelRef} className="py-4">
         {hasError && !showPlane ? (

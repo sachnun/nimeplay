@@ -7,14 +7,15 @@ export const EASTER_EGG_BADGE = '99999 Eps'
 export const SEARCH_PLACEHOLDER = 'Search anime...'
 export const EASTER_EGG_PLACEHOLDER = 'Type hesoyam...'
 export const EASTER_EGG_PLACEHOLDER_CHANCE = 0.2
-export const EASTER_EGG_UNAFFECTED_CHANCE = 0.05
+export const EASTER_EGG_CURSE_CHANCE = 0.05
 
 export type AnimeBadgeType = 'episode' | 'label'
 
 let active = false
 let activePath: string | null = null
+let cursePending = false
+let cursedMalId: number | null = null
 const listeners = new Set<() => void>()
-const unaffectedAnime = new Map<number, boolean>()
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener)
@@ -56,20 +57,20 @@ export function pickSearchPlaceholder(random: () => number = Math.random): strin
   return random() < EASTER_EGG_PLACEHOLDER_CHANCE ? EASTER_EGG_PLACEHOLDER : SEARCH_PLACEHOLDER
 }
 
-export function rollEasterEggUnaffected(random: () => number = Math.random): boolean {
-  return random() < EASTER_EGG_UNAFFECTED_CHANCE
+export function rollEasterEggCurse(random: () => number = Math.random): boolean {
+  return random() < EASTER_EGG_CURSE_CHANCE
 }
 
-export function resolveAnimeUnaffected(malId: number, random: () => number = Math.random): boolean {
-  const cached = unaffectedAnime.get(malId)
-  if (cached !== undefined) return cached
-  const unaffected = rollEasterEggUnaffected(random)
-  unaffectedAnime.set(malId, unaffected)
-  return unaffected
+export function resolveAnimeUnaffected(malId: number): boolean {
+  if (cursedMalId !== null) return cursedMalId === malId
+  if (!cursePending) return false
+  cursePending = false
+  cursedMalId = malId
+  return true
 }
 
 export function isCursedAnime(malId: number): boolean {
-  return unaffectedAnime.get(malId) === true
+  return cursedMalId === malId
 }
 
 export function resolveAnimeBadge(
@@ -82,22 +83,21 @@ export function resolveAnimeBadge(
   return EASTER_EGG_BADGE
 }
 
-export function activateEasterEgg(): void {
-  if (!active) unaffectedAnime.clear()
+export function activateEasterEgg(random: () => number = Math.random): void {
+  if (!active) {
+    cursedMalId = null
+    cursePending = rollEasterEggCurse(random)
+  }
   activePath = window.location.pathname
   setActive(true)
 }
 
 export function resetEasterEgg(pathname: string): void {
   const malId = detailMalIdFromPathname(pathname)
-  const keepCursed = malId !== null && unaffectedAnime.get(malId) === true
-  if (keepCursed) {
-    if (unaffectedAnime.size > 1) {
-      unaffectedAnime.clear()
-      unaffectedAnime.set(malId, true)
-    }
-  } else if (unaffectedAnime.size > 0) {
-    unaffectedAnime.clear()
+  const keepCursed = malId !== null && cursedMalId === malId
+  if (!keepCursed && (cursedMalId !== null || cursePending)) {
+    cursedMalId = null
+    cursePending = false
     notify()
   }
   if (activePath === null || activePath === pathname) return

@@ -1,14 +1,16 @@
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import {
   EASTER_EGG_BADGE,
   EASTER_EGG_PLACEHOLDER,
   SEARCH_PLACEHOLDER,
+  activateEasterEgg,
   isCursedAnime,
   isEasterEggCommand,
   pickSearchPlaceholder,
+  resetEasterEgg,
   resolveAnimeBadge,
   resolveAnimeUnaffected,
-  rollEasterEggUnaffected,
+  rollEasterEggCurse,
 } from '@/shared/easter-egg'
 
 describe('isEasterEggCommand', () => {
@@ -36,34 +38,45 @@ describe('pickSearchPlaceholder', () => {
   })
 })
 
-describe('rollEasterEggUnaffected', () => {
-  test('marks anime unaffected below 5% chance', () => {
-    expect(rollEasterEggUnaffected(() => 0)).toBe(true)
-    expect(rollEasterEggUnaffected(() => 0.049)).toBe(true)
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('rollEasterEggCurse', () => {
+  test('triggers below 5% chance', () => {
+    expect(rollEasterEggCurse(() => 0)).toBe(true)
+    expect(rollEasterEggCurse(() => 0.049)).toBe(true)
   })
 
-  test('marks anime affected from 5% chance onward', () => {
-    expect(rollEasterEggUnaffected(() => 0.05)).toBe(false)
-    expect(rollEasterEggUnaffected(() => 0.999)).toBe(false)
+  test('does not trigger from 5% chance onward', () => {
+    expect(rollEasterEggCurse(() => 0.05)).toBe(false)
+    expect(rollEasterEggCurse(() => 0.999)).toBe(false)
   })
 })
 
-describe('resolveAnimeUnaffected', () => {
-  test('keeps the same roll for an anime', () => {
-    let calls = 0
-    const random = () => {
-      calls += 1
-      return 0.01
-    }
-    expect(resolveAnimeUnaffected(900001, random)).toBe(true)
-    expect(resolveAnimeUnaffected(900001, random)).toBe(true)
-    expect(calls).toBe(1)
+describe('curse selection', () => {
+  test('marks at most one anime unaffected when the curse triggers', () => {
+    vi.stubGlobal('window', { location: { pathname: '/' } })
+    activateEasterEgg(() => 0.01)
+    expect(resolveAnimeUnaffected(900001)).toBe(true)
+    expect(resolveAnimeUnaffected(900002)).toBe(false)
+    expect(resolveAnimeUnaffected(900001)).toBe(true)
+    expect(resolveAnimeUnaffected(900003)).toBe(false)
     expect(isCursedAnime(900001)).toBe(true)
+    expect(isCursedAnime(900002)).toBe(false)
+    resetEasterEgg('/anime/900001')
+    expect(isCursedAnime(900001)).toBe(true)
+    resetEasterEgg('/')
+    expect(isCursedAnime(900001)).toBe(false)
   })
 
-  test('keeps affected anime uncursed', () => {
-    expect(resolveAnimeUnaffected(900002, () => 0.5)).toBe(false)
-    expect(isCursedAnime(900002)).toBe(false)
+  test('leaves all anime affected when the curse does not trigger', () => {
+    vi.stubGlobal('window', { location: { pathname: '/' } })
+    activateEasterEgg(() => 0.05)
+    expect(resolveAnimeUnaffected(900004)).toBe(false)
+    expect(resolveAnimeUnaffected(900005)).toBe(false)
+    expect(isCursedAnime(900004)).toBe(false)
+    resetEasterEgg('/')
   })
 })
 

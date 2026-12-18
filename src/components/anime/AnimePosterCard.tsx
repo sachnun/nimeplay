@@ -42,8 +42,8 @@ export function AnimePosterCard({
 
   return (
     <div className={className}>
-      <Link href={to} prefetch={false} aria-label={title} className="absolute inset-0 z-10 rounded-[inherit]" />
       <div className="relative aspect-[3/4] overflow-hidden rounded-[inherit] [content-visibility:auto]">
+        <Link href={to} prefetch={false} aria-label={title} className="absolute inset-0 z-10 rounded-[inherit]" />
         <img
           src={thumbnail}
           alt={title}

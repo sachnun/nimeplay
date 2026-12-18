@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { redirect } from 'next/navigation'
+import { notFound } from 'next/navigation'
 import { AnimeDetailContent } from '@/components/anime/AnimeDetailContent'
 import { JsonLd } from '@/components/ui/JsonLd'
 import { animeDetail } from '@/modules/read-model'
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: AnimePageProps): Promise<Meta
 
 export default async function AnimePage({ params }: AnimePageProps) {
   const detail = await loadAnime((await params).malId)
-  if (!detail) redirect('/')
+  if (!detail) notFound()
   preloadPoster(detail.thumbnail)
 
   return (

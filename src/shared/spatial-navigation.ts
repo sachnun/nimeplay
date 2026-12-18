@@ -1,5 +1,5 @@
 import { getNextFocus } from '@bbc/tv-lrud-spatial'
-import { hasModifierKey, isNativeEnter, isSelectKey } from '@/shared/keyboard'
+import { hasModifierKey, isNativeEnter, isSelectKey, isTypingTarget } from '@/shared/keyboard'
 
 type Direction = 'up' | 'down' | 'left' | 'right'
 
@@ -40,12 +40,6 @@ function activeScope(): HTMLElement {
 
 function isSpatialNavigationDisabled(): boolean {
   return document.querySelector('[data-spatial-disabled]') !== null
-}
-
-function isTypingTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false
-  if (target.isContentEditable) return true
-  return ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
 }
 
 function isVisible(element: HTMLElement): boolean {

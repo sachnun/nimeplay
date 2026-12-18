@@ -1,23 +1,35 @@
 import { describe, expect, test } from 'vitest'
-import { hasModifierKey, isNativeEnter, isSelectKey } from '@/shared/keyboard'
+import { hasModifierKey, isBackKey, isBackShortcut, isNativeEnter, isSelectKey } from '@/shared/keyboard'
 
 function keyPress(event: {
   key?: string
   code?: string
   keyCode?: number
   modifiers?: readonly string[]
+  target?: EventTarget | null
+  prevented?: boolean
+  composing?: boolean
+  repeat?: boolean
 }): KeyboardEvent {
   const modifiers = new Set(event.modifiers ?? [])
   return {
     key: event.key ?? event.code ?? '',
     code: event.code ?? '',
     keyCode: event.keyCode ?? 0,
+    target: event.target ?? null,
+    defaultPrevented: event.prevented ?? false,
+    isComposing: event.composing ?? false,
+    repeat: event.repeat ?? false,
     altKey: modifiers.has('Alt'),
     ctrlKey: modifiers.has('Control'),
     metaKey: modifiers.has('Meta'),
     shiftKey: modifiers.has('Shift'),
     getModifierState: (modifier: string) => modifiers.has(modifier),
   } as unknown as KeyboardEvent
+}
+
+function element(tagName: string, isContentEditable = false): EventTarget {
+  return { tagName, isContentEditable } as unknown as EventTarget
 }
 
 describe('isSelectKey', () => {
@@ -49,5 +61,39 @@ describe('hasModifierKey', () => {
     expect(hasModifierKey(keyPress({ key: 'Enter', modifiers: ['Alt'] }))).toBe(true)
     expect(hasModifierKey(keyPress({ key: 'Enter', modifiers: ['Shift'] }))).toBe(true)
     expect(hasModifierKey(keyPress({ key: 'Enter' }))).toBe(false)
+  })
+})
+
+describe('isBackKey', () => {
+  test('recognizes backspace keys', () => {
+    expect(isBackKey(keyPress({ key: 'Backspace', code: 'Backspace' }))).toBe(true)
+    expect(isBackKey(keyPress({ key: 'Unidentified', keyCode: 8 }))).toBe(true)
+  })
+
+  test('ignores other keys', () => {
+    expect(isBackKey(keyPress({ key: 'Delete', code: 'Delete' }))).toBe(false)
+    expect(isBackKey(keyPress({ key: 'Escape', code: 'Escape' }))).toBe(false)
+  })
+})
+
+describe('isBackShortcut', () => {
+  test('handles plain backspace outside typing targets', () => {
+    expect(isBackShortcut(keyPress({ key: 'Backspace', code: 'Backspace' }))).toBe(true)
+    expect(isBackShortcut(keyPress({ key: 'Backspace', target: element('BUTTON') }))).toBe(true)
+  })
+
+  test('ignores backspace while typing', () => {
+    expect(isBackShortcut(keyPress({ key: 'Backspace', target: element('INPUT') }))).toBe(false)
+    expect(isBackShortcut(keyPress({ key: 'Backspace', target: element('TEXTAREA') }))).toBe(false)
+    expect(isBackShortcut(keyPress({ key: 'Backspace', target: element('SELECT') }))).toBe(false)
+    expect(isBackShortcut(keyPress({ key: 'Backspace', target: element('DIV', true) }))).toBe(false)
+  })
+
+  test('ignores modified, repeated, composing, and prevented backspace', () => {
+    expect(isBackShortcut(keyPress({ key: 'Backspace', modifiers: ['Control'] }))).toBe(false)
+    expect(isBackShortcut(keyPress({ key: 'Backspace', modifiers: ['Alt'] }))).toBe(false)
+    expect(isBackShortcut(keyPress({ key: 'Backspace', repeat: true }))).toBe(false)
+    expect(isBackShortcut(keyPress({ key: 'Backspace', composing: true }))).toBe(false)
+    expect(isBackShortcut(keyPress({ key: 'Backspace', prevented: true }))).toBe(false)
   })
 })

@@ -48,9 +48,11 @@ describe('posterSrc', () => {
     )
   })
 
-  test('uses the configured storage endpoint for direct media urls', () => {
-    vi.stubEnv('AWS_ENDPOINT_URL_S3', 'http://localhost:9')
-    expect(posterSrc('posters/abcd.webp')).toBe('http://localhost:9/nimeplay/posters/abcd.webp')
+  test('uses static placeholders for a local storage endpoint', () => {
+    vi.stubEnv('AWS_ENDPOINT_URL_S3', 'http://localhost:9000')
+    expect(posterSrc('posters/abcd.webp')).toBe('/placeholder/poster.webp')
+    expect(posterSrc('/media/posters/abcd.webp')).toBe('/placeholder/poster.webp')
+    expect(posterSrc('characters/abcd.webp')).toBe('/placeholder/square.webp')
   })
 
   test('does not emit a local media path when no storage endpoint is configured', () => {

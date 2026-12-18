@@ -50,6 +50,21 @@ function publicMediaBase(): string | null {
   }
 }
 
+const LOCAL_PLACEHOLDERS: Record<string, string> = {
+  posters: '/placeholder/poster.webp',
+  characters: '/placeholder/square.webp',
+  voiceactors: '/placeholder/square.webp',
+}
+
+function isLocalEndpoint(endpoint: string): boolean {
+  try {
+    const { hostname } = new URL(endpoint)
+    return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '0.0.0.0'
+  } catch {
+    return false
+  }
+}
+
 function normalizedMediaKey(value: string): string | null {
   if (/^(posters|characters|voiceactors)\//.test(value)) return value
   if (value.startsWith('/media/')) return value.slice('/media/'.length)
@@ -61,8 +76,12 @@ function mediaUrl(url: string | null | undefined): string {
   const bucketBase = publicMediaBase()
   if (bucketBase && url.startsWith(`${bucketBase}/`)) return url
   const key = normalizedMediaKey(url)
-  if (key) return bucketBase ? `${bucketBase}/${key}` : ''
-  return url
+  if (!key) return url
+  const endpoint = envValue('AWS_ENDPOINT_URL_S3')
+  if (endpoint && isLocalEndpoint(endpoint)) {
+    return LOCAL_PLACEHOLDERS[key.split('/')[0]] ?? ''
+  }
+  return bucketBase ? `${bucketBase}/${key}` : ''
 }
 
 export function posterSrc(value: string | null | undefined): string {

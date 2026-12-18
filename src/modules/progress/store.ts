@@ -3,6 +3,7 @@ import { watchProgress } from '@/server/db/schema'
 import { db } from '@/server/db/client'
 import type { ProgressEpisodeRef, ProgressSaveItem } from '@/modules/progress/input'
 import type { ProgressLoadResult } from '@/shared/progress'
+import type { WatchProgress } from '@/shared/types/player'
 
 interface ProgressInsert {
   userId: string
@@ -23,14 +24,35 @@ const PROGRESS_COLUMNS = {
   updatedAt: watchProgress.updatedAt,
 }
 
-async function progressEtag(userId: string): Promise<string> {
+type ProgressRow = {
+  malId: number
+  episodeNumber: number
+  currentTime: number
+  duration: number
+  latestEpisode: number | null
+  updatedAt: Date
+}
+
+function toProgressData(rows: ProgressRow[]): WatchProgress[] {
+  return rows.map(({ latestEpisode, updatedAt, ...row }) => ({
+    ...row,
+    ...(latestEpisode === null ? {} : { latestEpisode }),
+    updatedAt: updatedAt.getTime(),
+  }))
+}
+
+async function progressEtag(userId: string, malId?: number): Promise<string> {
+  const condition =
+    malId === undefined
+      ? eq(watchProgress.userId, userId)
+      : and(eq(watchProgress.userId, userId), eq(watchProgress.malId, malId))
   const [summary] = await db()
     .select({
       count: sql<string>`count(*)::text`,
       newest: sql<string>`coalesce((extract(epoch from max(${watchProgress.updatedAt})) * 1000)::bigint, 0)::text`,
     })
     .from(watchProgress)
-    .where(eq(watchProgress.userId, userId))
+    .where(condition)
   const parts = [summary?.count ?? '0', summary?.newest ?? '0']
   return `W/"${parts.join('-')}"`
 }
@@ -40,18 +62,33 @@ export async function loadProgress(userId: string, etag: string | null): Promise
   if (etag && etag === currentEtag) return { status: 'unchanged', etag: currentEtag }
 
   const rows = await db()
-    .select(PROGRESS_COLUMNS)
+    .selectDistinctOn([watchProgress.malId], PROGRESS_COLUMNS)
     .from(watchProgress)
     .where(eq(watchProgress.userId, userId))
+    .orderBy(watchProgress.malId, desc(watchProgress.episodeNumber), desc(watchProgress.updatedAt))
+
+  return {
+    status: 'data',
+    data: toProgressData(rows).toSorted((a, b) => b.updatedAt - a.updatedAt),
+    etag: currentEtag,
+  }
+}
+
+export async function loadAnimeProgress(
+  userId: string,
+  malId: number,
+  etag: string | null,
+): Promise<ProgressLoadResult> {
+  const currentEtag = await progressEtag(userId, malId)
+  if (etag && etag === currentEtag) return { status: 'unchanged', etag: currentEtag }
+
+  const rows = await db()
+    .select(PROGRESS_COLUMNS)
+    .from(watchProgress)
+    .where(and(eq(watchProgress.userId, userId), eq(watchProgress.malId, malId)))
     .orderBy(desc(watchProgress.updatedAt))
 
-  const data = rows.map(({ latestEpisode, updatedAt, ...row }) => ({
-    ...row,
-    ...(latestEpisode === null ? {} : { latestEpisode }),
-    updatedAt: updatedAt.getTime(),
-  }))
-
-  return { status: 'data', data, etag: currentEtag }
+  return { status: 'data', data: toProgressData(rows), etag: currentEtag }
 }
 
 export async function saveProgress(userId: string, items: ProgressSaveItem[]): Promise<void> {

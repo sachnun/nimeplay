@@ -4,18 +4,21 @@ import { PROGRESS_FLUSH_DELAY_MS } from '@/shared/progress'
 
 const state = vi.hoisted(() => ({
   readProgress: vi.fn(),
+  readAnimeProgress: vi.fn(),
   saveProgress: vi.fn(),
   removeProgress: vi.fn(),
   removeEpisodeProgress: vi.fn(),
   clearProgress: vi.fn(),
   getAllProgress: vi.fn(),
-  applyRemoteProgress: vi.fn(),
+  applyRemoteLatestProgress: vi.fn(),
+  applyRemoteAnimeProgress: vi.fn(),
   subscribeProgressChanges: vi.fn(),
   clearAllProgress: vi.fn(),
 }))
 
 vi.mock('@/actions/progress', () => ({
   readProgress: state.readProgress,
+  readAnimeProgress: state.readAnimeProgress,
   saveProgress: state.saveProgress,
   removeProgress: state.removeProgress,
   removeEpisodeProgress: state.removeEpisodeProgress,
@@ -23,7 +26,8 @@ vi.mock('@/actions/progress', () => ({
 }))
 vi.mock('@/shared/storage', () => ({
   getAllProgress: state.getAllProgress,
-  applyRemoteProgress: state.applyRemoteProgress,
+  applyRemoteLatestProgress: state.applyRemoteLatestProgress,
+  applyRemoteAnimeProgress: state.applyRemoteAnimeProgress,
   subscribeProgressChanges: state.subscribeProgressChanges,
   clearAllProgress: state.clearAllProgress,
   progressKey: (malId: number, episodeNumber: number) => `${malId}:${episodeNumber}`,
@@ -41,7 +45,7 @@ vi.stubGlobal('localStorage', {
   },
 })
 
-const { pullProgress, setProgressUser } = await import('@/shared/progress-sync')
+const { pullAnimeProgress, pullProgress, setProgressUser } = await import('@/shared/progress-sync')
 
 const localItem: WatchProgress = {
   malId: 21,
@@ -66,12 +70,14 @@ describe('progress sync', () => {
     vi.clearAllMocks()
     storage.clear()
     state.readProgress.mockResolvedValue({ status: 'unchanged', etag: 'W/"0-0"' })
+    state.readAnimeProgress.mockResolvedValue({ status: 'unchanged', etag: 'W/"0-0"' })
     state.saveProgress.mockResolvedValue(undefined)
     state.removeProgress.mockResolvedValue(undefined)
     state.removeEpisodeProgress.mockResolvedValue(undefined)
     state.clearProgress.mockResolvedValue(undefined)
     state.getAllProgress.mockResolvedValue([])
-    state.applyRemoteProgress.mockResolvedValue(undefined)
+    state.applyRemoteLatestProgress.mockResolvedValue(undefined)
+    state.applyRemoteAnimeProgress.mockResolvedValue(undefined)
     state.subscribeProgressChanges.mockReturnValue(() => {})
     state.clearAllProgress.mockResolvedValue(undefined)
   })
@@ -84,7 +90,7 @@ describe('progress sync', () => {
 
     expect(state.saveProgress).toHaveBeenCalledWith([localItem])
     expect(state.readProgress).toHaveBeenCalledWith(null)
-    expect(state.applyRemoteProgress).toHaveBeenCalledWith([remoteItem], new Set())
+    expect(state.applyRemoteLatestProgress).toHaveBeenCalledWith([remoteItem], new Set(), new Set())
     expect(storage.get('nimeplay:progress-owner')).toBe('user-1')
   })
 
@@ -98,7 +104,7 @@ describe('progress sync', () => {
     expect(state.getAllProgress).not.toHaveBeenCalled()
     expect(state.saveProgress).not.toHaveBeenCalled()
     expect(state.readProgress).toHaveBeenCalledWith(null)
-    expect(state.applyRemoteProgress).toHaveBeenCalledWith([], new Set())
+    expect(state.applyRemoteLatestProgress).toHaveBeenCalledWith([], new Set(), new Set())
   })
 
   test('skips applying an unchanged remote snapshot', async () => {
@@ -112,7 +118,26 @@ describe('progress sync', () => {
 
     expect(state.readProgress).toHaveBeenNthCalledWith(1, null)
     expect(state.readProgress).toHaveBeenNthCalledWith(2, 'W/"1-1"')
-    expect(state.applyRemoteProgress).toHaveBeenCalledTimes(1)
+    expect(state.applyRemoteLatestProgress).toHaveBeenCalledTimes(1)
+  })
+
+  test('pulls progress per anime with a local etag', async () => {
+    storage.set('nimeplay:progress-owner', 'user-1')
+    state.readProgress.mockResolvedValue({ status: 'data', data: [], etag: 'W/"0-0"' })
+    state.readAnimeProgress
+      .mockResolvedValueOnce({ status: 'data', data: [remoteItem], etag: 'W/"1-1"' })
+      .mockResolvedValueOnce({ status: 'unchanged', etag: 'W/"1-1"' })
+
+    await setProgressUser('user-1')
+    await pullAnimeProgress(7, { force: true })
+
+    expect(state.readAnimeProgress).toHaveBeenNthCalledWith(1, 7, null)
+    expect(state.applyRemoteAnimeProgress).toHaveBeenCalledWith(7, [remoteItem], new Set())
+
+    await pullAnimeProgress(7, { force: true })
+
+    expect(state.readAnimeProgress).toHaveBeenNthCalledWith(2, 7, 'W/"1-1"')
+    expect(state.applyRemoteAnimeProgress).toHaveBeenCalledTimes(1)
   })
 
   test('flushes local upserts, removals and clears through actions', async () => {

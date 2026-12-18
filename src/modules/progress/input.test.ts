@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'vitest'
-import { parseProgressEpisodeRemovals, parseProgressItems, parseProgressRemovals } from '@/modules/progress/input'
+import {
+  parseProgressEpisodeRemovals,
+  parseProgressItems,
+  parseProgressMalId,
+  parseProgressRemovals,
+} from '@/modules/progress/input'
 import { PROGRESS_MAX_ITEMS, PROGRESS_MAX_REMOVALS } from '@/shared/progress'
 
 const validItem = {
@@ -9,6 +14,19 @@ const validItem = {
   duration: 1440,
   updatedAt: 1_700_000_000_123,
 }
+
+describe('parseProgressMalId', () => {
+  test('accepts positive integers', () => {
+    expect(parseProgressMalId(21)).toBe(21)
+  })
+
+  test('rejects invalid anime ids', () => {
+    expect(() => parseProgressMalId(0)).toThrow('Invalid progress malId')
+    expect(() => parseProgressMalId(-1)).toThrow('Invalid progress malId')
+    expect(() => parseProgressMalId(2.5)).toThrow('Invalid progress malId')
+    expect(() => parseProgressMalId('21')).toThrow('Invalid progress malId')
+  })
+})
 
 describe('parseProgressItems', () => {
   test('normalizes valid items and drops malformed entries', () => {

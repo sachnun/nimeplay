@@ -3,6 +3,7 @@ import { describe, expect, test, vi } from 'vitest'
 vi.mock('@/actions/progress', () => ({
   clearProgress: vi.fn(async () => {}),
   readProgress: vi.fn(async () => ({ status: 'unchanged', etag: '' })),
+  readAnimeProgress: vi.fn(async () => ({ status: 'unchanged', etag: '' })),
   removeProgress: vi.fn(async () => {}),
   removeEpisodeProgress: vi.fn(async () => {}),
   saveProgress: vi.fn(async () => {}),

@@ -20,6 +20,7 @@ import { LOADING_LOAD_VIDEO, LOADING_PREPARE_EPISODE, LOADING_PREPARE_PLAYER } f
 import { episodePath } from '@/shared/navigation'
 import { SITE_NAME } from '@/shared/site'
 import { PLAYER_STALL_TIMEOUT_MS } from '@/player/constants'
+import { pullAnimeProgress } from '@/shared/progress-sync'
 import { getAutoSkip, getEpisodeStatus, progressKey, saveProgress, setAutoSkip } from '@/shared/storage'
 
 export interface EpisodePlayerProps {
@@ -551,6 +552,8 @@ export class EpisodePlayer {
 
     const pendingReset = (async () => {
       try {
+        await pullAnimeProgress(this.props.malId)
+        if (epoch !== this.resetEpoch) return
         const resume = await this.progressTracker.savedResumeTime()
         if (epoch !== this.resetEpoch) return
         this.progressTracker.resumeTime = resume

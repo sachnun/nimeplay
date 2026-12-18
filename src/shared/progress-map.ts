@@ -1,8 +1,13 @@
 'use client'
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { getContinueWatching, getEpisodeProgressMap, subscribeProgressChanges } from '@/shared/storage'
-import { pullProgress } from '@/shared/progress-sync'
+import {
+  getContinueWatching,
+  getEpisodeProgressMap,
+  subscribeProgressChanges,
+  subscribeRemoteProgress,
+} from '@/shared/storage'
+import { pullAnimeProgress, pullProgress } from '@/shared/progress-sync'
 
 interface ProgressEntry {
   malId: number
@@ -88,19 +93,21 @@ export function useEpisodeProgress(malId: number): Record<string, number> {
       })
     const refresh = () => {
       void update()
-      void pullProgress()
+      void pullAnimeProgress(malId)
         .then(update)
         .catch(() => {})
     }
     const onVisibility = () => {
       if (document.visibilityState === 'visible') refresh()
     }
-    const unsubscribe = subscribeProgressChanges(refresh)
+    const unsubscribeLocal = subscribeProgressChanges(() => void update())
+    const unsubscribeRemote = subscribeRemoteProgress(refresh)
     refresh()
     document.addEventListener('visibilitychange', onVisibility)
     return () => {
       cancelled = true
-      unsubscribe()
+      unsubscribeLocal()
+      unsubscribeRemote()
       document.removeEventListener('visibilitychange', onVisibility)
     }
   }, [malId])

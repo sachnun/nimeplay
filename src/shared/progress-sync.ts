@@ -1,5 +1,6 @@
 import {
   clearProgress,
+  readAnimeProgress,
   readProgress,
   removeEpisodeProgress,
   removeProgress,
@@ -7,7 +8,8 @@ import {
 } from '@/actions/progress'
 import type { WatchProgress } from '@/shared/types/player'
 import {
-  applyRemoteProgress,
+  applyRemoteAnimeProgress,
+  applyRemoteLatestProgress,
   clearAllProgress,
   getAllProgress,
   progressKey,
@@ -35,6 +37,9 @@ let flushAgain = false
 let pullInFlight: Promise<void> | null = null
 let pullEtag: string | null = null
 let lastPullAt = 0
+const animePullInFlight = new Map<number, Promise<void>>()
+const animePullEtags = new Map<number, string>()
+const animeLastPullAt = new Map<number, number>()
 
 const pending = new Map<string, WatchProgress>()
 const pendingRemovals = new Set<number>()
@@ -148,23 +153,67 @@ export async function pullProgress(options: PullOptions = {}): Promise<void> {
   if (!userId || !isBrowser()) return
   if (!options.force && isHidden()) return
   if (pullInFlight) return pullInFlight
-  pullInFlight = (async () => {
+  const ownerId = userId
+  const task = (async () => {
     await flush()
-    if (!userId) return
+    if (userId !== ownerId) return
     if (!options.force && pullEtag && Date.now() - lastPullAt < PROGRESS_PULL_MIN_INTERVAL_MS) return
     const result = await readProgress(pullEtag)
+    if (userId !== ownerId) return
     lastPullAt = Date.now()
-    if (result.status === 'unchanged') return
-    pullEtag = result.etag
+    if (result.status === 'unchanged') {
+      pullEtag = result.etag
+      return
+    }
+    if (pendingClear) return
     const preserve = new Set(pending.keys())
     for (const key of pendingEpisodeRemovals.keys()) preserve.add(key)
-    await applyRemoteProgress(result.data, preserve)
+    await applyRemoteLatestProgress(result.data, preserve, new Set(pendingRemovals))
+    if (userId !== ownerId) return
+    pullEtag = result.etag
   })()
     .catch(() => {})
     .finally(() => {
-      pullInFlight = null
+      if (pullInFlight === task) pullInFlight = null
     })
-  return pullInFlight
+  pullInFlight = task
+  return task
+}
+
+export async function pullAnimeProgress(malId: number, options: PullOptions = {}): Promise<void> {
+  if (!userId || !isBrowser()) return
+  if (!options.force && isHidden()) return
+  const existing = animePullInFlight.get(malId)
+  if (existing) return existing
+  const ownerId = userId
+  const task = (async () => {
+    await flush()
+    if (userId !== ownerId) return
+    const etag = animePullEtags.get(malId) ?? null
+    const last = animeLastPullAt.get(malId) ?? 0
+    if (!options.force && etag && Date.now() - last < PROGRESS_PULL_MIN_INTERVAL_MS) return
+    const result = await readAnimeProgress(malId, etag)
+    if (userId !== ownerId) return
+    animeLastPullAt.set(malId, Date.now())
+    if (result.status === 'unchanged') {
+      animePullEtags.set(malId, result.etag)
+      return
+    }
+    if (pendingClear || pendingRemovals.has(malId)) return
+    const prefix = `${malId}:`
+    const preserve = new Set<string>()
+    for (const key of pending.keys()) if (key.startsWith(prefix)) preserve.add(key)
+    for (const key of pendingEpisodeRemovals.keys()) if (key.startsWith(prefix)) preserve.add(key)
+    await applyRemoteAnimeProgress(malId, result.data, preserve)
+    if (userId !== ownerId) return
+    animePullEtags.set(malId, result.etag)
+  })()
+    .catch(() => {})
+    .finally(() => {
+      if (animePullInFlight.get(malId) === task) animePullInFlight.delete(malId)
+    })
+  animePullInFlight.set(malId, task)
+  return task
 }
 
 function detach(): void {
@@ -180,8 +229,12 @@ function detach(): void {
   pendingRemovals.clear()
   pendingEpisodeRemovals.clear()
   pendingClear = false
+  pullInFlight = null
   pullEtag = null
   lastPullAt = 0
+  animePullInFlight.clear()
+  animePullEtags.clear()
+  animeLastPullAt.clear()
 }
 
 export async function setProgressUser(id: string | null): Promise<void> {

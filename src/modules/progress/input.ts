@@ -51,6 +51,12 @@ function decode<S extends Schema.ConstraintDecoder<unknown>>(schema: S, input: u
   return Option.getOrNull(Schema.decodeUnknownOption(schema)(input))
 }
 
+export function parseProgressMalId(input: unknown): number {
+  const malId = decode(positiveInt, input)
+  if (malId === null) throw new Error('Invalid progress malId')
+  return malId
+}
+
 export function parseProgressItems(input: unknown): ProgressSaveItem[] {
   const raw = decode(progressItems, input)
   if (!raw) throw new Error('Invalid progress items')

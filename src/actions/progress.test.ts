@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 const state = vi.hoisted(() => ({
   session: null as { user?: { id?: string } } | null,
   loadProgress: vi.fn(),
+  loadAnimeProgress: vi.fn(),
   saveProgress: vi.fn(),
   removeProgress: vi.fn(),
   removeEpisodeProgress: vi.fn(),
@@ -16,15 +17,15 @@ vi.mock('@/server/auth/server', () => ({
 
 vi.mock('@/modules/progress/store', () => ({
   loadProgress: (...args: unknown[]) => state.loadProgress(...args),
+  loadAnimeProgress: (...args: unknown[]) => state.loadAnimeProgress(...args),
   saveProgress: (...args: unknown[]) => state.saveProgress(...args),
   removeProgress: (...args: unknown[]) => state.removeProgress(...args),
   removeEpisodeProgress: (...args: unknown[]) => state.removeEpisodeProgress(...args),
   clearProgress: (...args: unknown[]) => state.clearProgress(...args),
 }))
 
-const { clearProgress, readProgress, removeEpisodeProgress, removeProgress, saveProgress } = await import(
-  '@/actions/progress'
-)
+const { clearProgress, readAnimeProgress, readProgress, removeEpisodeProgress, removeProgress, saveProgress } =
+  await import('@/actions/progress')
 
 const item = {
   malId: 21,
@@ -39,6 +40,7 @@ describe('progress actions', () => {
     vi.clearAllMocks()
     state.session = { user: { id: 'user-1' } }
     state.loadProgress.mockResolvedValue({ status: 'data', data: [], etag: 'W/"0-0"' })
+    state.loadAnimeProgress.mockResolvedValue({ status: 'data', data: [], etag: 'W/"0-0"' })
   })
 
   test('loads progress for the session user and passes a bounded etag', async () => {
@@ -49,14 +51,31 @@ describe('progress actions', () => {
     expect(state.loadProgress).toHaveBeenLastCalledWith('user-1', null)
   })
 
+  test('loads per-anime progress with validated anime id and bounded etag', async () => {
+    await expect(readAnimeProgress(21, 'W/"1-2"')).resolves.toEqual({
+      status: 'data',
+      data: [],
+      etag: 'W/"0-0"',
+    })
+    expect(state.loadAnimeProgress).toHaveBeenCalledWith('user-1', 21, 'W/"1-2"')
+
+    await readAnimeProgress(21, 'x'.repeat(201))
+    expect(state.loadAnimeProgress).toHaveBeenLastCalledWith('user-1', 21, null)
+
+    await expect(readAnimeProgress(0)).rejects.toThrow('Invalid progress malId')
+    await expect(readAnimeProgress(2.5)).rejects.toThrow('Invalid progress malId')
+  })
+
   test('rejects unauthenticated calls before touching the store', async () => {
     state.session = null
     await expect(readProgress()).rejects.toThrow('Unauthorized')
+    await expect(readAnimeProgress(21)).rejects.toThrow('Unauthorized')
     await expect(saveProgress([item])).rejects.toThrow('Unauthorized')
     await expect(removeProgress([21])).rejects.toThrow('Unauthorized')
     await expect(removeEpisodeProgress([{ malId: 21, episodeNumber: 3 }])).rejects.toThrow('Unauthorized')
     await expect(clearProgress()).rejects.toThrow('Unauthorized')
     expect(state.loadProgress).not.toHaveBeenCalled()
+    expect(state.loadAnimeProgress).not.toHaveBeenCalled()
     expect(state.saveProgress).not.toHaveBeenCalled()
     expect(state.removeProgress).not.toHaveBeenCalled()
     expect(state.removeEpisodeProgress).not.toHaveBeenCalled()

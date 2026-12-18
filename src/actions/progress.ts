@@ -4,11 +4,13 @@ import { authSession } from '@/server/auth/server'
 import {
   parseProgressEpisodeRemovals,
   parseProgressItems,
+  parseProgressMalId,
   parseProgressRemovals,
   type ProgressEpisodeRef,
 } from '@/modules/progress/input'
 import {
   clearProgress as clearStoredProgress,
+  loadAnimeProgress,
   loadProgress,
   removeEpisodeProgress as removeStoredEpisodeProgress,
   removeProgress as removeStoredProgress,
@@ -28,6 +30,13 @@ export async function readProgress(etag?: string | null): Promise<ProgressLoadRe
   const previous = typeof etag === 'string' && etag.length <= 200 ? etag : null
   const userId = await currentUserId()
   return loadProgress(userId, previous)
+}
+
+export async function readAnimeProgress(malId: number, etag?: string | null): Promise<ProgressLoadResult> {
+  const parsed = parseProgressMalId(malId)
+  const previous = typeof etag === 'string' && etag.length <= 200 ? etag : null
+  const userId = await currentUserId()
+  return loadAnimeProgress(userId, parsed, previous)
 }
 
 export async function saveProgress(items: WatchProgress[]): Promise<void> {

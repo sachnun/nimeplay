@@ -194,12 +194,18 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
         })}
       </div>
 
-      {hasMoreLeft ? (
-        <div className="pointer-events-none absolute inset-y-0 -left-1 w-10 bg-gradient-to-r from-background to-transparent" aria-hidden="true" />
-      ) : null}
-      {hasMoreRight ? (
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-background to-transparent" aria-hidden="true" />
-      ) : null}
+      <div
+        className={`pointer-events-none absolute inset-y-0 left-0 w-14 sm:w-24 bg-gradient-to-r from-background from-30% to-transparent transition-opacity duration-200 motion-reduce:transition-none ${
+          hasMoreLeft ? 'opacity-100' : 'opacity-0'
+        }`}
+        aria-hidden="true"
+      />
+      <div
+        className={`pointer-events-none absolute inset-y-0 right-0 w-14 sm:w-24 bg-gradient-to-l from-background from-30% to-transparent transition-opacity duration-200 motion-reduce:transition-none ${
+          hasMoreRight ? 'opacity-100' : 'opacity-0'
+        }`}
+        aria-hidden="true"
+      />
 
       {menuOpen ? (
         <div

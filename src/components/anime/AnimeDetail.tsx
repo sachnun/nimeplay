@@ -75,7 +75,7 @@ export function AnimeDetailView({
             <div
               className={`flex min-w-0 items-start gap-4 md:col-start-1 md:row-start-1${hasManyEpisodes ? ' md:col-span-2' : ''}`}
             >
-              <div className="relative flex-shrink-0 w-32 sm:w-40 lg:w-48 xl:w-56">
+              <div className="group relative flex-shrink-0 w-32 sm:w-40 lg:w-48 xl:w-56 rounded-lg">
                 <img
                   src={thumbnail}
                   alt={title}
@@ -84,6 +84,7 @@ export function AnimeDetailView({
                   loading="eager"
                   className="w-full aspect-[3/4] object-cover rounded-lg shadow-2xl shadow-black/50 [filter:brightness(0.9)]"
                 />
+                <div aria-hidden="true" className="poster-shine" />
                 <a
                   href={`https://myanimelist.net/anime/${malId}`}
                   target="_blank"

@@ -35,15 +35,17 @@ export function AnimePosterCard({
   return (
     <div className={className}>
       <Link href={to} prefetch={false} aria-label={title} className="absolute inset-0 z-10 rounded-[inherit]" />
-      <div className="relative aspect-[3/4] overflow-hidden rounded-[inherit]">
+      <div className="relative aspect-[3/4] overflow-hidden rounded-[inherit] [content-visibility:auto]">
         <img
           src={thumbnail}
           alt={title}
           width={300}
           height={400}
           loading={priority ? 'eager' : 'lazy'}
+          decoding="async"
           className="object-cover w-full h-full"
         />
+        <div aria-hidden="true" className="poster-gloss" />
         {badge ? (
           <div
             className={`absolute top-2 right-2 text-xs px-2 py-0.5 rounded font-medium short-landscape:top-1.5 short-landscape:right-1.5 short-landscape:text-[11px] short-landscape:px-1.5 ${
@@ -56,7 +58,7 @@ export function AnimePosterCard({
         {overlay ? (
           <div className="pointer-events-none absolute inset-0 z-30 [&>*]:pointer-events-auto">{overlay}</div>
         ) : null}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/40 group-hover:from-black/60 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/40 group-hover:from-black/60 group-focus-within:from-black/60 to-transparent" />
         <div
           className={`pointer-events-none absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 to-transparent p-3 short-landscape:px-2 ${resumeTo ? 'pb-5 short-landscape:pb-4 !pt-12' : 'pt-8 short-landscape:pt-6'}`}
         >

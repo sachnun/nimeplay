@@ -145,6 +145,7 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
         {hasHistory ? (
           <Link
             href="/history"
+            prefetch={false}
             title="History"
             aria-label="History"
             draggable="false"
@@ -157,6 +158,7 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
         {hasHistory ? (
           <Link
             href={forYou ? '/' : '/for-you'}
+            prefetch={false}
             draggable="false"
             data-active={forYou ? 'true' : undefined}
             aria-current={forYou ? 'page' : undefined}
@@ -176,6 +178,7 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
             <Link
               key={genre.slug}
               href={active ? '/' : `/${genre.slug}`}
+              prefetch={false}
               draggable="false"
               data-active={active ? 'true' : undefined}
               aria-current={active ? 'true' : undefined}

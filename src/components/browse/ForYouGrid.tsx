@@ -93,6 +93,7 @@ export function ForYouGrid() {
         <p className="text-sm text-zinc-400">Belum ada rekomendasi yang cocok.</p>
         <Link
           href="/"
+          prefetch={false}
           className="chip gloss bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100 cursor-pointer"
         >
           Jelajahi anime

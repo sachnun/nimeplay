@@ -42,6 +42,7 @@ function EpisodeLink({ malId, number, ratio, latestEpisode }: EpisodeLinkProps) 
   return (
     <Link
       href={episodePath(malId, number)}
+      prefetch={false}
       draggable={false}
       className={`episode-cell gloss select-none touch-manipulation [-webkit-touch-callout:none] ${statusClass}`}
       style={{ opacity: episodeOpacity(ratio) }}

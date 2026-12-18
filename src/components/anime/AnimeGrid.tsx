@@ -39,7 +39,7 @@ export function AnimeGrid({
     getNextPageParam: nextPageParam,
   })
 
-  const primaryEnd = !primary.hasNextPage
+  const primaryEnd = primary.isSuccess && !primary.hasNextPage
 
   const next = useInfiniteQuery({
     queryKey: ['anime', nextPageType],
@@ -58,12 +58,15 @@ export function AnimeGrid({
   const showSkeleton = !hasAnyCard && loading
 
   const loadMore = () => {
-    if (primary.hasNextPage) void primary.fetchNextPage({ cancelRefetch: false })
-    else if (nextPageType && next.hasNextPage) void next.fetchNextPage({ cancelRefetch: false })
+    if (primary.hasNextPage) {
+      void primary.fetchNextPage({ cancelRefetch: false })
+      return
+    }
+    if (nextPageType && next.hasNextPage) void next.fetchNextPage({ cancelRefetch: false })
   }
 
-  const canLoadMore =
-    !loading && !hasError && (Boolean(primary.hasNextPage) || (Boolean(nextPageType) && Boolean(next.hasNextPage)))
+  const canLoadNext = Boolean(nextPageType) && primaryEnd && Boolean(next.hasNextPage)
+  const canLoadMore = !loading && !hasError && (Boolean(primary.hasNextPage) || canLoadNext)
 
   const sentinelRef = useInfiniteScroll(loadMore, canLoadMore)
 

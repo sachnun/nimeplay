@@ -34,7 +34,7 @@ export function AnimePosterCard({
 
   return (
     <div className={className}>
-      <Link href={to} aria-label={title} className="absolute inset-0 z-10 rounded-[inherit]" />
+      <Link href={to} prefetch={false} aria-label={title} className="absolute inset-0 z-10 rounded-[inherit]" />
       <div className="relative aspect-[3/4] overflow-hidden rounded-[inherit]">
         <img
           src={thumbnail}
@@ -66,6 +66,7 @@ export function AnimePosterCard({
           {resumeTo ? (
             <Link
               href={resumeTo}
+              prefetch={false}
               className="pointer-events-auto relative z-20 block text-xs text-zinc-400 mt-1 cursor-pointer short-landscape:text-[11px] short-landscape:mt-0"
             >
               {subtitle}
@@ -77,6 +78,7 @@ export function AnimePosterCard({
         {resumeTo && progressPct !== undefined ? (
           <Link
             href={resumeTo}
+            prefetch={false}
             aria-label={`Resume ${title}`}
             className="absolute bottom-2 left-3 right-3 z-20 h-[3px] bg-white/20 rounded-full overflow-hidden cursor-pointer short-landscape:left-2 short-landscape:right-2 animate-[fadeSlideIn_250ms_ease-out]"
           >

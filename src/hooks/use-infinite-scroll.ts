@@ -1,28 +1,70 @@
 'use client'
 
-import { useCallback, useEffect, useRef } from 'react'
-import { useIntersectionObserver } from 'usehooks-ts'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
-const ROOT_MARGIN = '300px 0px'
+const ROOT_MARGIN_PX = 300
+
+function isWithinRootMargin(element: HTMLElement): boolean {
+  const rect = element.getBoundingClientRect()
+  if (rect.width === 0 && rect.height === 0) return false
+  return (
+    rect.right >= 0 &&
+    rect.left <= window.innerWidth &&
+    rect.bottom >= -ROOT_MARGIN_PX &&
+    rect.top <= window.innerHeight + ROOT_MARGIN_PX
+  )
+}
 
 export function useInfiniteScroll(onLoadMore: () => void, canLoadMore: boolean) {
+  const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null)
   const loadMoreRef = useRef(onLoadMore)
   const canLoadMoreRef = useRef(canLoadMore)
-  const armedRef = useRef(false)
-  const { ref, isIntersecting } = useIntersectionObserver({ rootMargin: ROOT_MARGIN })
-
-  const request = useCallback(() => {
-    if (!armedRef.current || !canLoadMoreRef.current) return
-    armedRef.current = false
-    loadMoreRef.current()
-  }, [])
+  const requestedRef = useRef(false)
 
   useEffect(() => {
     loadMoreRef.current = onLoadMore
     canLoadMoreRef.current = canLoadMore
-    if (!isIntersecting) armedRef.current = true
-    else if (canLoadMore) request()
-  }, [onLoadMore, canLoadMore, isIntersecting, request])
+  })
 
-  return ref
+  const requestIfVisible = useCallback((node: HTMLDivElement | null) => {
+    if (!node || requestedRef.current || !canLoadMoreRef.current) return
+    if (!isWithinRootMargin(node)) return
+    requestedRef.current = true
+    loadMoreRef.current()
+  }, [])
+
+  const sentinelRef = useCallback((node: HTMLDivElement | null) => {
+    setSentinel(node)
+  }, [])
+
+  useEffect(() => {
+    if (!sentinel) return
+    if (!('IntersectionObserver' in window)) {
+      requestIfVisible(sentinel)
+      return
+    }
+    const observer = new IntersectionObserver(
+      entries => {
+        const entry = entries[entries.length - 1]
+        if (!entry) return
+        if (entry.isIntersecting) requestIfVisible(sentinel)
+        else requestedRef.current = false
+      },
+      { rootMargin: `${ROOT_MARGIN_PX}px 0px` },
+    )
+    observer.observe(sentinel)
+    return () => {
+      observer.disconnect()
+      requestedRef.current = false
+    }
+  }, [requestIfVisible, sentinel])
+
+  useEffect(() => {
+    requestedRef.current = false
+    if (!canLoadMore || !sentinel) return
+    if (!isWithinRootMargin(sentinel)) return
+    requestIfVisible(sentinel)
+  }, [canLoadMore, requestIfVisible, sentinel])
+
+  return sentinelRef
 }

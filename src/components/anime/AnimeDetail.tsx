@@ -81,6 +81,7 @@ export function AnimeDetailView({
                 prefetch={false}
                 className="gloss inline-flex items-center gap-1 text-sm px-3 py-1 rounded-full bg-white/15 text-zinc-200 hover:bg-white/25 transition-colors w-fit cursor-pointer"
               >
+                <ChevronLeft className="w-4 h-4" />
                 Catalog
               </Link>
             )}

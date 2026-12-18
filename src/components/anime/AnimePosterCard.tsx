@@ -1,11 +1,13 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { resolveAnimeBadge, useEasterEgg, type AnimeBadgeType } from '@/shared/easter-egg'
 
 interface AnimePosterCardProps {
   to: string
   thumbnail: string
   title: string
   badge?: string
+  badgeType?: AnimeBadgeType
   newEpisode?: boolean
   subtitle?: string
   resumeTo?: string
@@ -20,6 +22,7 @@ export function AnimePosterCard({
   thumbnail,
   title,
   badge = '',
+  badgeType = 'episode',
   newEpisode = false,
   subtitle = '',
   resumeTo,
@@ -28,6 +31,8 @@ export function AnimePosterCard({
   fullRounded = false,
   overlay,
 }: AnimePosterCardProps) {
+  const easterEgg = useEasterEgg()
+  const displayBadge = resolveAnimeBadge(badge, badgeType, easterEgg)
   const className = `block w-full max-w-[200px] bg-card relative group hover:z-10 focus-within:z-10 [@media(max-height:600px)]:max-w-[150px] ${
     fullRounded ? 'rounded-lg' : 'rounded-t-lg'
   }`
@@ -46,13 +51,13 @@ export function AnimePosterCard({
           className="object-cover w-full h-full"
         />
         <div aria-hidden="true" className="poster-gloss" />
-        {badge ? (
+        {displayBadge ? (
           <div
             className={`absolute top-2 right-2 text-xs px-2 py-0.5 rounded font-medium short-landscape:top-1.5 short-landscape:right-1.5 short-landscape:text-[11px] short-landscape:px-1.5 ${
               newEpisode ? 'bg-teal-500 text-white' : 'bg-zinc-700 text-zinc-200'
             }`}
           >
-            {badge}
+            {displayBadge}
           </div>
         ) : null}
         {overlay ? (

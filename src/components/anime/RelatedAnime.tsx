@@ -39,6 +39,7 @@ export function RelatedAnime({ relations }: { relations: AnimeRelation[] }) {
               thumbnail={relation.thumbnail}
               title={relation.title}
               badge={badge}
+              badgeType={relation.relation === 'recommendation' ? 'episode' : 'label'}
               subtitle={resume ? resume.label : relation.season}
               resumeTo={resume ? episodePath(relation.malId, resume.episodeNumber) : undefined}
               progressPct={resume ? resume.progressPct : undefined}

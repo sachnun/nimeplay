@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { useDebounceValue, useMediaQuery } from 'usehooks-ts'
 import { searchAnime } from '@/actions/catalog'
+import { activateEasterEgg, isEasterEggCommand } from '@/shared/easter-egg'
 import { animePath } from '@/shared/navigation'
 
 interface SearchBarProps {
@@ -26,7 +27,7 @@ export function SearchBar({ open, onclose, onopen, genreSlug }: SearchBarProps) 
   const { data: results = [], isFetching } = useQuery({
     queryKey: ['search', trimmed, genreSlug],
     queryFn: () => searchAnime(trimmed, genreSlug),
-    enabled: open && trimmed.length > 0,
+    enabled: open && trimmed.length > 0 && !isEasterEggCommand(trimmed),
     staleTime: 300_000,
   })
 
@@ -90,6 +91,13 @@ export function SearchBar({ open, onclose, onopen, genreSlug }: SearchBarProps) 
             ref={inputRef}
             value={query}
             onChange={event => setQuery(event.target.value)}
+            onKeyDown={event => {
+              if (event.key !== 'Enter' || !isEasterEggCommand(query)) return
+              event.preventDefault()
+              activateEasterEgg()
+              setQuery('')
+              onclose()
+            }}
             type="text"
             placeholder="Search anime..."
             className="flex-1 bg-transparent text-lg text-zinc-100 placeholder-zinc-500 outline-none"

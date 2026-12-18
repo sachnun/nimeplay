@@ -45,10 +45,22 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       suppressHydrationWarning
     >
       <body className="min-h-full select-none">
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var v=localStorage.getItem('nimeplay:has-progress');if(v==='0'||v==='1')document.documentElement.dataset.hasProgress=v}catch{}",
+          }}
+        />
         <JsonLd data={websiteJsonLd()} />
         <Providers>
           <main>{children}</main>
         </Providers>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(()=>{try{var el=document.querySelector('[data-genre-scroll]');if(!el)return;var active=el.querySelector('[data-active=\"true\"]');if(!active)return;var r=el.getBoundingClientRect(),a=active.getBoundingClientRect();var left=el.scrollLeft+(a.left-r.left)-(el.clientWidth-a.width)/2;el.scrollLeft=Math.max(0,Math.min(el.scrollWidth-el.clientWidth,left));if(el.scrollLeft>1){var s=el.parentElement.querySelector('[data-genre-left-shadow]');if(s){s.classList.remove('opacity-0');s.classList.add('opacity-100')}}}catch{}})()",
+          }}
+        />
       </body>
     </html>
   )

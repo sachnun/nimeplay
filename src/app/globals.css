@@ -193,6 +193,10 @@ body {
   @apply rounded-full bg-white/10 animate-pulse;
 }
 
+html[data-has-progress='0'] [data-history-skeleton] {
+  display: none;
+}
+
 @utility section-heading {
   @apply text-xs font-medium text-zinc-400 uppercase tracking-[0.12em];
 }

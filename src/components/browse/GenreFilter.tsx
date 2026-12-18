@@ -144,12 +144,14 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
         {!progressReady ? (
           <>
             <span
+              data-history-skeleton
               aria-hidden="true"
               className="shrink-0 flex items-center px-3 py-1.5 rounded-full bg-white/10 animate-pulse text-transparent"
             >
               <History className="w-3.5 h-3.5" />
             </span>
             <span
+              data-history-skeleton
               aria-hidden="true"
               className="chip shrink-0 bg-white/10 animate-pulse text-transparent"
             >
@@ -208,6 +210,8 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
       </div>
 
       <div
+        data-genre-left-shadow
+        suppressHydrationWarning
         className={`pointer-events-none absolute inset-y-0 left-0 w-14 sm:w-24 bg-gradient-to-r from-background from-30% to-transparent transition-opacity duration-200 motion-reduce:transition-none ${
           hasMoreLeft ? 'opacity-100' : 'opacity-0'
         }`}

@@ -19,13 +19,23 @@ interface ProgressEntry {
 }
 
 const EMPTY: ReadonlyMap<number, ProgressEntry> = new Map()
+const HAS_PROGRESS_KEY = 'nimeplay:has-progress'
 const listeners = new Set<() => void>()
 let entries = new Map<number, ProgressEntry>()
 let snapshot: ReadonlyMap<number, ProgressEntry> = EMPTY
 let ready = false
 
+function persistHasProgress(hasProgress: boolean): void {
+  if (typeof window === 'undefined') return
+  try {
+    const value = hasProgress ? '1' : '0'
+    if (localStorage.getItem(HAS_PROGRESS_KEY) !== value) localStorage.setItem(HAS_PROGRESS_KEY, value)
+  } catch {}
+}
+
 function emit(): void {
   snapshot = entries.size === 0 ? EMPTY : new Map(entries)
+  persistHasProgress(entries.size > 0)
   for (const listener of listeners) listener()
 }
 

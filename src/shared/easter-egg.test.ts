@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'vitest'
-import { EASTER_EGG_BADGE, isEasterEggCommand, resolveAnimeBadge } from '@/shared/easter-egg'
+import {
+  EASTER_EGG_BADGE,
+  EASTER_EGG_PLACEHOLDER,
+  SEARCH_PLACEHOLDER,
+  isEasterEggCommand,
+  pickSearchPlaceholder,
+  resolveAnimeBadge,
+} from '@/shared/easter-egg'
 
 describe('isEasterEggCommand', () => {
   test('matches hesoyam ignoring case and surrounding whitespace', () => {
@@ -11,6 +18,18 @@ describe('isEasterEggCommand', () => {
     expect(isEasterEggCommand('')).toBe(false)
     expect(isEasterEggCommand('hesoyam anime')).toBe(false)
     expect(isEasterEggCommand('hesoya')).toBe(false)
+  })
+})
+
+describe('pickSearchPlaceholder', () => {
+  test('uses easter egg placeholder below 20% chance', () => {
+    expect(pickSearchPlaceholder(() => 0)).toBe(EASTER_EGG_PLACEHOLDER)
+    expect(pickSearchPlaceholder(() => 0.199)).toBe(EASTER_EGG_PLACEHOLDER)
+  })
+
+  test('uses default placeholder from 20% chance onward', () => {
+    expect(pickSearchPlaceholder(() => 0.2)).toBe(SEARCH_PLACEHOLDER)
+    expect(pickSearchPlaceholder(() => 0.999)).toBe(SEARCH_PLACEHOLDER)
   })
 })
 

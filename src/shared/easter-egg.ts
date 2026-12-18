@@ -4,6 +4,9 @@ import { useSyncExternalStore } from 'react'
 
 export const EASTER_EGG_COMMAND = 'hesoyam'
 export const EASTER_EGG_BADGE = '99999 Eps'
+export const SEARCH_PLACEHOLDER = 'Search anime...'
+export const EASTER_EGG_PLACEHOLDER = 'Type hesoyam...'
+export const EASTER_EGG_PLACEHOLDER_CHANCE = 0.2
 
 export type AnimeBadgeType = 'episode' | 'label'
 
@@ -34,6 +37,10 @@ function setActive(next: boolean): void {
 
 export function isEasterEggCommand(query: string): boolean {
   return query.trim().toLowerCase() === EASTER_EGG_COMMAND
+}
+
+export function pickSearchPlaceholder(random: () => number = Math.random): string {
+  return random() < EASTER_EGG_PLACEHOLDER_CHANCE ? EASTER_EGG_PLACEHOLDER : SEARCH_PLACEHOLDER
 }
 
 export function resolveAnimeBadge(badge: string, badgeType: AnimeBadgeType, easterEgg: boolean): string {

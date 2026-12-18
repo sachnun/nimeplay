@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { useDebounceValue, useMediaQuery } from 'usehooks-ts'
 import { searchAnime } from '@/actions/catalog'
-import { activateEasterEgg, isEasterEggCommand } from '@/shared/easter-egg'
+import { activateEasterEgg, isEasterEggCommand, pickSearchPlaceholder } from '@/shared/easter-egg'
 import { animePath } from '@/shared/navigation'
 
 interface SearchBarProps {
@@ -18,6 +18,7 @@ interface SearchBarProps {
 
 export function SearchBar({ open, onclose, onopen, genreSlug }: SearchBarProps) {
   const [query, setQuery] = useState('')
+  const [placeholder] = useState(() => pickSearchPlaceholder())
   const [debouncedQuery] = useDebounceValue(query, 500)
   const inputRef = useRef<HTMLInputElement | null>(null)
   const pendingQueryRef = useRef('')
@@ -99,7 +100,7 @@ export function SearchBar({ open, onclose, onopen, genreSlug }: SearchBarProps) 
               onclose()
             }}
             type="text"
-            placeholder="Search anime..."
+            placeholder={placeholder}
             className="flex-1 bg-transparent text-lg text-zinc-100 placeholder-zinc-500 outline-none"
           />
           <button

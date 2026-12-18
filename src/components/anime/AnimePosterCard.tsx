@@ -77,7 +77,7 @@ export function AnimePosterCard({
             <Link
               href={resumeTo}
               prefetch={false}
-              className="pointer-events-auto relative z-20 block text-xs text-zinc-400 mt-1 cursor-pointer short-landscape:text-[11px] short-landscape:mt-0"
+              className="pointer-events-auto relative z-20 block text-xs text-zinc-400 mt-1 cursor-pointer short-landscape:text-[11px] short-landscape:mt-0 after:absolute after:-inset-x-3 after:-top-1 after:-bottom-5 after:content-[''] short-landscape:after:-inset-x-2 short-landscape:after:-bottom-4"
             >
               {subtitle}
             </Link>

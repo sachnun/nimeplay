@@ -8,7 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { Genre } from '@/shared/types'
 import { useDraggable } from 'react-use-draggable-scroll'
 import { authClient } from '@/shared/auth'
-import { useProgressMap } from '@/shared/progress-map'
+import { useProgressMap, useProgressReady } from '@/shared/progress-map'
 import { clearProgressOwner, setProgressUser } from '@/shared/progress-sync'
 import { clearAllProgress } from '@/shared/storage'
 
@@ -26,6 +26,7 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
   const [menuOpen, setMenuOpen] = useState(false)
   const [hasMoreLeft, setHasMoreLeft] = useState(false)
   const [hasMoreRight, setHasMoreRight] = useState(false)
+  const progressReady = useProgressReady()
   const hasHistory = useProgressMap().size > 0
   const { events: dragEvents } = useDraggable(scrollRef as React.MutableRefObject<HTMLElement>, { safeDisplacement: 4 })
   const { refs: floating, floatingStyles, context, isPositioned } = useFloating({
@@ -142,34 +143,45 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
           <Menu className="w-3.5 h-3.5" strokeWidth={2.5} />
         </button>
 
-        {hasHistory ? (
-          <Link
-            href="/history"
-            prefetch={false}
-            title="History"
-            aria-label="History"
-            draggable="false"
-            className="gloss px-3 py-1.5 rounded-full bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100 transition-colors shrink-0 flex items-center [-webkit-user-drag:none]"
-          >
-            <History className="w-3.5 h-3.5" />
-          </Link>
-        ) : null}
-
-        {hasHistory ? (
-          <Link
-            href={forYou ? '/' : '/for-you'}
-            prefetch={false}
-            draggable="false"
-            data-active={forYou ? 'true' : undefined}
-            aria-current={forYou ? 'page' : undefined}
-            className={`chip whitespace-nowrap shrink-0 cursor-pointer [-webkit-user-drag:none] ${
-              forYou
-                ? 'gloss bg-zinc-600 text-zinc-50'
-                : 'gloss bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100'
-            }`}
-          >
-            For You
-          </Link>
+        {!progressReady ? (
+          <>
+            <span
+              aria-hidden="true"
+              className="skeleton shrink-0 flex items-center px-3 py-1.5 text-transparent"
+            >
+              <History className="w-3.5 h-3.5" />
+            </span>
+            <span aria-hidden="true" className="chip skeleton shrink-0 text-transparent">
+              For You
+            </span>
+          </>
+        ) : hasHistory ? (
+          <>
+            <Link
+              href="/history"
+              prefetch={false}
+              title="History"
+              aria-label="History"
+              draggable="false"
+              className="gloss px-3 py-1.5 rounded-full bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100 transition-colors shrink-0 flex items-center [-webkit-user-drag:none]"
+            >
+              <History className="w-3.5 h-3.5" />
+            </Link>
+            <Link
+              href={forYou ? '/' : '/for-you'}
+              prefetch={false}
+              draggable="false"
+              data-active={forYou ? 'true' : undefined}
+              aria-current={forYou ? 'page' : undefined}
+              className={`chip whitespace-nowrap shrink-0 cursor-pointer [-webkit-user-drag:none] ${
+                forYou
+                  ? 'gloss bg-zinc-600 text-zinc-50'
+                  : 'gloss bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100'
+              }`}
+            >
+              For You
+            </Link>
+          </>
         ) : null}
 
         {genres.map(genre => {

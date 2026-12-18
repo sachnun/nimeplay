@@ -3,6 +3,8 @@
 import { ChevronLeft, ExternalLink } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useCanNavigateBack } from '@/hooks/use-can-navigate-back'
+import { canNavigateBack } from '@/shared/navigation'
 import type { AnimeCharacter, OtakudesuInfo } from '@/shared/types/player'
 import type { AnimeRelation } from '@/shared/types'
 import { CharacterList } from '@/components/anime/CharacterList'
@@ -37,12 +39,14 @@ export function AnimeDetailView({
   relations = [],
 }: AnimeDetailViewProps) {
   const router = useRouter()
+  const canBack = useCanNavigateBack()
   const hasManyEpisodes = episodes.length > EPISODE_SIDEBAR_LIMIT
 
   const infoItems = [{ label: 'Studio', value: otakudesu.studio }].filter(item => item.value)
 
   function goBack() {
-    router.back()
+    if (canNavigateBack(window)) router.back()
+    else router.push('/')
   }
 
   return (
@@ -62,14 +66,24 @@ export function AnimeDetailView({
       <div className="relative z-10">
         <section className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
           <div className="mb-4">
-            <button
-              type="button"
-              className="gloss inline-flex items-center gap-1 text-sm px-3 py-1 rounded-full bg-white/15 text-zinc-200 hover:bg-white/25 transition-colors w-fit cursor-pointer"
-              onClick={goBack}
-            >
-              <ChevronLeft className="w-4 h-4" />
-              Back
-            </button>
+            {canBack ? (
+              <button
+                type="button"
+                className="gloss inline-flex items-center gap-1 text-sm px-3 py-1 rounded-full bg-white/15 text-zinc-200 hover:bg-white/25 transition-colors w-fit cursor-pointer"
+                onClick={goBack}
+              >
+                <ChevronLeft className="w-4 h-4" />
+                Back
+              </button>
+            ) : (
+              <Link
+                href="/"
+                prefetch={false}
+                className="gloss inline-flex items-center gap-1 text-sm px-3 py-1 rounded-full bg-white/15 text-zinc-200 hover:bg-white/25 transition-colors w-fit cursor-pointer"
+              >
+                Catalog
+              </Link>
+            )}
           </div>
           <div className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,1fr)_minmax(280px,360px)] md:gap-8 xl:gap-10">
             <div

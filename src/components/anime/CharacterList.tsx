@@ -99,12 +99,14 @@ export function CharacterList({ characters }: { characters?: AnimeCharacter[] })
                   )}
                   <div className="min-w-0">
                     <span
-                      className={`text-[13px] leading-snug text-zinc-200 truncate block tracking-[-0.006em] ${char.role === 'Main' ? 'font-semibold' : 'font-medium'}`}
+                      className={`select-text text-[13px] leading-snug text-zinc-200 truncate block tracking-[-0.006em] ${char.role === 'Main' ? 'font-semibold' : 'font-medium'}`}
                     >
                       {char.name}
                     </span>
                     {char.voiceActor ? (
-                      <span className="text-[11px] leading-snug text-zinc-500 truncate block">CV: {char.voiceActor.name}</span>
+                      <span className="text-[11px] leading-snug text-zinc-500 truncate block">
+                        CV: <span className="select-text">{char.voiceActor.name}</span>
+                      </span>
                     ) : (
                       <span className={`text-[11px] leading-snug ${char.role === 'Main' ? 'text-white' : 'text-zinc-500'}`}>
                         {char.role}

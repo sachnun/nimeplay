@@ -113,7 +113,7 @@ export function AnimeDetailView({
               </div>
               <div className="flex-1 min-w-0">
                 <h1
-                  className="detail-title font-semibold tracking-[-0.015em] text-zinc-100 leading-tight"
+                  className="detail-title select-text font-semibold tracking-[-0.015em] text-zinc-100 leading-tight"
                   style={{ '--title-length': String(Math.max(title.length, 1)) } as React.CSSProperties}
                 >
                   {title}
@@ -134,7 +134,7 @@ export function AnimeDetailView({
                   {[otakudesu.studio].filter(Boolean).map((text, index) => (
                     <span key={text} className="flex items-center gap-1.5">
                       {index > 0 ? <span className="w-1 h-1 rounded-full bg-zinc-500 shrink-0" /> : null}
-                      <span>{text}</span>
+                      <span className="select-text">{text}</span>
                     </span>
                   ))}
                 </div>
@@ -146,7 +146,7 @@ export function AnimeDetailView({
                           <span className="text-zinc-400 text-[11px] font-medium uppercase tracking-[0.1em] [text-shadow:0_1px_4px_rgba(0,0,0,0.8)]">
                             {item.label}
                           </span>
-                          <span className="sm:ml-0 sm:block text-zinc-100 text-sm [text-shadow:0_1px_4px_rgba(0,0,0,0.8)]">
+                          <span className="select-text sm:ml-0 sm:block text-zinc-100 text-sm [text-shadow:0_1px_4px_rgba(0,0,0,0.8)]">
                             {item.value}
                           </span>
                         </div>

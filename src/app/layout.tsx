@@ -44,7 +44,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       translate="no"
       suppressHydrationWarning
     >
-      <body className="min-h-full">
+      <body className="min-h-full select-none">
         <JsonLd data={websiteJsonLd()} />
         <Providers>
           <main>{children}</main>

@@ -130,7 +130,7 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
           type="button"
           className={`chip shrink-0 cursor-pointer flex items-center justify-center ${
             menuOpen
-              ? 'gloss-light bg-white text-black'
+              ? 'gloss bg-zinc-600 text-zinc-50'
               : 'gloss bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100'
           }`}
           title="Menu"
@@ -164,7 +164,7 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
             aria-current={forYou ? 'page' : undefined}
             className={`chip whitespace-nowrap shrink-0 cursor-pointer [-webkit-user-drag:none] ${
               forYou
-                ? 'gloss-light bg-white text-black'
+                ? 'gloss bg-zinc-600 text-zinc-50'
                 : 'gloss bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100'
             }`}
           >
@@ -184,7 +184,7 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
               aria-current={active ? 'true' : undefined}
               className={`chip whitespace-nowrap shrink-0 cursor-pointer [-webkit-user-drag:none] ${
                 active
-                  ? 'gloss-light bg-white text-black'
+                  ? 'gloss bg-zinc-600 text-zinc-50'
                   : 'gloss bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100'
               }`}
             >

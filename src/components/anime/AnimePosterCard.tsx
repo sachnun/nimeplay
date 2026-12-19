@@ -36,14 +36,20 @@ export function AnimePosterCard({
   const easterEgg = useEasterEgg()
   const unaffected = easterEgg && badgeType === 'episode' ? resolveAnimeUnaffected(malId) : false
   const displayBadge = resolveAnimeBadge(badge, badgeType, easterEgg, unaffected)
-  const className = `block w-full max-w-[200px] bg-card relative group hover:z-10 focus-within:z-10 [@media(max-height:600px)]:max-w-[150px] ${
+  const className = `anime-card block w-full max-w-[200px] bg-card relative group hover:z-10 focus-within:z-10 [@media(max-height:600px)]:max-w-[150px] ${
     fullRounded ? 'rounded-lg' : 'rounded-t-lg'
   }`
 
   return (
     <div className={className}>
       <div className="relative aspect-[3/4] overflow-hidden rounded-[inherit] [content-visibility:auto]">
-        <Link href={to} prefetch={false} aria-label={title} className="absolute inset-0 z-10 rounded-[inherit]" />
+        <Link
+          href={to}
+          prefetch={false}
+          aria-label={title}
+          data-card-link
+          className="absolute inset-0 z-10 rounded-[inherit]"
+        />
         <img
           src={thumbnail}
           alt={title}

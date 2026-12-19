@@ -120,7 +120,7 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
         ref={scrollRef}
         data-genre-scroll
         role="presentation"
-        className="flex gap-2 overflow-x-auto -ml-1 pl-1 pr-12 [scroll-padding-inline:2.5rem] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [-webkit-overflow-scrolling:touch]"
+        className="flex gap-2 overflow-x-auto -my-1.5 py-1.5 -ml-1.5 pl-1.5 pr-12 [scroll-padding-inline:2.5rem] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [-webkit-overflow-scrolling:touch]"
         onScroll={updateOverflow}
         {...dragEvents}
       >

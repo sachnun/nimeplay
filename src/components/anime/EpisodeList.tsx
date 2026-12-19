@@ -66,7 +66,7 @@ export function EpisodeList({ episodes, malId }: { episodes: number[]; malId: nu
   return (
     <div>
       <div
-        className="grid grid-cols-[repeat(auto-fill,minmax(3rem,1fr))] gap-2 py-2 [content-visibility:auto] [contain-intrinsic-size:auto_200px]"
+        className="grid grid-cols-[repeat(auto-fill,minmax(3rem,1fr))] gap-2 py-2 -mx-1.5 px-1.5 [content-visibility:auto] [contain-intrinsic-size:auto_200px]"
         data-episode-grid
       >
         {episodes.toReversed().map(number => (

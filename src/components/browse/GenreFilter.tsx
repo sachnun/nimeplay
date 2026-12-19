@@ -4,9 +4,19 @@ import { autoUpdate, flip, offset, shift, useDismiss, useFloating, useInteractio
 import { History, LogOut, Menu, Search, User } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import ScrollContainer from 'react-indiana-drag-scroll'
+import {
+  type ComponentProps,
+  type ComponentType,
+  type ElementType,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import type { Genre } from '@/shared/types'
-import { useDraggable } from 'react-use-draggable-scroll'
 import { authClient } from '@/shared/auth'
 import { useProgressMap, useProgressReady } from '@/shared/progress-map'
 import { clearProgressOwner, setProgressUser } from '@/shared/progress-sync'
@@ -19,6 +29,21 @@ interface GenreFilterProps {
   onsearch: () => void
 }
 
+type DragScrollProps = ComponentProps<'div'> & {
+  innerRef?: RefObject<HTMLDivElement | null>
+  component?: ElementType
+  horizontal?: boolean
+  vertical?: boolean
+  activationDistance?: number
+  hideScrollbars?: boolean
+}
+
+const DragScroll = ScrollContainer as unknown as ComponentType<DragScrollProps>
+
+function ScrollRow({ ref, ...props }: ComponentProps<'div'>) {
+  return <div ref={ref} {...props} data-genre-scroll role="presentation" />
+}
+
 export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFilterProps) {
   const router = useRouter()
   const { data: session } = authClient.useSession()
@@ -27,7 +52,6 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
   const [hasMoreLeft, setHasMoreLeft] = useState(false)
   const progressReady = useProgressReady()
   const hasHistory = useProgressMap().size > 0
-  const { events: dragEvents } = useDraggable(scrollRef as React.MutableRefObject<HTMLElement>, { safeDisplacement: 4 })
   const { refs: floating, floatingStyles, context, isPositioned } = useFloating({
     open: menuOpen,
     onOpenChange: setMenuOpen,
@@ -96,6 +120,7 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
       updateOverflow()
     }
 
+    el.addEventListener('scroll', updateOverflow)
     el.addEventListener('wheel', onWheel, { passive: false })
     document.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('resize', updateOverflow)
@@ -107,6 +132,7 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
     })
 
     return () => {
+      el.removeEventListener('scroll', updateOverflow)
       el.removeEventListener('wheel', onWheel)
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('resize', updateOverflow)
@@ -116,13 +142,14 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
 
   return (
     <div className="sticky top-0 z-40 -mx-4 sm:-mx-6 px-4 sm:px-6 pt-2 pb-2 mb-4 select-none bg-background">
-      <div
-        ref={scrollRef}
-        data-genre-scroll
-        role="presentation"
+      <DragScroll
+        innerRef={scrollRef}
+        component={ScrollRow}
+        horizontal
+        vertical={false}
+        activationDistance={4}
+        hideScrollbars={false}
         className="flex gap-2 overflow-x-auto -my-1.5 py-1.5 -ml-1.5 pl-1.5 pr-12 [scroll-padding-inline:2.5rem] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [-webkit-overflow-scrolling:touch]"
-        onScroll={updateOverflow}
-        {...dragEvents}
       >
         <button
           ref={node => floating.setReference(node)}
@@ -207,7 +234,7 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
             </Link>
           )
         })}
-      </div>
+      </DragScroll>
 
       <div
         data-genre-left-shadow

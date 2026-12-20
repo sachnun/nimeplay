@@ -75,7 +75,8 @@ export function AnimePosterCard({
         {overlay ? (
           <div className="pointer-events-none absolute inset-0 z-30 [&>*]:pointer-events-auto">{overlay}</div>
         ) : null}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/40 group-hover:from-black/60 group-focus-within:from-black/60 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/40 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/60 to-transparent opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100" />
         <div
           className={`pointer-events-none absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 to-transparent p-3 short-landscape:px-2 ${resumeTo ? 'pb-5 short-landscape:pb-4 !pt-12' : 'pt-8 short-landscape:pt-6'}`}
         >

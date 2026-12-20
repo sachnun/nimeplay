@@ -39,10 +39,7 @@ interface EpisodePlayerSnapshot {
   currentEpisodeNum: number
   autoNextCountdown: number | null
   autoSkip: boolean
-  bufferedPct: number
   controlsVisible: boolean
-  currentTime: number
-  duration: number
   isFullscreen: boolean
   isMuted: boolean
   isPlaying: boolean
@@ -50,7 +47,6 @@ interface EpisodePlayerSnapshot {
   loadingMessage: string
   nextEpisode: { num: number } | null
   prevEpisode: { num: number } | null
-  progress: number
   resolving: boolean
   seekIndicator: SeekIndicator
   seekIndicatorKey: number
@@ -66,16 +62,25 @@ interface EpisodePlayerSnapshot {
   wasLongPress: boolean
 }
 
+export interface PlayerProgressSnapshot {
+  bufferedPct: number
+  currentTime: number
+  duration: number
+  progress: number
+}
+
 export class EpisodePlayer {
   private readonly props: EpisodePlayerProps
   private readonly onNavigate: (url: string) => void
   private readonly onReplaceUrl: (url: string) => void
 
   private readonly listeners = new Set<Listener>()
+  private readonly progressListeners = new Set<Listener>()
   private readonly progressTracker: ProgressTracker
   private readonly countdown: AutoNextCountdown
   private readonly controls: ControlsVisibility
   private snapshot: EpisodePlayerSnapshot
+  private progressSnapshot: PlayerProgressSnapshot
 
   episode: EpisodeMeta
   currentEpisodeNum: number
@@ -192,6 +197,7 @@ export class EpisodePlayer {
       emit: () => this.emit(),
     })
     this.snapshot = this.buildSnapshot()
+    this.progressSnapshot = this.buildProgressSnapshot()
   }
 
   private buildSnapshot(): EpisodePlayerSnapshot {
@@ -200,10 +206,7 @@ export class EpisodePlayer {
       currentEpisodeNum: this.currentEpisodeNum,
       autoNextCountdown: this.countdown.countdown,
       autoSkip: this.autoSkip,
-      bufferedPct: this.bufferedPct,
       controlsVisible: this.controls.visible,
-      currentTime: this.currentTime,
-      duration: this.duration,
       isFullscreen: this.isFullscreen,
       isMuted: this.gestures.isMuted,
       isPlaying: this.isPlaying,
@@ -211,7 +214,6 @@ export class EpisodePlayer {
       loadingMessage: this.loadingMessage,
       nextEpisode: this.nextEpisode,
       prevEpisode: this.prevEpisode,
-      progress: this.progress,
       resolving: this.resolving,
       seekIndicator: this.gestures.seekIndicator,
       seekIndicatorKey: this.gestures.seekIndicatorKey,
@@ -228,9 +230,24 @@ export class EpisodePlayer {
     }
   }
 
+  private buildProgressSnapshot(): PlayerProgressSnapshot {
+    return {
+      bufferedPct: this.bufferedPct,
+      currentTime: this.currentTime,
+      duration: this.duration,
+      progress: this.progress,
+    }
+  }
+
   private emit(): void {
     this.snapshot = this.buildSnapshot()
     for (const listener of this.listeners) listener()
+    this.emitProgress()
+  }
+
+  private emitProgress(): void {
+    this.progressSnapshot = this.buildProgressSnapshot()
+    for (const listener of this.progressListeners) listener()
   }
 
   subscribe = (listener: Listener): (() => void) => {
@@ -241,6 +258,15 @@ export class EpisodePlayer {
   }
 
   getSnapshot = (): EpisodePlayerSnapshot => this.snapshot
+
+  subscribeProgress = (listener: Listener): (() => void) => {
+    this.progressListeners.add(listener)
+    return () => {
+      this.progressListeners.delete(listener)
+    }
+  }
+
+  getProgressSnapshot = (): PlayerProgressSnapshot => this.progressSnapshot
 
   get qualityLevels(): string[] {
     return listQualityLevels(this.episode.qualities)
@@ -504,7 +530,7 @@ export class EpisodePlayer {
     if (!this.gestures.isSeeking) this.currentTime = video.currentTime
     this.updateBuffered(video)
     if (this.skipTimes.length > 0) this.autoSkipCurrentSegment(video)
-    this.emit()
+    this.emitProgress()
   }
 
   private onDurationChange(video: HTMLVideoElement): void {
@@ -527,7 +553,7 @@ export class EpisodePlayer {
       onDurationChange: el => this.onDurationChange(el),
       onProgress: el => {
         this.updateBuffered(el)
-        this.emit()
+        this.emitProgress()
       },
       onVolumeChange: el => this.onVolumeChange(el),
     })

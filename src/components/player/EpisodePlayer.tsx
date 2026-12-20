@@ -3,7 +3,7 @@
 import { ChevronsLeft, ChevronsRight, FastForward, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
-import type { EpisodeMeta } from '@/shared/types/player'
+import type { EpisodeMeta, SkipTime } from '@/shared/types/player'
 import { EpisodePlayer as EpisodePlayerStore } from '@/player/episode-player'
 import { SPEED_BOOST_RATE } from '@/player/gestures'
 import { BottomControls } from '@/components/player/BottomControls'
@@ -19,6 +19,24 @@ interface EpisodePlayerProps {
   episodes: number[]
   animeTitle: string
   animeThumbnail: string
+}
+
+function MiniProgressBar({ player, skipTimes }: { player: EpisodePlayerStore; skipTimes: SkipTime[] }) {
+  const { bufferedPct, duration, progress } = useSyncExternalStore(
+    player.subscribeProgress,
+    player.getProgressSnapshot,
+    player.getProgressSnapshot,
+  )
+  return (
+    <ProgressTrack
+      bufferedPct={bufferedPct}
+      duration={duration}
+      progress={progress}
+      sizeClass="h-1"
+      skipTimes={skipTimes}
+      thumbClass="opacity-100"
+    />
+  )
 }
 
 export function EpisodePlayer({ malId, episodeNumber, episode, episodes, animeTitle, animeThumbnail }: EpisodePlayerProps) {
@@ -123,14 +141,7 @@ export function EpisodePlayer({ malId, episodeNumber, episode, episodes, animeTi
           aria-hidden
         >
           <div className="relative w-full h-full">
-            <ProgressTrack
-              bufferedPct={state.bufferedPct}
-              duration={state.duration}
-              progress={state.progress}
-              sizeClass="h-1"
-              skipTimes={state.skipTimes}
-              thumbClass="opacity-100"
-            />
+            <MiniProgressBar player={player} skipTimes={state.skipTimes} />
           </div>
         </div>
       ) : null}
@@ -223,27 +234,21 @@ export function EpisodePlayer({ malId, episodeNumber, episode, episodes, animeTi
       {state.showNative || state.resolving ? (
         <BottomControls
           autoSkip={state.autoSkip}
-          bufferedPct={state.bufferedPct}
           controlsVisible={state.controlsVisible}
           currentEpisodeNum={state.currentEpisodeNum}
-          currentTime={state.currentTime}
-          duration={state.duration}
           episodeCount={episodes.length}
           isFullscreen={state.isFullscreen}
           isMuted={state.isMuted}
           isPlaying={state.isPlaying}
           isSeeking={state.isSeeking}
           nextEpisode={state.nextEpisode}
+          player={player}
           prevEpisode={state.prevEpisode}
-          progress={state.progress}
           showEpisodes={state.showEpisodes}
           skipTimes={state.skipTimes}
           volume={state.volume}
           onchangeVolume={player.changeVolume}
           onnavigate={player.navigateEpisode}
-          onseekCommit={player.onSeekCommit}
-          onseekPreview={player.onSeekPreview}
-          onseekStart={player.onSeekStart}
           ontoggleAutoSkip={player.toggleAutoSkip}
           ontoggleEpisodes={player.toggleEpisodesPanel}
           ontoggleFullscreen={player.toggleFullscreen}

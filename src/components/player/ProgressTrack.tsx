@@ -15,12 +15,13 @@ export function ProgressTrack({ bufferedPct, duration, progress, sizeClass, skip
   return (
     <>
       <div
-        className={`absolute inset-x-0 top-1/2 -translate-y-1/2 rounded-full bg-white/20 transition-[height] ${sizeClass}`}
-      />
-      <div
-        className={`absolute top-1/2 left-0 -translate-y-1/2 rounded-full bg-white/30 transition-[height] ${sizeClass}`}
-        style={{ width: `${bufferedPct}%` }}
-      />
+        className={`absolute inset-x-0 top-1/2 -translate-y-1/2 overflow-hidden rounded-full bg-white/20 transition-[height] ${sizeClass}`}
+      >
+        <div
+          className="h-full w-full origin-left rounded-full bg-white/30"
+          style={{ transform: `scaleX(${Math.min(bufferedPct, 100) / 100})` }}
+        />
+      </div>
       {duration > 0
         ? skipTimes.map(skip => (
             <div
@@ -36,9 +37,13 @@ export function ProgressTrack({ bufferedPct, duration, progress, sizeClass, skip
           ))
         : null}
       <div
-        className={`absolute top-1/2 left-0 -translate-y-1/2 rounded-full bg-white transition-[height] ${sizeClass}`}
-        style={{ width: `${progress}%` }}
-      />
+        className={`absolute inset-x-0 top-1/2 -translate-y-1/2 overflow-hidden rounded-full transition-[height] ${sizeClass}`}
+      >
+        <div
+          className="h-full w-full origin-left bg-white"
+          style={{ transform: `scaleX(${Math.min(progress, 100) / 100})` }}
+        />
+      </div>
       {thumbClass ? (
         <div
           className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-white shadow-md transition-opacity ${thumbClass}`}

@@ -35,7 +35,6 @@ body {
   font-synthesis-weight: none;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
 }
 
 @layer base {
@@ -132,11 +131,13 @@ body {
 @media (hover: hover) {
   .group:hover .poster-shine::after {
     transform: translateX(450%) skewX(-18deg);
+    will-change: transform;
   }
 }
 
 .group:focus-within .poster-shine::after {
   transform: translateX(450%) skewX(-18deg);
+  will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -221,7 +222,7 @@ body {
 }
 
 @utility hud-pill {
-  @apply flex items-center gap-2 px-4 py-2 rounded-full bg-black/60 backdrop-blur-sm;
+  @apply flex items-center gap-2 px-4 py-2 rounded-full bg-black/70;
 }
 
 @utility overlay-center {
@@ -275,18 +276,18 @@ body {
 
 @keyframes tetrisCellDrop {
   from {
-    transform: translateY(calc(-1 * var(--fall)));
+    transform: translateY(calc(var(--row-y) - var(--fall)));
     opacity: 0;
   }
   70% {
     opacity: 1;
   }
   85% {
-    transform: translateY(2px);
+    transform: translateY(calc(var(--row-y) + 2px));
     opacity: 1;
   }
   to {
-    transform: translateY(0);
+    transform: translateY(var(--row-y));
     opacity: 1;
   }
 }
@@ -341,28 +342,35 @@ summary::-webkit-details-marker {
 }
 
 .cursed-skeleton {
+  position: relative;
+  overflow: hidden;
   background-color: rgba(255, 255, 255, 0.1);
-  animation:
-    cursedSkeletonRedden 24s ease-in-out forwards,
-    cursedSkeletonBlink 7s ease-in-out infinite;
+  animation: cursedSkeletonBlink 7s ease-in-out infinite;
+}
+
+.cursed-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: rgba(139, 0, 0, 0.9);
+  opacity: 0;
+  animation: cursedSkeletonRedden 24s ease-in-out forwards;
+  pointer-events: none;
 }
 
 @keyframes cursedSkeletonRedden {
   0% {
-    background-color: rgba(255, 255, 255, 0.1);
-    box-shadow: 0 0 0 rgba(139, 0, 0, 0);
+    opacity: 0;
   }
   25% {
-    background-color: rgba(120, 70, 70, 0.32);
-    box-shadow: 0 0 4px rgba(139, 0, 0, 0.08);
+    opacity: 0.35;
   }
   60% {
-    background-color: rgba(120, 24, 24, 0.62);
-    box-shadow: 0 0 10px rgba(139, 0, 0, 0.18);
+    opacity: 0.7;
   }
   100% {
-    background-color: rgba(139, 0, 0, 0.9);
-    box-shadow: 0 0 18px rgba(139, 0, 0, 0.35);
+    opacity: 1;
   }
 }
 
@@ -393,6 +401,9 @@ summary::-webkit-details-marker {
 
 @media (prefers-reduced-motion: reduce) {
   .cursed-skeleton {
+    animation: none;
+  }
+  .cursed-skeleton::after {
     animation: cursedSkeletonRedden 24s ease-in-out forwards;
   }
 }

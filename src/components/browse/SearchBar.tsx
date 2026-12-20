@@ -133,7 +133,7 @@ export function SearchBar({ open, onclose, onopen, genreSlug }: SearchBarProps) 
                   key={result.malId}
                   href={animePath(result.malId)}
                   prefetch={false}
-                  className="flex items-center gap-3 px-2 py-2.5 hover:bg-zinc-800/50 rounded-lg transition-colors"
+                  className="flex items-center gap-3 px-2 py-2.5 hover:bg-zinc-800/50 rounded-lg transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_84px]"
                   onClick={onclose}
                 >
                   <img

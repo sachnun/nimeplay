@@ -79,7 +79,7 @@ export function CharacterList({ characters }: { characters?: AnimeCharacter[] })
         className="flex overflow-x-auto overscroll-x-contain snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [-webkit-overflow-scrolling:touch]"
       >
         {pages.map((page, pageIndex) => (
-          <div key={pageIndex} className="w-full flex-shrink-0 snap-start overflow-hidden">
+          <div key={pageIndex} className="w-full flex-shrink-0 snap-start overflow-hidden [content-visibility:auto] [contain-intrinsic-size:auto_260px]">
             <div
               ref={pageIndex === 0 ? gridRef : undefined}
               className="grid grid-cols-2 gap-x-3 gap-y-2.5 sm:gap-x-4 @[420px]:[grid-template-columns:repeat(auto-fill,minmax(150px,1fr))]"
@@ -92,6 +92,8 @@ export function CharacterList({ characters }: { characters?: AnimeCharacter[] })
                       alt={char.name}
                       width={40}
                       height={40}
+                      loading="lazy"
+                      decoding="async"
                       className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover flex-shrink-0"
                     />
                   ) : (

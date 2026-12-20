@@ -259,14 +259,16 @@ export function LoadingShell({
           {cells.map(cell => (
             <div
               key={cell.id}
-              className="absolute rounded-[2px] transition-[top,background-color] duration-200 ease-in animate-[tetrisCellDrop_0.3s_ease-out_backwards]"
+              className="absolute rounded-[2px] transition-[transform,background-color] duration-200 ease-in animate-[tetrisCellDrop_0.3s_ease-out_backwards]"
               style={
                 {
                   left: `${cell.col * STEP}px`,
-                  top: `${cell.row * STEP}px`,
+                  top: 0,
                   width: `${CELL}px`,
                   height: `${CELL}px`,
                   backgroundColor: clearRows.has(cell.row) ? 'rgba(255,255,255,1)' : 'rgba(255,255,255,0.7)',
+                  transform: 'translateY(var(--row-y))',
+                  '--row-y': `${cell.row * STEP}px`,
                   '--fall': `${(cell.row + 1) * STEP}px`,
                 } as React.CSSProperties
               }

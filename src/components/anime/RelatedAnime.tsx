@@ -18,7 +18,7 @@ export function RelatedAnime({ relations }: { relations: AnimeRelation[] }) {
   if (relations.length === 0) return null
 
   return (
-    <section className="@container">
+    <section className="@container [content-visibility:auto] [contain-intrinsic-size:auto_320px]">
       <h2 className="section-heading mb-3">Related Anime</h2>
       <div className="anime-grid">
         {relations.map((relation, index) => {

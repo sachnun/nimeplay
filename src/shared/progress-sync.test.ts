@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
   applyRemoteLatestProgress: vi.fn(),
   applyRemoteAnimeProgress: vi.fn(),
   clearLocalProgress: vi.fn(),
+  getAllProgress: vi.fn(),
   setProgressMode: vi.fn(),
 }))
 
@@ -26,6 +27,7 @@ vi.mock('@/shared/storage', () => ({
   applyRemoteLatestProgress: state.applyRemoteLatestProgress,
   applyRemoteAnimeProgress: state.applyRemoteAnimeProgress,
   clearLocalProgress: state.clearLocalProgress,
+  getAllProgress: state.getAllProgress,
   setProgressMode: state.setProgressMode,
 }))
 
@@ -50,6 +52,19 @@ describe('progress sync', () => {
     state.applyRemoteLatestProgress.mockReturnValue(undefined)
     state.applyRemoteAnimeProgress.mockReturnValue(undefined)
     state.clearLocalProgress.mockResolvedValue(undefined)
+    state.getAllProgress.mockResolvedValue([])
+  })
+
+  test('uploads local progress before switching to the database', async () => {
+    state.getAllProgress.mockResolvedValueOnce([remoteItem])
+
+    await setProgressUser('user-1')
+
+    expect(state.saveProgress).toHaveBeenCalledWith([remoteItem])
+    expect(state.clearLocalProgress).toHaveBeenCalledTimes(1)
+    expect(state.saveProgress.mock.invocationCallOrder[0]).toBeLessThan(
+      state.clearLocalProgress.mock.invocationCallOrder[0],
+    )
   })
 
   test('clears local progress on login and loads progress from the database', async () => {

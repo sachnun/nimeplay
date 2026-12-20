@@ -10,10 +10,12 @@ import {
   applyRemoteAnimeProgress,
   applyRemoteLatestProgress,
   clearLocalProgress,
+  getAllProgress,
   setProgressMode,
   type ProgressRemoteStore,
 } from '@/shared/storage'
-import { PROGRESS_PULL_MIN_INTERVAL_MS, type ProgressSeed } from '@/shared/progress'
+import { PROGRESS_MAX_ITEMS, PROGRESS_PULL_MIN_INTERVAL_MS, type ProgressSeed } from '@/shared/progress'
+import { chunkValues } from '@/shared/utils/chunk'
 
 const remoteStore: ProgressRemoteStore = {
   saveProgress,
@@ -144,6 +146,7 @@ function detach(): void {
 
 export async function setProgressUser(id: string | null): Promise<void> {
   if (id === userId) return
+  const previousUser = userId
   detach()
   userId = null
   if (pendingSeed && pendingSeed.userId !== id) pendingSeed = null
@@ -154,7 +157,22 @@ export async function setProgressUser(id: string | null): Promise<void> {
     return
   }
 
-  await clearLocalProgress()
+  const local = previousUser === null ? await getAllProgress() : []
+  if (local.length > 0) {
+    pendingSeed = null
+    for (const [malId, seed] of pendingAnimeSeeds) if (seed.userId === id) pendingAnimeSeeds.delete(malId)
+  }
+
+  let synced = true
+  if (local.length > 0) {
+    try {
+      for (const items of chunkValues(local, PROGRESS_MAX_ITEMS)) await remoteStore.saveProgress(items)
+    } catch {
+      synced = false
+    }
+  }
+
+  if (synced) await clearLocalProgress()
   setProgressMode(remoteStore)
   userId = id
   await pullProgress({ force: true })

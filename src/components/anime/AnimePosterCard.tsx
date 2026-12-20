@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { resolveAnimeBadge, resolveAnimeUnaffected, useEasterEgg, type AnimeBadgeType } from '@/shared/easter-egg'
 
 interface AnimePosterCardProps {
@@ -36,6 +36,9 @@ export function AnimePosterCard({
   const easterEgg = useEasterEgg()
   const unaffected = easterEgg && badgeType === 'episode' ? resolveAnimeUnaffected(malId) : false
   const displayBadge = resolveAnimeBadge(badge, badgeType, easterEgg, unaffected)
+  const hasResume = resumeTo !== undefined && progressPct !== undefined
+  const [hadResume] = useState(hasResume)
+  const animateResume = hasResume && !hadResume
   const className = `anime-card block w-full max-w-[200px] bg-card relative group hover:z-10 focus-within:z-10 [@media(max-height:600px)]:max-w-[150px] ${
     fullRounded ? 'rounded-lg' : 'rounded-t-lg'
   }`
@@ -96,7 +99,7 @@ export function AnimePosterCard({
             href={resumeTo}
             prefetch={false}
             aria-label={`Resume ${title}`}
-            className="absolute bottom-2 left-3 right-3 z-20 h-[3px] bg-white/20 rounded-full overflow-hidden cursor-pointer short-landscape:left-2 short-landscape:right-2 animate-[fadeSlideIn_250ms_ease-out]"
+            className={`absolute bottom-2 left-3 right-3 z-20 h-[3px] bg-white/20 rounded-full overflow-hidden cursor-pointer short-landscape:left-2 short-landscape:right-2 ${animateResume ? 'animate-[fadeSlideIn_250ms_ease-out]' : ''}`}
           >
             <span className="block h-full bg-white rounded-full" style={{ width: `${progressPct}%` }} />
           </Link>

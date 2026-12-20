@@ -3,11 +3,20 @@ import type { WatchProgress, WatchProgressStatus } from '@/shared/types/player'
 
 export type { WatchProgress, WatchProgressStatus } from '@/shared/types/player'
 
+export interface ProgressRemoteStore {
+  saveProgress: (items: WatchProgress[]) => Promise<void>
+  removeProgress: (malIds: number[]) => Promise<void>
+  removeEpisodeProgress: (episodes: { malId: number; episodeNumber: number }[]) => Promise<void>
+  clearProgress: () => Promise<void>
+}
+
 const DB_NAME = 'nimeplay'
 const DB_VERSION = 3
 const COMPLETED_PROGRESS_THRESHOLD = 0.85
 
 let dbPromise: Promise<IDBPDatabase> | null = null
+let remoteStore: ProgressRemoteStore | null = null
+let remoteProgress = new Map<string, WatchProgress>()
 
 const BASE_STORES = ['progress', 'prefs']
 const LEGACY_V2_STORES = ['jikan', 'animeDetail', 'jikanData', 'skipTimes']
@@ -41,6 +50,19 @@ function notifyRemoteProgress(): void {
 
 function isBrowser(): boolean {
   return typeof window !== 'undefined' && typeof indexedDB !== 'undefined'
+}
+
+function isRemote(): boolean {
+  return remoteStore !== null
+}
+
+export function setProgressMode(store: ProgressRemoteStore | null): void {
+  remoteStore = store
+  remoteProgress = new Map()
+}
+
+export function clearLocalProgress(): Promise<void> {
+  return clearStoredProgress()
 }
 
 function ensureStores(db: IDBPDatabase, stores: string[]): void {
@@ -85,28 +107,38 @@ export function progressKey(malId: number, episodeNumber: number): string {
   return `${malId}:${episodeNumber}`
 }
 
-export async function markWatched(key: string, data: Omit<WatchProgress, 'updatedAt'>): Promise<void> {
-  if (!isBrowser()) return
-  const db = await getDb()
-  const item: WatchProgress = {
+function markedWatchedItem(data: Omit<WatchProgress, 'updatedAt'>): WatchProgress {
+  return {
     ...data,
     currentTime: Math.max(data.currentTime, data.duration),
     duration: Math.max(data.duration, 1),
     updatedAt: Date.now(),
   }
+}
+
+async function putProgress(key: string, item: WatchProgress): Promise<void> {
+  if (remoteStore) {
+    await remoteStore.saveProgress([item])
+    remoteProgress.set(key, item)
+    notifyProgress({ type: 'upsert', item })
+    return
+  }
+  if (!isBrowser()) return
+  const db = await getDb()
   await db.put('progress', item, key)
   notifyProgress({ type: 'upsert', item })
+}
+
+export async function markWatched(key: string, data: Omit<WatchProgress, 'updatedAt'>): Promise<void> {
+  await putProgress(key, markedWatchedItem(data))
 }
 
 export async function saveProgress(key: string, data: Omit<WatchProgress, 'updatedAt'>): Promise<void> {
-  if (!isBrowser()) return
-  const db = await getDb()
-  const item: WatchProgress = { ...data, updatedAt: Date.now() }
-  await db.put('progress', item, key)
-  notifyProgress({ type: 'upsert', item })
+  await putProgress(key, { ...data, updatedAt: Date.now() })
 }
 
 export async function getProgress(key: string): Promise<WatchProgress | null> {
+  if (isRemote()) return remoteProgress.get(key) ?? null
   if (!isBrowser()) return null
   try {
     const db = await getDb()
@@ -117,6 +149,7 @@ export async function getProgress(key: string): Promise<WatchProgress | null> {
 }
 
 export async function getAllProgress(): Promise<WatchProgress[]> {
+  if (isRemote()) return [...remoteProgress.values()].toSorted((a, b) => b.updatedAt - a.updatedAt)
   if (!isBrowser()) return []
   try {
     const db = await getDb()
@@ -150,22 +183,8 @@ async function getProgressStatus(
   return statusFromRatio(getProgressRatio(actual))
 }
 
-function parseProgressKey(key: string): { malId: number; episodeNumber: number } | null {
-  const separator = key.indexOf(':')
-  if (separator <= 0) return null
-  const malId = Number(key.slice(0, separator))
-  const episodeNumber = Number(key.slice(separator + 1))
-  if (!Number.isInteger(malId) || malId <= 0 || !Number.isInteger(episodeNumber) || episodeNumber <= 0) return null
-  return { malId, episodeNumber }
-}
-
-export async function applyRemoteLatestProgress(
-  items: WatchProgress[],
-  preserve: Set<string>,
-  preserveMalIds: Set<number> = new Set(),
-): Promise<void> {
-  if (!isBrowser()) return
-  const db = await getDb()
+export function applyRemoteLatestProgress(items: WatchProgress[]): void {
+  if (!isRemote()) return
   const remote = new Map<number, WatchProgress>()
   for (const item of items) {
     const current = remote.get(item.malId)
@@ -177,45 +196,22 @@ export async function applyRemoteLatestProgress(
       remote.set(item.malId, item)
     }
   }
-  const keys = await db.getAllKeys('progress')
-  for (const key of keys) {
-    if (typeof key !== 'string') continue
-    const parsed = parseProgressKey(key)
-    if (!parsed || preserve.has(key) || preserveMalIds.has(parsed.malId)) continue
-    const latest = remote.get(parsed.malId)
-    if (!latest || parsed.episodeNumber > latest.episodeNumber) await db.delete('progress', key)
+  for (const [key, item] of remoteProgress) {
+    const latest = remote.get(item.malId)
+    if (!latest || item.episodeNumber > latest.episodeNumber) remoteProgress.delete(key)
   }
-  for (const [malId, item] of remote) {
-    if (preserveMalIds.has(malId)) continue
-    const key = progressKey(item.malId, item.episodeNumber)
-    if (preserve.has(key)) continue
-    await db.put('progress', item, key)
-  }
+  for (const item of remote.values()) remoteProgress.set(progressKey(item.malId, item.episodeNumber), item)
   notifyRemoteProgress()
 }
 
-export async function applyRemoteAnimeProgress(
-  malId: number,
-  items: WatchProgress[],
-  preserve: Set<string>,
-): Promise<void> {
-  if (!isBrowser()) return
-  const db = await getDb()
-  const remote = new Map<string, WatchProgress>()
-  for (const item of items) {
-    if (item.malId !== malId) continue
-    remote.set(progressKey(item.malId, item.episodeNumber), item)
-  }
+export function applyRemoteAnimeProgress(malId: number, items: WatchProgress[]): void {
+  if (!isRemote()) return
   const prefix = `${malId}:`
-  const keys = await db.getAllKeys('progress')
-  for (const key of keys) {
-    if (typeof key !== 'string' || !key.startsWith(prefix)) continue
-    if (preserve.has(key) || remote.has(key)) continue
-    await db.delete('progress', key)
+  for (const key of remoteProgress.keys()) {
+    if (key.startsWith(prefix)) remoteProgress.delete(key)
   }
-  for (const [key, item] of remote) {
-    if (preserve.has(key)) continue
-    await db.put('progress', item, key)
+  for (const item of items) {
+    if (item.malId === malId) remoteProgress.set(progressKey(item.malId, item.episodeNumber), item)
   }
   notifyRemoteProgress()
 }
@@ -245,7 +241,7 @@ export async function getEpisodeStatus(key: string): Promise<WatchProgressStatus
 }
 
 export async function getEpisodeProgressMap(malId: number): Promise<Record<string, number>> {
-  if (!isBrowser()) return {}
+  if (!isRemote() && !isBrowser()) return {}
   try {
     const all = await getAllProgress()
     const map: Record<string, number> = {}
@@ -260,6 +256,12 @@ export async function getEpisodeProgressMap(malId: number): Promise<Record<strin
 }
 
 export async function removeEpisodeProgress(malId: number, episodeNumber: number): Promise<void> {
+  if (remoteStore) {
+    await remoteStore.removeEpisodeProgress([{ malId, episodeNumber }])
+    remoteProgress.delete(progressKey(malId, episodeNumber))
+    notifyProgress({ type: 'remove-episode', malId, episodeNumber })
+    return
+  }
   if (!isBrowser()) return
   const db = await getDb()
   await db.delete('progress', progressKey(malId, episodeNumber))
@@ -267,6 +269,15 @@ export async function removeEpisodeProgress(malId: number, episodeNumber: number
 }
 
 export async function removeAnimeProgress(malId: number): Promise<void> {
+  if (remoteStore) {
+    await remoteStore.removeProgress([malId])
+    const prefix = `${malId}:`
+    for (const key of remoteProgress.keys()) {
+      if (key.startsWith(prefix)) remoteProgress.delete(key)
+    }
+    notifyProgress({ type: 'remove', malId })
+    return
+  }
   if (!isBrowser()) return
   const db = await getDb()
   const keys = await db.getAllKeys('progress')
@@ -277,9 +288,19 @@ export async function removeAnimeProgress(malId: number): Promise<void> {
   notifyProgress({ type: 'remove', malId })
 }
 
-export async function clearAllProgress(): Promise<void> {
+async function clearStoredProgress(): Promise<void> {
   if (!isBrowser()) return
   const db = await getDb()
   await db.clear('progress')
   notifyProgress({ type: 'clear' })
+}
+
+export async function clearAllProgress(): Promise<void> {
+  if (remoteStore) {
+    await remoteStore.clearProgress()
+    remoteProgress.clear()
+    notifyProgress({ type: 'clear' })
+    return
+  }
+  await clearStoredProgress()
 }

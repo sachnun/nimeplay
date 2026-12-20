@@ -1,5 +1,17 @@
-import { describe, expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+
+const remote = vi.hoisted(() => ({
+  store: {
+    clearProgress: vi.fn(),
+    removeEpisodeProgress: vi.fn(),
+    removeProgress: vi.fn(),
+    saveProgress: vi.fn(),
+  },
+}))
+
 import {
+  applyRemoteAnimeProgress,
+  applyRemoteLatestProgress,
   clearAllProgress,
   episodeOpacity,
   getAutoSkip,
@@ -14,6 +26,7 @@ import {
   saveProgress,
   selectLatestEpisodeProgress,
   setAutoSkip,
+  setProgressMode,
   statusFromRatio,
 } from '@/shared/storage'
 
@@ -87,6 +100,99 @@ describe('selectLatestEpisodeProgress', () => {
       [21, 7],
       [9, 2],
     ])
+  })
+})
+
+describe('logged in progress', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    setProgressMode(remote.store)
+    remote.store.saveProgress.mockResolvedValue(undefined)
+    remote.store.removeProgress.mockResolvedValue(undefined)
+    remote.store.removeEpisodeProgress.mockResolvedValue(undefined)
+    remote.store.clearProgress.mockResolvedValue(undefined)
+  })
+
+  afterEach(() => setProgressMode(null))
+
+  test('writes progress straight to the database and mirrors it in memory', async () => {
+    await saveProgress('21:3', {
+      malId: 21,
+      episodeNumber: 3,
+      currentTime: 10,
+      duration: 100,
+      latestEpisode: 12,
+    })
+
+    expect(remote.store.saveProgress).toHaveBeenCalledTimes(1)
+    const [items] = remote.store.saveProgress.mock.calls[0] as { malId: number; updatedAt: number }[][]
+    expect(items[0]).toMatchObject({
+      malId: 21,
+      episodeNumber: 3,
+      currentTime: 10,
+      duration: 100,
+      latestEpisode: 12,
+    })
+    expect(typeof items[0]?.updatedAt).toBe('number')
+    expect(await getProgress('21:3')).toMatchObject({ currentTime: 10, duration: 100 })
+    expect((await getContinueWatching()).map(item => item.malId)).toEqual([21])
+  })
+
+  test('marks watched episodes as completed in the database', async () => {
+    await markWatched('21:3', {
+      malId: 21,
+      episodeNumber: 3,
+      currentTime: 1,
+      duration: 1,
+      latestEpisode: 12,
+    })
+
+    const [items] = remote.store.saveProgress.mock.calls[0] as { currentTime: number; duration: number }[][]
+    expect(items[0]).toMatchObject({ currentTime: 1, duration: 1 })
+    expect(await getEpisodeStatus('21:3')).toBe('completed')
+  })
+
+  test('removes single episodes, anime rows, and all progress in the database', async () => {
+    await saveProgress('21:3', { malId: 21, episodeNumber: 3, currentTime: 10, duration: 100 })
+    await saveProgress('21:4', { malId: 21, episodeNumber: 4, currentTime: 10, duration: 100 })
+    await saveProgress('7:1', { malId: 7, episodeNumber: 1, currentTime: 10, duration: 100 })
+
+    await removeEpisodeProgress(21, 4)
+    expect(remote.store.removeEpisodeProgress).toHaveBeenCalledWith([{ malId: 21, episodeNumber: 4 }])
+    expect(await getProgress('21:4')).toBeNull()
+
+    await removeAnimeProgress(21)
+    expect(remote.store.removeProgress).toHaveBeenCalledWith([21])
+    expect(await getEpisodeProgressMap(21)).toEqual({})
+    expect(await getProgress('7:1')).not.toBeNull()
+
+    await clearAllProgress()
+    expect(remote.store.clearProgress).toHaveBeenCalledTimes(1)
+    expect(await getContinueWatching()).toEqual([])
+  })
+
+  test('applies remote latest progress without dropping older episode rows', async () => {
+    setProgressMode(remote.store)
+    applyRemoteAnimeProgress(21, [
+      { malId: 21, episodeNumber: 2, currentTime: 10, duration: 100, updatedAt: 1 },
+      { malId: 21, episodeNumber: 3, currentTime: 10, duration: 100, updatedAt: 2 },
+    ])
+    applyRemoteAnimeProgress(7, [
+      { malId: 7, episodeNumber: 1, currentTime: 20, duration: 100, updatedAt: 2 },
+    ])
+
+    applyRemoteLatestProgress(
+      [
+        { malId: 21, episodeNumber: 4, currentTime: 10, duration: 100, updatedAt: 3 },
+        { malId: 7, episodeNumber: 1, currentTime: 20, duration: 100, updatedAt: 4 },
+      ],
+    )
+
+    expect(await getEpisodeProgressMap(21)).toEqual({ '21:2': 0.1, '21:3': 0.1, '21:4': 0.1 })
+    expect(await getProgress('7:1')).toMatchObject({ currentTime: 20, updatedAt: 4 })
+
+    applyRemoteLatestProgress([{ malId: 7, episodeNumber: 1, currentTime: 20, duration: 100, updatedAt: 4 }])
+    expect(await getEpisodeProgressMap(21)).toEqual({})
   })
 })
 

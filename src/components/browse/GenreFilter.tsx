@@ -19,8 +19,7 @@ import {
 import type { Genre } from '@/shared/types'
 import { authClient } from '@/shared/auth'
 import { useProgressMap, useProgressReady } from '@/shared/progress-map'
-import { clearProgressOwner, setProgressUser } from '@/shared/progress-sync'
-import { clearAllProgress } from '@/shared/storage'
+import { setProgressUser } from '@/shared/progress-sync'
 
 interface GenreFilterProps {
   genres: Genre[]
@@ -271,8 +270,6 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
               onClick={async () => {
                 await authClient.signOut()
                 await setProgressUser(null)
-                await clearAllProgress()
-                clearProgressOwner()
                 router.refresh()
               }}
             >

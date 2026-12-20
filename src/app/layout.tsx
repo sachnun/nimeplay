@@ -45,6 +45,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       suppressHydrationWarning
     >
       <body className="min-h-full select-none">
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "try{history.scrollRestoration='manual'}catch(e){}",
+          }}
+        />
         <JsonLd data={websiteJsonLd()} />
         <Providers>
           <main>{children}</main>

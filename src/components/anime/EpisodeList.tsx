@@ -2,7 +2,7 @@
 
 import { episodePath } from '@/shared/navigation'
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useLongPress } from '@/hooks/use-long-press'
 import { useEpisodeProgress } from '@/shared/progress-map'
 import { episodeOpacity, markWatched, progressKey, removeEpisodeProgress, statusFromRatio } from '@/shared/storage'
@@ -10,6 +10,10 @@ import { episodeOpacity, markWatched, progressKey, removeEpisodeProgress, status
 const EPISODE_CELL_HEIGHT = 36
 const EPISODE_GAP = 8
 const EPISODE_MIN_WIDTH = 48
+const SSR_EPISODE_LIMIT = 100
+const subscribeHydration = () => () => {}
+const getHydratedSnapshot = () => true
+const getServerSnapshot = () => false
 
 function loadPlayerChunk() {
   void import('@/components/player/EpisodePlayer').catch(() => {})
@@ -65,6 +69,7 @@ export function EpisodeList({ episodes, malId }: { episodes: number[]; malId: nu
   const episodeProgress = useEpisodeProgress(malId)
   const gridRef = useRef<HTMLDivElement | null>(null)
   const [intrinsicHeight, setIntrinsicHeight] = useState<number | null>(null)
+  const hydrated = useSyncExternalStore(subscribeHydration, getHydratedSnapshot, getServerSnapshot)
 
   useEffect(() => {
     const el = gridRef.current
@@ -84,6 +89,8 @@ export function EpisodeList({ episodes, malId }: { episodes: number[]; malId: nu
   if (episodes.length === 0) return <p className="text-zinc-500 text-sm">No episodes available yet.</p>
 
   const latestEpisode = Math.max(...episodes)
+  const orderedEpisodes = episodes.toReversed()
+  const renderedEpisodes = hydrated ? orderedEpisodes : orderedEpisodes.slice(0, SSR_EPISODE_LIMIT)
 
   return (
     <div>
@@ -93,7 +100,7 @@ export function EpisodeList({ episodes, malId }: { episodes: number[]; malId: nu
         style={intrinsicHeight === null ? undefined : { containIntrinsicSize: `auto ${intrinsicHeight}px` }}
         data-episode-grid
       >
-        {episodes.toReversed().map(number => (
+        {renderedEpisodes.map(number => (
           <EpisodeLink
             key={number}
             malId={malId}

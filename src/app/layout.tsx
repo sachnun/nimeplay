@@ -45,12 +45,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       suppressHydrationWarning
     >
       <body className="min-h-full select-none">
-        <script
-          dangerouslySetInnerHTML={{
-            __html:
-              "try{var v=localStorage.getItem('nimeplay:has-progress');if(v==='0'||v==='1')document.documentElement.dataset.hasProgress=v}catch{}",
-          }}
-        />
         <JsonLd data={websiteJsonLd()} />
         <Providers>
           <main>{children}</main>

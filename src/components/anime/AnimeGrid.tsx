@@ -3,7 +3,7 @@
 import { animePath, episodePath } from '@/shared/navigation'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { fetchAnimePage } from '@/actions/catalog'
-import { useProgressMap } from '@/shared/progress-map'
+import { useSeededProgress } from '@/shared/progress-map'
 import { hasNewEpisode, resumeTarget } from '@/shared/progress-resume'
 import type { AnimeCard, AnimeStatus, PageData } from '@/shared/types/player'
 import { useInfiniteScroll } from '@/hooks/use-infinite-scroll'
@@ -30,7 +30,7 @@ export function AnimeGrid({
   nextPageType,
   nextShowDay = false,
 }: AnimeGridProps) {
-  const progressMap = useProgressMap()
+  const { progress: progressMap } = useSeededProgress()
 
   const primary = useInfiniteQuery({
     queryKey: ['anime', pageType],

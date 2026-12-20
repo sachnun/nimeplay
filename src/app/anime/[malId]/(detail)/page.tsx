@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { AnimeDetailContent } from '@/components/anime/AnimeDetailContent'
 import { JsonLd } from '@/components/ui/JsonLd'
+import { ProgressProvider } from '@/components/ui/ProgressProvider'
+import { sessionAnimeProgress, sessionProgress } from '@/modules/progress/session'
 import { animeDetail } from '@/modules/read-model'
 import { animeMetadata } from '@/modules/catalog/metadata'
 import { preloadPoster } from '@/server/preload'
@@ -24,6 +26,10 @@ export default async function AnimePage({ params }: AnimePageProps) {
   const detail = await loadAnime((await params).malId)
   if (!detail) notFound()
   preloadPoster(detail.thumbnail)
+  const [progress, animeProgress] = await Promise.all([
+    sessionProgress(),
+    sessionAnimeProgress(detail.malId),
+  ])
 
   return (
     <div className="grid min-h-dvh">
@@ -34,7 +40,9 @@ export default async function AnimePage({ params }: AnimePageProps) {
           { name: detail.title, path: animePath(detail.malId) },
         ])}
       />
-      <AnimeDetailContent anime={detail} />
+      <ProgressProvider seed={progress} episodeSeed={animeProgress}>
+        <AnimeDetailContent anime={detail} />
+      </ProgressProvider>
     </div>
   )
 }

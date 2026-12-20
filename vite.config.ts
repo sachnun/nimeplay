@@ -14,6 +14,12 @@ const securityHeaders = [
 const streamHeaders = [{ key: 'referrer-policy', value: 'no-referrer' }]
 const pageHeaders = [{ key: 'cache-control', value: 'public, s-maxage=300, stale-while-revalidate=86400' }]
 const privateHeaders = [{ key: 'cache-control', value: 'private, no-store' }]
+const sessionCookies = [
+  '__Secure-neon-auth.session_token',
+  'neon-auth.session_token',
+  '__Secure-neon-auth.local.session_data',
+  'neon-auth.local.session_data',
+]
 
 const nextConfig = {
   images: { unoptimized: true },
@@ -24,6 +30,10 @@ const nextConfig = {
       { source: '/media/stream/:path*', headers: streamHeaders },
       { source: '/', headers: pageHeaders },
       { source: '/anime/:path*', headers: pageHeaders },
+      ...sessionCookies.flatMap(key => [
+        { source: '/', has: [{ type: 'cookie' as const, key }], headers: privateHeaders },
+        { source: '/anime/:path*', has: [{ type: 'cookie' as const, key }], headers: privateHeaders },
+      ]),
       { source: '/history', headers: privateHeaders },
     ]
   },

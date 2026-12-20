@@ -3,7 +3,7 @@
 import { animePath, episodePath } from '@/shared/navigation'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { fetchGenrePage } from '@/actions/catalog'
-import { useProgressMap } from '@/shared/progress-map'
+import { useSeededProgress } from '@/shared/progress-map'
 import { hasNewEpisode, resumeTarget } from '@/shared/progress-resume'
 import type { GenreAnimeCard, PageData } from '@/shared/types/player'
 import { useInfiniteScroll } from '@/hooks/use-infinite-scroll'
@@ -16,7 +16,7 @@ function nextPageParam(last: PageData<GenreAnimeCard>, all: PageData<GenreAnimeC
 }
 
 export function GenreGrid({ genreSlug, initialData }: { genreSlug: string; initialData?: PageData<GenreAnimeCard> }) {
-  const progressMap = useProgressMap()
+  const { progress: progressMap } = useSeededProgress()
 
   const query = useInfiniteQuery({
     queryKey: ['genre', genreSlug],

@@ -1,7 +1,7 @@
 'use client'
 
 import { animePath, episodePath } from '@/shared/navigation'
-import { useProgressMap } from '@/shared/progress-map'
+import { useSeededProgress } from '@/shared/progress-map'
 import { resumeTarget } from '@/shared/progress-resume'
 import type { AnimeRelation } from '@/shared/types'
 import { AnimePosterCard } from '@/components/anime/AnimePosterCard'
@@ -14,7 +14,7 @@ const RELATION_LABEL: Record<AnimeRelation['relation'], string> = {
 }
 
 export function RelatedAnime({ relations }: { relations: AnimeRelation[] }) {
-  const progressMap = useProgressMap()
+  const { progress: progressMap } = useSeededProgress()
   if (relations.length === 0) return null
 
   return (

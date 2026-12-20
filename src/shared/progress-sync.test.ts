@@ -31,7 +31,7 @@ vi.mock('@/shared/storage', () => ({
 
 vi.stubGlobal('window', {})
 
-const { pullAnimeProgress, pullProgress, setProgressUser } = await import('@/shared/progress-sync')
+const { primeProgress, pullAnimeProgress, pullProgress, setProgressUser } = await import('@/shared/progress-sync')
 
 const remoteItem: WatchProgress = {
   malId: 7,
@@ -110,6 +110,28 @@ describe('progress sync', () => {
     expect(state.readProgress).toHaveBeenNthCalledWith(1, null)
     expect(state.readProgress).toHaveBeenNthCalledWith(2, 'W/"1-1"')
     expect(state.applyRemoteLatestProgress).toHaveBeenCalledTimes(1)
+  })
+
+  test('applies a server progress seed without fetching', async () => {
+    await setProgressUser('user-1')
+    vi.clearAllMocks()
+
+    primeProgress({ userId: 'user-1', items: [remoteItem], etag: 'W/"1-1"' })
+    await pullProgress({ force: true })
+
+    expect(state.readProgress).not.toHaveBeenCalled()
+    expect(state.applyRemoteLatestProgress).toHaveBeenCalledWith([remoteItem])
+  })
+
+  test('applies a server anime seed without fetching', async () => {
+    await setProgressUser('user-1')
+    vi.clearAllMocks()
+
+    primeProgress({ userId: 'user-1', items: [remoteItem], etag: 'W/"1-1"', malId: 7 })
+    await pullAnimeProgress(7, { force: true })
+
+    expect(state.readAnimeProgress).not.toHaveBeenCalled()
+    expect(state.applyRemoteAnimeProgress).toHaveBeenCalledWith(7, [remoteItem])
   })
 
   test('pulls progress per anime with a local etag', async () => {

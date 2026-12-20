@@ -9,3 +9,10 @@ export const EPISODE_WATCH_HOLD_MS = 500
 export type ProgressLoadResult =
   | { status: 'unchanged'; etag: string }
   | { status: 'data'; data: WatchProgress[]; etag: string }
+
+export interface ProgressSeed {
+  userId: string
+  items: WatchProgress[]
+  etag: string
+  malId?: number
+}

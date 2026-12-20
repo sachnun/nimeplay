@@ -2,16 +2,20 @@
 
 import { useEffect } from 'react'
 import { authClient } from '@/shared/auth'
-import { reloadProgressMap, syncProgressMap } from '@/shared/progress-map'
+import { getProgressReadySnapshot, reloadProgressMap, syncProgressMap } from '@/shared/progress-map'
 import { setProgressUser } from '@/shared/progress-sync'
 import { subscribeProgressChanges, subscribeRemoteProgress } from '@/shared/storage'
 import { PROGRESS_SYNC_INTERVAL_MS } from '@/shared/progress'
 
 export function ProgressSync() {
-  const { data: session } = authClient.useSession()
+  const { data: session, isPending } = authClient.useSession()
   const userId = session?.user?.id ?? null
 
   useEffect(() => {
+    if (isPending) {
+      if (!getProgressReadySnapshot()) void syncProgressMap()
+      return
+    }
     let cancelled = false
     void setProgressUser(userId).then(() => {
       if (!cancelled) void syncProgressMap()
@@ -19,7 +23,7 @@ export function ProgressSync() {
     return () => {
       cancelled = true
     }
-  }, [userId])
+  }, [isPending, userId])
 
   useEffect(() => {
     const reload = () => void reloadProgressMap()

@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { EpisodePlayer } from '@/components/player/EpisodePlayer'
 import { JsonLd } from '@/components/ui/JsonLd'
+import { ProgressProvider } from '@/components/ui/ProgressProvider'
+import { sessionAnimeProgress } from '@/modules/progress/session'
 import { episodeNumbers as loadEpisodeNumbers, resolvedEpisode } from '@/modules/read-model'
 import { preloadPoster } from '@/server/preload'
 import { breadcrumbJsonLd } from '@/modules/catalog/structured-data'
@@ -58,6 +60,7 @@ export default async function EpisodePage({ params }: EpisodePageProps) {
   const header = await loadEpisodeHeader(malId, episode)
   if (!header.data) notFound()
   preloadPoster(header.data.anime.thumbnail)
+  const progress = await sessionAnimeProgress(header.data.anime.malId)
 
   return (
     <>
@@ -68,15 +71,17 @@ export default async function EpisodePage({ params }: EpisodePageProps) {
           { name: `Episode ${header.data.episodeNumber}`, path: episodePath(header.data.anime.malId, header.data.episodeNumber) },
         ])}
       />
-      <EpisodePlayer
-        key={`${header.data.anime.malId}-${header.data.episodeNumber}`}
-        malId={header.data.anime.malId}
-        episodeNumber={header.data.episodeNumber}
-        episode={header.data.episode}
-        episodes={header.data.episodes}
-        animeTitle={header.data.anime.title}
-        animeThumbnail={header.data.anime.thumbnail}
-      />
+      <ProgressProvider episodeSeed={progress}>
+        <EpisodePlayer
+          key={`${header.data.anime.malId}-${header.data.episodeNumber}`}
+          malId={header.data.anime.malId}
+          episodeNumber={header.data.episodeNumber}
+          episode={header.data.episode}
+          episodes={header.data.episodes}
+          animeTitle={header.data.anime.title}
+          animeThumbnail={header.data.anime.thumbnail}
+        />
+      </ProgressProvider>
     </>
   )
 }

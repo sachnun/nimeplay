@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo } from 'react'
 import { fetchRecommendations } from '@/actions/catalog'
-import { useProgressMap, useProgressReady } from '@/shared/progress-map'
+import { useSeededProgress } from '@/shared/progress-map'
 import {
   RECOMMENDATION_HISTORY_LIMIT,
   recommendationHistorySignature,
@@ -24,8 +24,7 @@ function nextPageParam(last: PageData<GenreAnimeCard>, all: PageData<GenreAnimeC
 
 export function ForYouGrid() {
   const router = useRouter()
-  const ready = useProgressReady()
-  const progressMap = useProgressMap()
+  const { progress: progressMap, ready } = useSeededProgress()
 
   const history = useMemo<RecommendationHistoryItem[]>(
     () =>

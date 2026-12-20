@@ -18,7 +18,7 @@ import {
 } from 'react'
 import type { Genre } from '@/shared/types'
 import { authClient } from '@/shared/auth'
-import { useProgressMap, useProgressReady } from '@/shared/progress-map'
+import { useSeededProgress } from '@/shared/progress-map'
 import { setProgressUser } from '@/shared/progress-sync'
 
 interface GenreFilterProps {
@@ -49,8 +49,8 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [hasMoreLeft, setHasMoreLeft] = useState(false)
-  const progressReady = useProgressReady()
-  const hasHistory = useProgressMap().size > 0
+  const { progress, ready: progressReady } = useSeededProgress()
+  const hasHistory = progress.size > 0
   const { refs: floating, floatingStyles, context, isPositioned } = useFloating({
     open: menuOpen,
     onOpenChange: setMenuOpen,
@@ -167,24 +167,7 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
           <Menu className="w-3.5 h-3.5" strokeWidth={2.5} />
         </button>
 
-        {!progressReady ? (
-          <>
-            <span
-              data-history-skeleton
-              aria-hidden="true"
-              className="shrink-0 flex items-center px-3 py-1.5 rounded-full bg-white/10 animate-pulse text-transparent"
-            >
-              <History className="w-3.5 h-3.5" />
-            </span>
-            <span
-              data-history-skeleton
-              aria-hidden="true"
-              className="chip shrink-0 bg-white/10 animate-pulse text-transparent"
-            >
-              For You
-            </span>
-          </>
-        ) : hasHistory ? (
+        {hasHistory ? (
           <>
             <Link
               href="/history"

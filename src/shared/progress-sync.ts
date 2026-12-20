@@ -13,7 +13,7 @@ import {
   setProgressMode,
   type ProgressRemoteStore,
 } from '@/shared/storage'
-import { PROGRESS_PULL_MIN_INTERVAL_MS } from '@/shared/progress'
+import { PROGRESS_PULL_MIN_INTERVAL_MS, type ProgressSeed } from '@/shared/progress'
 
 const remoteStore: ProgressRemoteStore = {
   saveProgress,
@@ -33,6 +33,8 @@ let lastPullAt = 0
 const animePullInFlight = new Map<number, Promise<void>>()
 const animePullEtags = new Map<number, string>()
 const animeLastPullAt = new Map<number, number>()
+let pendingSeed: ProgressSeed | null = null
+const pendingAnimeSeeds = new Map<number, ProgressSeed>()
 
 function isBrowser(): boolean {
   return typeof window !== 'undefined'
@@ -42,8 +44,34 @@ function isHidden(): boolean {
   return typeof document !== 'undefined' && document.visibilityState === 'hidden'
 }
 
+export function primeProgress(seed: ProgressSeed): void {
+  if (seed.malId === undefined) pendingSeed = seed
+  else pendingAnimeSeeds.set(seed.malId, seed)
+}
+
+function consumeSeed(): boolean {
+  const seed = pendingSeed
+  if (!seed || !userId || seed.userId !== userId) return false
+  pendingSeed = null
+  pullEtag = seed.etag
+  lastPullAt = Date.now()
+  applyRemoteLatestProgress(seed.items)
+  return true
+}
+
+function consumeAnimeSeed(malId: number): boolean {
+  const seed = pendingAnimeSeeds.get(malId)
+  if (!seed || !userId || seed.userId !== userId) return false
+  pendingAnimeSeeds.delete(malId)
+  animePullEtags.set(malId, seed.etag)
+  animeLastPullAt.set(malId, Date.now())
+  applyRemoteAnimeProgress(malId, seed.items)
+  return true
+}
+
 export async function pullProgress(options: PullOptions = {}): Promise<void> {
   if (!userId || !isBrowser()) return
+  if (consumeSeed()) return
   if (!options.force && isHidden()) return
   if (pullInFlight) return pullInFlight
   const ownerId = userId
@@ -71,6 +99,7 @@ export async function pullProgress(options: PullOptions = {}): Promise<void> {
 
 export async function pullAnimeProgress(malId: number, options: PullOptions = {}): Promise<void> {
   if (!userId || !isBrowser()) return
+  if (consumeAnimeSeed(malId)) return
   if (!options.force && isHidden()) return
   const existing = animePullInFlight.get(malId)
   if (existing) return existing
@@ -112,6 +141,8 @@ export async function setProgressUser(id: string | null): Promise<void> {
   if (id === userId) return
   detach()
   userId = null
+  if (pendingSeed && pendingSeed.userId !== id) pendingSeed = null
+  for (const [malId, seed] of pendingAnimeSeeds) if (seed.userId !== id) pendingAnimeSeeds.delete(malId)
   if (!id || !isBrowser()) {
     setProgressMode(null)
     userId = id

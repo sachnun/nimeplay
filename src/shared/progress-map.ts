@@ -71,9 +71,12 @@ export async function reloadProgressMap(): Promise<void> {
   emit()
 }
 
-export async function syncProgressMap(fallback: ProgressEntry[] = []): Promise<void> {
+export async function syncProgressMap(
+  fallback: ProgressEntry[] = [],
+  options: { force?: boolean } = {},
+): Promise<void> {
   try {
-    await pullProgress()
+    await pullProgress(options)
     const all = await getContinueWatching()
     const next = all.length > 0 ? all : fallback
     entries = new Map(next.map(item => [item.malId, item]))

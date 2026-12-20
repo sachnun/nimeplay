@@ -4,7 +4,7 @@ import { animePath, episodePath } from '@/shared/navigation'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { fetchGenrePage } from '@/actions/catalog'
 import { useProgressMap } from '@/shared/progress-map'
-import { resumeTarget } from '@/shared/progress-resume'
+import { hasNewEpisode, resumeTarget } from '@/shared/progress-resume'
 import type { GenreAnimeCard, PageData } from '@/shared/types/player'
 import { useInfiniteScroll } from '@/hooks/use-infinite-scroll'
 import { AnimeGridSkeleton } from '@/components/anime/AnimeGridSkeleton'
@@ -48,7 +48,7 @@ export function GenreGrid({ genreSlug, initialData }: { genreSlug: string; initi
       anime,
       to: animePath(anime.malId),
       badge: anime.episodes && /\d/.test(anime.episodes) ? anime.episodes : '',
-      newEpisode: progress?.latestEpisode !== undefined && Number.isFinite(latest) && latest > progress.latestEpisode,
+      newEpisode: hasNewEpisode(progress, latest),
       resumeTo: resume ? episodePath(anime.malId, resume.episodeNumber) : undefined,
       subtitle: resume ? resume.label : anime.date,
       progressPct: resume ? resume.progressPct : undefined,

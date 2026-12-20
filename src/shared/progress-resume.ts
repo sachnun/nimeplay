@@ -23,6 +23,16 @@ function latestAvailableEpisode(progress: WatchProgress, options: ResumeOptions)
   return undefined
 }
 
+export function hasNewEpisode(
+  progress: Pick<WatchProgress, 'episodeNumber' | 'latestEpisode'> | undefined,
+  latestEpisode: number,
+): boolean {
+  if (!progress || progress.latestEpisode === undefined) return false
+  if (!Number.isFinite(latestEpisode) || latestEpisode <= 0) return false
+  const watchedUpTo = Math.max(progress.latestEpisode, progress.episodeNumber)
+  return latestEpisode > watchedUpTo
+}
+
 export function resumeTarget(progress: WatchProgress, options: ResumeOptions = {}): ResumeTarget {
   const ratio = progress.duration > 0 ? Math.min(progress.currentTime / progress.duration, 1) : 0
   if (statusFromRatio(ratio) === 'completed') {

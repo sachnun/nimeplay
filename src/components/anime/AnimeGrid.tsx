@@ -4,7 +4,7 @@ import { animePath, episodePath } from '@/shared/navigation'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { fetchAnimePage } from '@/actions/catalog'
 import { useProgressMap } from '@/shared/progress-map'
-import { resumeTarget } from '@/shared/progress-resume'
+import { hasNewEpisode, resumeTarget } from '@/shared/progress-resume'
 import type { AnimeCard, AnimeStatus, PageData } from '@/shared/types/player'
 import { useInfiniteScroll } from '@/hooks/use-infinite-scroll'
 import { AnimeGridSkeleton } from '@/components/anime/AnimeGridSkeleton'
@@ -90,7 +90,7 @@ export function AnimeGrid({
       key: `${anime.malId}-${index}`,
       anime,
       badge: num ? `${num} Eps` : '',
-      newEpisode: progress?.latestEpisode !== undefined && Number.isFinite(latest) && latest > progress.latestEpisode,
+      newEpisode: hasNewEpisode(progress, latest),
       to: animePath(anime.malId),
       resumeTo,
       subtitle: resume

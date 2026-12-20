@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { authClient } from '@/shared/auth'
 import { reloadProgressMap, syncProgressMap } from '@/shared/progress-map'
 import { setProgressUser } from '@/shared/progress-sync'
-import { subscribeProgressChanges } from '@/shared/storage'
+import { subscribeProgressChanges, subscribeRemoteProgress } from '@/shared/storage'
 import { PROGRESS_SYNC_INTERVAL_MS } from '@/shared/progress'
 
 export function ProgressSync() {
@@ -22,20 +22,27 @@ export function ProgressSync() {
   }, [userId])
 
   useEffect(() => {
-    const unsubscribe = subscribeProgressChanges(() => void reloadProgressMap())
+    const reload = () => void reloadProgressMap()
+    const unsubscribeLocal = subscribeProgressChanges(reload)
+    const unsubscribeRemote = subscribeRemoteProgress(reload)
     return () => {
-      unsubscribe()
+      unsubscribeLocal()
+      unsubscribeRemote()
     }
   }, [])
 
   useEffect(() => {
-    const refresh = () => {
-      if (document.visibilityState === 'visible') void syncProgressMap()
+    const refresh = (force = false) => {
+      if (document.visibilityState === 'visible') void syncProgressMap(undefined, { force })
     }
-    document.addEventListener('visibilitychange', refresh)
-    const timer = setInterval(refresh, PROGRESS_SYNC_INTERVAL_MS)
+    const onVisibility = () => refresh(true)
+    const onFocus = () => refresh()
+    document.addEventListener('visibilitychange', onVisibility)
+    window.addEventListener('focus', onFocus)
+    const timer = setInterval(() => refresh(), PROGRESS_SYNC_INTERVAL_MS)
     return () => {
-      document.removeEventListener('visibilitychange', refresh)
+      document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('focus', onFocus)
       clearInterval(timer)
     }
   }, [])

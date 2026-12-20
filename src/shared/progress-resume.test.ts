@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { resumeTarget } from '@/shared/progress-resume'
+import { hasNewEpisode, resumeTarget } from '@/shared/progress-resume'
 
 const base = {
   malId: 21,
@@ -93,5 +93,27 @@ describe('resumeTarget', () => {
       progressPct: 0,
       replay: false,
     })
+  })
+})
+
+describe('hasNewEpisode', () => {
+  const baseProgress = { episodeNumber: 11, latestEpisode: 11 }
+
+  test('flags an episode released after the last saved progress', () => {
+    expect(hasNewEpisode(baseProgress, 12)).toBe(true)
+  })
+
+  test('clears once the latest episode has been watched', () => {
+    expect(hasNewEpisode({ episodeNumber: 12, latestEpisode: 12 }, 12)).toBe(false)
+  })
+
+  test('clears when the watched episode is ahead of the saved latest snapshot', () => {
+    expect(hasNewEpisode({ episodeNumber: 12, latestEpisode: 11 }, 12)).toBe(false)
+  })
+
+  test('hides the flag without progress or a latest episode snapshot', () => {
+    expect(hasNewEpisode(undefined, 12)).toBe(false)
+    expect(hasNewEpisode({ episodeNumber: 11 }, 12)).toBe(false)
+    expect(hasNewEpisode(baseProgress, Number.NaN)).toBe(false)
   })
 })

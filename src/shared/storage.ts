@@ -62,7 +62,7 @@ export function setProgressMode(store: ProgressRemoteStore | null): void {
 }
 
 export function clearLocalProgress(): Promise<void> {
-  return clearStoredProgress()
+  return clearStoredProgress(false)
 }
 
 function ensureStores(db: IDBPDatabase, stores: string[]): void {
@@ -288,11 +288,11 @@ export async function removeAnimeProgress(malId: number): Promise<void> {
   notifyProgress({ type: 'remove', malId })
 }
 
-async function clearStoredProgress(): Promise<void> {
+async function clearStoredProgress(notify = true): Promise<void> {
   if (!isBrowser()) return
   const db = await getDb()
   await db.clear('progress')
-  notifyProgress({ type: 'clear' })
+  if (notify) notifyProgress({ type: 'clear' })
 }
 
 export async function clearAllProgress(): Promise<void> {

@@ -27,7 +27,7 @@ interface PullOptions {
 }
 
 let userId: string | null = null
-let pullInFlight: Promise<void> | null = null
+let pullInFlight: Promise<boolean> | null = null
 let pullEtag: string | null = null
 let lastPullAt = 0
 const animePullInFlight = new Map<number, Promise<void>>()
@@ -69,27 +69,32 @@ function consumeAnimeSeed(malId: number): boolean {
   return true
 }
 
-export async function pullProgress(options: PullOptions = {}): Promise<void> {
-  if (!userId || !isBrowser()) return
-  if (consumeSeed()) return
-  if (!options.force && isHidden()) return
+export function hasProgressUser(): boolean {
+  return userId !== null
+}
+
+export async function pullProgress(options: PullOptions = {}): Promise<boolean> {
+  if (!userId || !isBrowser()) return false
+  if (consumeSeed()) return true
+  if (!options.force && isHidden()) return true
   if (pullInFlight) return pullInFlight
   const ownerId = userId
-  const task = (async () => {
-    if (userId !== ownerId) return
-    if (!options.force && pullEtag && Date.now() - lastPullAt < PROGRESS_PULL_MIN_INTERVAL_MS) return
+  const task = (async (): Promise<boolean> => {
+    if (userId !== ownerId) return false
+    if (!options.force && pullEtag && Date.now() - lastPullAt < PROGRESS_PULL_MIN_INTERVAL_MS) return true
     const result = await readProgress(pullEtag)
-    if (userId !== ownerId) return
+    if (userId !== ownerId) return false
     lastPullAt = Date.now()
     if (result.status === 'unchanged') {
       pullEtag = result.etag
-      return
+      return true
     }
     applyRemoteLatestProgress(result.data)
-    if (userId !== ownerId) return
+    if (userId !== ownerId) return false
     pullEtag = result.etag
+    return true
   })()
-    .catch(() => {})
+    .catch(() => false)
     .finally(() => {
       if (pullInFlight === task) pullInFlight = null
     })

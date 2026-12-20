@@ -11,7 +11,7 @@ import {
   subscribeRemoteProgress,
   type ProgressChange,
 } from '@/shared/storage'
-import { pullAnimeProgress, pullProgress } from '@/shared/progress-sync'
+import { hasProgressUser, pullAnimeProgress, pullProgress } from '@/shared/progress-sync'
 
 interface ProgressEntry {
   malId: number
@@ -102,13 +102,10 @@ export async function syncProgressMap(
   fallback: ProgressEntry[] = [],
   options: { force?: boolean } = {},
 ): Promise<void> {
-  try {
-    await pullProgress(options)
-    const all = await getContinueWatching()
-    entries = latestProgressMap(all.length > 0 ? all : fallback)
-  } catch {
-    if (fallback.length > 0) entries = latestProgressMap(fallback)
-  }
+  const pulled = await pullProgress(options)
+  const all = await getContinueWatching()
+  if (pulled || !hasProgressUser()) entries = latestProgressMap(all.length > 0 ? all : fallback)
+  else if (fallback.length > 0) entries = latestProgressMap(fallback)
   ready = true
   emit()
 }

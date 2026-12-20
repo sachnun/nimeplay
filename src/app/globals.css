@@ -168,6 +168,7 @@ body {
 
 .gloss:not([aria-haspopup]):active,
 .gloss-light:not([aria-haspopup]):active,
+.episode-cell:active,
 :is(button, a):not([aria-haspopup]):active .gloss,
 :is(button, a):not([aria-haspopup]):active .gloss-light {
   animation: buttonPulse 260ms ease-out;
@@ -176,6 +177,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .gloss:not([aria-haspopup]):active,
   .gloss-light:not([aria-haspopup]):active,
+  .episode-cell:active,
   :is(button, a):not([aria-haspopup]):active .gloss,
   :is(button, a):not([aria-haspopup]):active .gloss-light {
     animation: none;

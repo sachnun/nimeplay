@@ -53,7 +53,7 @@ function EpisodeButton({ malId, number, current, ratio, latestEpisode, onnavigat
     <button
       type="button"
       data-current={current ? 'true' : undefined}
-      className={`relative flex items-center justify-center text-sm font-medium tabular-nums py-2.5 rounded-lg transition-colors cursor-pointer select-none touch-manipulation [-webkit-touch-callout:none] ${stateClass}`}
+      className={`relative flex items-center justify-center text-sm font-medium tabular-nums py-2.5 rounded-lg transition-colors cursor-pointer select-none touch-manipulation [-webkit-touch-callout:none] [content-visibility:auto] [contain-intrinsic-size:auto_40px] ${stateClass}`}
       {...handlers}
     >
       {number}

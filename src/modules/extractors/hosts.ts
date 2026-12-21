@@ -219,6 +219,7 @@ export const ABYSS_REFERER = 'https://abyss.to/'
 function upstreamRefererFor(url: string): string | null {
   if (url.includes('vidcache.net')) return 'https://www.yourupload.com/'
   if (url.toLowerCase().includes('nekoclouds.com')) return 'https://nekoclouds.com/'
+  if (url.includes('storages.animein.net')) return 'https://animeinweb.com/'
   if (url.includes('.sssrr.org') || url.includes('.trycloudflare.com')) return ABYSS_REFERER
   return null
 }

@@ -196,6 +196,7 @@ describe('upstreamHeadersFor', () => {
   test('uses host specific referers', () => {
     expect(upstreamHeadersFor('https://vidcache.net/x').Referer).toBe('https://www.yourupload.com/')
     expect(upstreamHeadersFor('https://nekoclouds.com/x').Referer).toBe('https://nekoclouds.com/')
+    expect(upstreamHeadersFor('https://storages.animein.net/video.mp4').Referer).toBe('https://animeinweb.com/')
   })
 
   test('falls back to the url origin', () => {

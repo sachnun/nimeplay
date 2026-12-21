@@ -66,9 +66,6 @@ export function PlayerFallback() {
     <div className="fixed inset-0 z-50 bg-black" role="status" aria-busy="true">
       <span className="sr-only">Memuat pemutar</span>
       <PlayerHeaderSkeleton />
-      <div className="absolute inset-0 flex items-center justify-center">
-        <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/10 animate-pulse" />
-      </div>
       <PlayerControlsSkeleton className="absolute bottom-0 left-0 right-0 z-20" />
     </div>
   )

@@ -29,6 +29,24 @@ export interface PlainOptions {
 
 const DEFAULT_UA = 'okhttp/4.9.0'
 const DEFAULT_TIMEOUT_MS = SCRAPE_TIMEOUT_MS
+const CLOUDFLARE_CHALLENGE = /just a moment|attention required! \| cloudflare|cf-chl|challenge-platform/i
+
+function isCloudflareChallenge(status: number, headers: Record<string, string>, body: string): boolean {
+  if ((headers['cf-mitigated'] ?? '').toLowerCase().includes('challenge')) return true
+  if (status !== 200 && status !== 403 && status !== 429 && status !== 503) return false
+  return CLOUDFLARE_CHALLENGE.test(body)
+}
+
+function withProxyFallback<A>(
+  options: PlainOptions | undefined,
+  attempt: (proxy: boolean | undefined) => Effect.Effect<A, NetError>,
+): Effect.Effect<A, NetError> {
+  const primary = attempt(options?.proxy)
+  if (options?.proxy) return primary
+  return primary.pipe(
+    Effect.catchTag('NetError', error => (error.retryable ? attempt(true) : Effect.fail(error))),
+  )
+}
 
 function fetchVia(url: string, init: RequestInit, proxy?: boolean): Promise<Response> {
   return fetch(proxyUrl(url, proxy), init)
@@ -126,25 +144,39 @@ export class Http extends Context.Service<Http, HttpShape>()('app/Http') {}
 
 const httpShape: HttpShape = {
     html: (url, timeoutMs = SCRAPE_TIMEOUT_MS, options) =>
-      Effect.gen(function* () {
-        const response = yield* runGuarded({
-          url,
-          task: signal => fetchVia(url, { headers: getSpoofHeaders(url, 'navigate'), signal }, options?.proxy),
-          timeoutMs,
-          status: value => value.status,
-        })
-        if (!response.ok) {
-          return yield* Effect.fail(
-            new NetError({
-              host: hostOf(url),
-              status: response.status,
-              message: `HTTP ${response.status}`,
-              retryAfterMs: 0,
-            }),
-          )
-        }
-        return yield* readBody(response)
-      }),
+      withProxyFallback(options, proxy =>
+        Effect.gen(function* () {
+          const response = yield* runGuarded({
+            url,
+            task: signal => fetchVia(url, { headers: getSpoofHeaders(url, 'navigate'), signal }, proxy),
+            timeoutMs,
+            status: value => value.status,
+            attempts: proxy ? undefined : 1,
+          })
+          if (!response.ok) {
+            return yield* Effect.fail(
+              new NetError({
+                host: hostOf(url),
+                status: response.status,
+                message: `HTTP ${response.status}`,
+                retryAfterMs: 0,
+              }),
+            )
+          }
+          const text = yield* readBody(response)
+          if (isCloudflareChallenge(response.status, responseHeaders(response), text)) {
+            return yield* Effect.fail(
+              new NetError({
+                host: hostOf(url),
+                status: 403,
+                message: 'Cloudflare challenge',
+                retryAfterMs: 0,
+              }),
+            )
+          }
+          return text
+        }),
+      ),
 
     form: (url, body, referer, options) =>
       Effect.gen(function* () {
@@ -194,16 +226,32 @@ const httpShape: HttpShape = {
 
     text: (url, options = {}) => {
       const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
-      const target = proxyUrl(url, options.proxy)
       const headers = mergeHeaders(
         { 'user-agent': DEFAULT_UA, accept: 'application/json, */*' },
         options.headers,
       )
-      return runGuarded({
-        url,
-        task: signal => readText(target, headers, signal),
-        timeoutMs,
-        status: value => value.status,
+      return withProxyFallback(options, proxy => {
+        const target = proxyUrl(url, proxy)
+        return runGuarded({
+          url,
+          task: signal => readText(target, headers, signal),
+          timeoutMs,
+          status: value => value.status,
+          attempts: proxy ? undefined : 1,
+        }).pipe(
+          Effect.flatMap(value =>
+            isCloudflareChallenge(value.status, value.headers, value.text)
+              ? Effect.fail(
+                  new NetError({
+                    host: hostOf(url),
+                    status: 403,
+                    message: 'Cloudflare challenge',
+                    retryAfterMs: 0,
+                  }),
+                )
+              : Effect.succeed(value),
+          ),
+        )
       }).pipe(Effect.catchTag('NetError', () => Effect.succeed(null)))
     },
 

@@ -21,6 +21,14 @@ export function isInteractiveTarget(target: EventTarget | null): boolean {
   return Boolean(element.closest?.('a, button, [role="button"], [role="slider"]'))
 }
 
+export function isHiddenSeekBarActive(
+  controlsVisible: boolean,
+  hasSeekIndicator: boolean,
+  overlayDragging: boolean,
+): boolean {
+  return overlayDragging || (hasSeekIndicator && !controlsVisible)
+}
+
 export function controlsIdleMs(): number {
   if (typeof window === 'undefined') return CONTROLS_IDLE_MS
   return window.matchMedia('(hover: none) and (pointer: coarse)').matches ? MOBILE_CONTROLS_IDLE_MS : CONTROLS_IDLE_MS

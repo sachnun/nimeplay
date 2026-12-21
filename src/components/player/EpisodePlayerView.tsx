@@ -2,33 +2,16 @@
 
 import { ChevronsLeft, ChevronsRight, FastForward, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
-import type { EpisodePlayerProps, SkipTime } from '@/shared/types/player'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import type { EpisodePlayerProps } from '@/shared/types/player'
 import { EpisodePlayerController } from '@/player/episode-player-controller'
 import { SPEED_BOOST_RATE } from '@/player/gestures'
+import { isHiddenSeekBarActive } from '@/player/interaction'
 import { BottomControls } from '@/components/player/BottomControls'
 import { EpisodeDrawer } from '@/components/player/EpisodeDrawer'
 import { LoadingShell } from '@/components/player/LoadingShell'
-import { ProgressTrack } from '@/components/player/ProgressTrack'
+import { SeekBar } from '@/components/player/SeekBar'
 import { TopBar } from '@/components/player/TopBar'
-
-function MiniProgressBar({ player, skipTimes }: { player: EpisodePlayerController; skipTimes: SkipTime[] }) {
-  const { bufferedPct, duration, progress } = useSyncExternalStore(
-    player.subscribeProgress,
-    player.getProgressSnapshot,
-    player.getProgressSnapshot,
-  )
-  return (
-    <ProgressTrack
-      bufferedPct={bufferedPct}
-      duration={duration}
-      progress={progress}
-      sizeClass="h-1"
-      skipTimes={skipTimes}
-      thumbClass="opacity-100"
-    />
-  )
-}
 
 export function EpisodePlayerView({ malId, episodeNumber, episode, episodes, animeTitle, animeThumbnail }: EpisodePlayerProps) {
   const router = useRouter()
@@ -42,6 +25,9 @@ export function EpisodePlayerView({ malId, episodeNumber, episode, episodes, ani
     [malId, episodeNumber, episode, episodes, animeTitle, animeThumbnail, router],
   )
   const state = useSyncExternalStore(player.subscribe, player.getSnapshot, player.getSnapshot)
+  const [overlayDragging, setOverlayDragging] = useState(false)
+  const overlayActive =
+    state.showNative && isHiddenSeekBarActive(state.controlsVisible, Boolean(state.seekIndicator), overlayDragging)
   const setContainer = useCallback((el: HTMLDivElement | null) => player.setContainer(el), [player])
   const setVideo = useCallback((el: HTMLVideoElement | null) => player.setVideo(el), [player])
   useEffect(() => {
@@ -130,13 +116,23 @@ export function EpisodePlayerView({ malId, episodeNumber, episode, episodes, ani
 
       {state.showNative ? (
         <div
-          className={`absolute inset-x-4 md:inset-x-8 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[16] h-1 pointer-events-none transition-opacity duration-200 ${
-            state.seekIndicator && !state.controlsVisible ? 'opacity-100' : 'opacity-0'
+          className={`absolute inset-x-0 bottom-0 z-[21] px-4 md:px-8 pb-4 [@media_(hover:none)_and_(pointer:coarse)]:pb-[max(1rem,env(safe-area-inset-bottom))] pointer-events-none transition-opacity duration-200 ${
+            overlayActive ? 'opacity-100' : 'opacity-0'
           }`}
-          aria-hidden
+          aria-hidden={!overlayActive}
+          inert={!overlayActive}
         >
-          <div className="relative w-full h-full">
-            <MiniProgressBar player={player} skipTimes={state.skipTimes} />
+          <div className="relative">
+            <div className={overlayActive ? 'pointer-events-auto' : 'pointer-events-none'}>
+              <SeekBar
+                alwaysShowThumb
+                isSeeking={state.isSeeking}
+                onDragChange={setOverlayDragging}
+                player={player}
+                skipTimes={state.skipTimes}
+              />
+            </div>
+            <div className="h-9" aria-hidden />
           </div>
         </div>
       ) : null}
@@ -233,6 +229,7 @@ export function EpisodePlayerView({ malId, episodeNumber, episode, episodes, ani
           controlsVisible={state.controlsVisible}
           currentEpisodeNum={state.currentEpisodeNum}
           episodeCount={episodes.length}
+          hideSeekBar={overlayDragging}
           isFullscreen={state.isFullscreen}
           isMuted={state.isMuted}
           isPlaying={state.isPlaying}

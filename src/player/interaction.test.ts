@@ -7,6 +7,7 @@ import {
   controlsIdleMs,
   getSwipeDirection,
   getZone,
+  isHiddenSeekBarActive,
   isInCenterHitbox,
   isInteractiveTarget,
   lockPlayerOrientation,
@@ -58,6 +59,19 @@ describe('isInteractiveTarget', () => {
   test('ignores plain elements and null', () => {
     expect(isInteractiveTarget(null)).toBe(false)
     expect(isInteractiveTarget(element({}))).toBe(false)
+  })
+})
+
+describe('isHiddenSeekBarActive', () => {
+  test('shows after a seek gesture while controls are hidden', () => {
+    expect(isHiddenSeekBarActive(false, true, false)).toBe(true)
+    expect(isHiddenSeekBarActive(false, false, false)).toBe(false)
+    expect(isHiddenSeekBarActive(true, true, false)).toBe(false)
+  })
+
+  test('stays active while dragging even when controls become visible', () => {
+    expect(isHiddenSeekBarActive(true, false, true)).toBe(true)
+    expect(isHiddenSeekBarActive(false, false, true)).toBe(true)
   })
 })
 

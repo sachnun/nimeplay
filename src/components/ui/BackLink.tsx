@@ -29,5 +29,5 @@ export function BackLink({ href, onClick, ...props }: BackLinkProps) {
     router.back()
   }
 
-  return <Link href={href} prefetch={false} onClick={handleClick} {...props} />
+  return <Link href={href} replace prefetch={false} onClick={handleClick} {...props} />
 }

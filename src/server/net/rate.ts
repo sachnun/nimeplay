@@ -95,8 +95,8 @@ class NetGuard {
   constructor(options: NetGuardOptions = {}) {
     this.options = {
       perHost: positive(options.perHost, 3),
-      breakerThreshold: positive(options.breakerThreshold, 6),
-      breakerOpenMs: positive(options.breakerOpenMs, 3 * 60 * 1000),
+      breakerThreshold: positive(options.breakerThreshold, 12),
+      breakerOpenMs: positive(options.breakerOpenMs, 60 * 1000),
       retryAttempts: positive(options.retryAttempts, 3),
       retryBaseMs: positive(options.retryBaseMs, 400),
       retryCapMs: positive(options.retryCapMs, 8000),
@@ -237,7 +237,8 @@ class NetGuard {
 
 const netGuard = new NetGuard({
   perHost: 3,
-  breakerThreshold: 6,
+  breakerThreshold: 12,
+  breakerOpenMs: 60 * 1000,
   retryAttempts: 3,
 })
 

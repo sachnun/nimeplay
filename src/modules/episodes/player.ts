@@ -58,7 +58,9 @@ async function loadResolvedEpisode(
   let scrapedAny = false
 
   for (const candidate of resolved.candidates) {
-    const scraped = await runApp(loadScrapedEpisode(candidate.episodeSlug))
+    const scraped = await runApp(
+      loadScrapedEpisode(candidate.episodeSlug).pipe(Effect.catchTag('NetError', () => Effect.succeed(null))),
+    )
     if (!scraped) continue
     scrapedAny = true
     if (scraped.mirrors.length === 0) continue

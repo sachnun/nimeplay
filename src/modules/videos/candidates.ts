@@ -1,7 +1,8 @@
-import { Effect } from 'effect'
+import { Effect, Result } from 'effect'
 import { and, eq } from 'drizzle-orm'
 import { animeSources, episodes } from '@/server/db/schema'
 import { db } from '@/server/db/client'
+import type { NetError } from '@/server/net/rate'
 import { sourcePriority } from '@/shared/utils/mirror'
 import { qualityRank } from '@/shared/utils/quality'
 import { loadScrapedEpisode } from '@/modules/episodes/scraped'
@@ -52,20 +53,36 @@ function orderCandidates(candidates: VideoCandidate[], episodeOrder: Map<number,
   )
 }
 
+export interface CollectedVideoCandidates {
+  candidates: VideoCandidate[]
+  scrapeError: NetError | null
+}
+
 export async function collectVideoCandidates(
   episodeRefs: VideoEpisodeRef[],
   limit = candidateLimit(),
-): Promise<VideoCandidate[]> {
-  if (episodeRefs.length === 0) return []
+): Promise<CollectedVideoCandidates> {
+  if (episodeRefs.length === 0) return { candidates: [], scrapeError: null }
   const episodeOrder = new Map(episodeRefs.map((episodeRef, index) => [episodeRef.id, index]))
   const scraped = await runApp(
-    Effect.forEach(episodeRefs, episodeRef => loadScrapedEpisode(episodeRef.slug), { concurrency: 3 }),
+    Effect.forEach(
+      episodeRefs,
+      episodeRef => loadScrapedEpisode(episodeRef.slug).pipe(Effect.result),
+      { concurrency: 3 },
+    ),
   )
   const seen = new Set<string>()
   const candidates: VideoCandidate[] = []
-  scraped.forEach((entry, index) => {
+  let scrapeError: NetError | null = null
+  scraped.forEach((result, index) => {
     const episodeRef = episodeRefs[index]
-    if (!entry || !episodeRef) return
+    if (!episodeRef) return
+    if (Result.isFailure(result)) {
+      scrapeError ??= result.failure
+      return
+    }
+    const entry = result.success
+    if (!entry) return
     for (const mirror of entry.mirrors) {
       for (const source of mirror.sources) {
         const key = `${episodeRef.id}:${source.name}:${source.dataContent}`
@@ -82,5 +99,5 @@ export async function collectVideoCandidates(
       }
     }
   })
-  return orderCandidates(candidates, episodeOrder).slice(0, limit)
+  return { candidates: orderCandidates(candidates, episodeOrder).slice(0, limit), scrapeError }
 }

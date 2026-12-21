@@ -102,7 +102,7 @@ describe('runGuarded', () => {
       calls++
       return fakeResponse(503)
     }
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 12; i++) {
       await Effect.runPromiseExit(
         runGuarded({ url: `${host}/a`, task, timeoutMs: 1000, status: r => r.status, attempts: 1 }),
       )
@@ -170,7 +170,7 @@ describe('runGuarded', () => {
   })
 
   test('keeps separate breakers per host', async () => {
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 12; i++) {
       await Effect.runPromiseExit(
         runGuarded({ url: 'https://host-a.test/a', task: failing, timeoutMs: 1000, status: r => r.status, attempts: 1 }),
       )

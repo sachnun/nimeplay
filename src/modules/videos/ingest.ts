@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { resolveDirectSource, type DirectSource } from '@/modules/media/prepare'
 import { runApp } from '@/server/runtime'
-import { collectVideoCandidates, resolveVideoEpisodes } from './candidates'
+import { collectVideoCandidates, resolveVideoEpisodes, type VideoCandidate } from './candidates'
 import { downloadVideo, type DownloadedVideo } from './download'
 import { ffprobeFile } from './ffprobe'
 import { compareProbes, type VideoProbe } from './probe'
@@ -51,7 +51,7 @@ async function resolveSource(dataContent: string): Promise<DirectSource | null> 
 }
 
 async function pickBestCandidate(
-  candidates: Awaited<ReturnType<typeof collectVideoCandidates>>,
+  candidates: VideoCandidate[],
   dir: string,
 ): Promise<{ best: ProbedCandidate; attempts: number }> {
   let best: ProbedCandidate | null = null
@@ -89,8 +89,8 @@ export async function runVideoIngest(input: VideoIngestInput): Promise<VideoInge
 
   const dir = await mkdtemp(join(tmpdir(), 'nimeplay-video-'))
   try {
-    const candidates = await collectVideoCandidates(episodes)
-    if (candidates.length === 0) throw new Error('no video candidates found')
+    const { candidates, scrapeError } = await collectVideoCandidates(episodes)
+    if (candidates.length === 0) throw scrapeError ?? new Error('no video candidates found')
     const { best, attempts } = await pickBestCandidate(candidates, dir)
     const authData = uploadAuthData()
     const fileName = `anime-${input.animeId}-ep-${input.episodeNumber}.${best.file.extension}`

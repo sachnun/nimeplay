@@ -354,6 +354,36 @@ describe('GestureController taps and long press', () => {
     expect(state.isFullscreen).toBe(false)
   })
 
+  test('handles fullscreen swipes on the loading overlay', () => {
+    const { calls, gestures, state } = setup()
+
+    gestures.handleFullscreenSwipeStart(touchStart(50, 80))
+    gestures.handleFullscreenSwipeMove(touchMove(50, 20))
+    gestures.handleFullscreenSwipeEnd(touchEnd(50, 20))
+    expect(calls.fullscreen).toBe(1)
+    expect(state.isFullscreen).toBe(true)
+
+    gestures.handleFullscreenSwipeStart(touchStart(50, 20))
+    gestures.handleFullscreenSwipeMove(touchMove(50, 90))
+    gestures.handleFullscreenSwipeEnd(touchEnd(50, 90))
+    expect(calls.exitFullscreen).toBe(1)
+    expect(state.isFullscreen).toBe(false)
+  })
+
+  test('ignores horizontal and short swipes on the loading overlay', () => {
+    const { calls, gestures } = setup()
+
+    gestures.handleFullscreenSwipeStart(touchStart(20, 50))
+    gestures.handleFullscreenSwipeMove(touchMove(90, 55))
+    gestures.handleFullscreenSwipeEnd(touchEnd(90, 55))
+    gestures.handleFullscreenSwipeStart(touchStart(50, 50))
+    gestures.handleFullscreenSwipeMove(touchMove(50, 80))
+    gestures.handleFullscreenSwipeEnd(touchEnd(50, 80))
+
+    expect(calls.fullscreen).toBe(0)
+    expect(calls.exitFullscreen).toBe(0)
+  })
+
   test('ignores short drags and taps after a swipe', () => {
     const { calls, controls, gestures } = setup()
 

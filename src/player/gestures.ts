@@ -58,6 +58,11 @@ export class GestureController {
   private touchLastX = 0
   private touchLastY = 0
   private touchMoved = false
+  private swipeTracking = false
+  private swipeStartX = 0
+  private swipeStartY = 0
+  private swipeLastX = 0
+  private swipeLastY = 0
   private mouseDown = false
   private mouseDownZone: TapZone = 'center'
   private mouseDownInCenterHitbox = false
@@ -186,6 +191,42 @@ export class GestureController {
     this.handleZoneTap(this.touchDownZone, this.touchInCenterHitbox)
   }
 
+  handleFullscreenSwipeStart = (event: ReactTouchEvent<HTMLElement>): void => {
+    if (event.touches.length !== 1) {
+      this.swipeTracking = false
+      return
+    }
+    const touch = event.touches[0]
+    if (!touch) return
+    this.swipeStartX = touch.clientX
+    this.swipeStartY = touch.clientY
+    this.swipeLastX = touch.clientX
+    this.swipeLastY = touch.clientY
+    this.swipeTracking = true
+  }
+
+  handleFullscreenSwipeMove = (event: ReactTouchEvent<HTMLElement>): void => {
+    if (!this.swipeTracking || event.touches.length !== 1) return
+    const touch = event.touches[0]
+    if (!touch) return
+    this.swipeLastX = touch.clientX
+    this.swipeLastY = touch.clientY
+  }
+
+  handleFullscreenSwipeEnd = (event: ReactTouchEvent<HTMLElement>): void => {
+    if (!this.swipeTracking) return
+    this.swipeTracking = false
+    const touch = event.changedTouches[0]
+    const endX = touch ? touch.clientX : this.swipeLastX
+    const endY = touch ? touch.clientY : this.swipeLastY
+    if (this.handleVerticalSwipe(endX - this.swipeStartX, endY - this.swipeStartY) && event.cancelable)
+      event.preventDefault()
+  }
+
+  handleFullscreenSwipeCancel = (): void => {
+    this.swipeTracking = false
+  }
+
   handleVideoTouchCancel = (): void => {
     this.touchTracking = false
     this.speedCancelTimer()
@@ -255,6 +296,7 @@ export class GestureController {
     this.clearPendingTap()
     this.touchTracking = false
     this.touchMoved = false
+    this.swipeTracking = false
     this.mouseDown = false
     this.mousePointerId = null
     this.speedClear()

@@ -655,6 +655,22 @@ export class EpisodePlayerController {
     this.gestures.handleVideoTouchCancel()
   }
 
+  handleLoadingTouchStart = (event: ReactTouchEvent<HTMLElement>): void => {
+    this.gestures.handleFullscreenSwipeStart(event)
+  }
+
+  handleLoadingTouchMove = (event: ReactTouchEvent<HTMLElement>): void => {
+    this.gestures.handleFullscreenSwipeMove(event)
+  }
+
+  handleLoadingTouchEnd = (event: ReactTouchEvent<HTMLElement>): void => {
+    this.gestures.handleFullscreenSwipeEnd(event)
+  }
+
+  handleLoadingTouchCancel = (): void => {
+    this.gestures.handleFullscreenSwipeCancel()
+  }
+
   handleVideoPointerDown = (event: ReactPointerEvent<HTMLElement>): void => {
     this.gestures.handleVideoPointerDown(event)
   }

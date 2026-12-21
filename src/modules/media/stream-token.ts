@@ -13,6 +13,7 @@ interface StreamLink {
   url: string
   headers?: Record<string, string>
   megaKey?: string
+  gphoto?: boolean
   expires: number
 }
 
@@ -38,11 +39,13 @@ export async function createStreamToken(
   headers?: Record<string, string>,
   megaKey?: string,
   ttlMs: number = TTL_MS,
+  gphoto = false,
 ): Promise<string> {
   if (!url) throw new Error('stream token needs a url')
   const link: StreamLink = { url, expires: Date.now() + ttlMs }
   if (headers && Object.keys(headers).length > 0) link.headers = headers
   if (megaKey) link.megaKey = megaKey
+  if (gphoto) link.gphoto = true
 
   const plaintext = new TextEncoder().encode(JSON.stringify({ v: TOKEN_VERSION, ...link }))
   return toBase64Url(await sealGcm(await tokenKey(), plaintext))
@@ -61,6 +64,7 @@ export async function readStreamToken(token: string): Promise<StreamLink | null>
       expires: decoded.expires,
       ...(decoded.headers ? { headers: decoded.headers } : {}),
       ...(decoded.megaKey ? { megaKey: decoded.megaKey } : {}),
+      ...(decoded.gphoto ? { gphoto: true } : {}),
     }
   } catch {
     return null

@@ -2,7 +2,7 @@ import { warn, ok } from '@/server/logger'
 
 const GITHUB_API = 'https://api.github.com'
 const REPO = 'sachnun/nimeplay'
-const WORKFLOW = 'cron.yml'
+const WORKFLOW = 'ingest.yml'
 const REF = 'main'
 const DEFAULT_ATTEMPTS = 3
 const RETRY_DELAY_MS = 5_000

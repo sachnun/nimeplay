@@ -9,10 +9,12 @@ import { parseEpisodeDate } from '@/modules/sources/shared'
 import type { AniList } from '@/modules/metadata/anilist'
 import type { Http } from '@/server/net/http'
 import type { AnimeSource, ScrapedAnimeDetail } from '@/modules/sources/types'
-import { backfillCompleted, syncOngoingCatalog } from './catalog'
+import { backfillCompleted, syncOngoingCatalog, type BackfillOptions } from './catalog'
 export { backfillMissingRelations } from './relations'
+export type { BackfillOptions } from './catalog'
 import { getSourceRow, refreshCanonicalMetadata } from './anime-persistence'
 import { syncAnimeAggregate, upsertEpisodes } from './episode-persistence'
+import { enqueueFreshVideosForAnime } from '@/modules/videos/queue'
 import { animeRelationsSynced, refreshCanonicalRelations } from './relation-persistence'
 import { resolveSourceMetadata } from './resolve'
 import { releaseSyncLock, tryAcquireSync } from './sync-lock'
@@ -95,7 +97,10 @@ function syncLinked(
     const linkedAnimeId = sourceRow.animeId
     if (!linkedAnimeId) {
       const animeId = yield* resolveSourceMetadata(sourceRow, source, detail)
-      if (animeId) yield* Effect.promise(() => syncAnimeAggregate(animeId))
+      if (animeId) {
+        yield* Effect.promise(() => syncAnimeAggregate(animeId))
+        yield* Effect.promise(() => enqueueFreshVideosForAnime(animeId))
+      }
       return
     }
     if (!sourceRow.metadataSyncedAt) {
@@ -108,6 +113,7 @@ function syncLinked(
     }
     yield* Effect.promise(() => markNewEpisode(linkedAnimeId, maxInDetail))
     yield* Effect.promise(() => syncAnimeAggregate(linkedAnimeId))
+    yield* Effect.promise(() => enqueueFreshVideosForAnime(linkedAnimeId))
   })
 }
 
@@ -144,12 +150,15 @@ export function runOngoingSync(): Effect.Effect<void, never, Http> {
   })
 }
 
-export function runBackfill(sourceId: string): Effect.Effect<void, never, Http> {
+export function runBackfill(
+  sourceId: string,
+  options: BackfillOptions = {},
+): Effect.Effect<void, never, Http> {
   return Effect.gen(function* () {
     const source = getSources().find(item => item.id === sourceId)
     if (!source) return
     if (!(yield* tryAcquireSync(`backfill:${sourceId}`))) return
-    yield* backfillCompleted(source).pipe(
+    yield* backfillCompleted(source, options).pipe(
       Effect.tap(result =>
         result.registered > 0 ? Effect.sync(() => ok(`[backfill] ${sourceId}: +${result.registered}`)) : Effect.void,
       ),

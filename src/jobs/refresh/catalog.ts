@@ -10,11 +10,12 @@ import type { AnimeSource, ScrapedListPage, SourceEffect } from '@/modules/sourc
 import { syncAnimeAggregate } from './episode-persistence'
 import { getAppState, setAppState } from './app-state-store'
 import { chunkValues } from '@/shared/utils/chunk'
+import { sanitizeErrorMessage } from '@/modules/videos/errors'
 
 function logFailure(label: string, error: unknown): Effect.Effect<void> {
   return Effect.sync(() =>
     warn(`[catalog] ${label} failed`, {
-      error: error instanceof Error ? error.message : String(error),
+      error: sanitizeErrorMessage(error),
     }),
   )
 }
@@ -66,7 +67,14 @@ async function registerOngoingCards(
   for (const animeId of touched) await syncAnimeAggregate(animeId)
 }
 
-export function backfillCompleted(source: AnimeSource): Effect.Effect<{ pages: number; registered: number }, never, Http> {
+export interface BackfillOptions {
+  deadlineAt?: number
+}
+
+export function backfillCompleted(
+  source: AnimeSource,
+  options: BackfillOptions = {},
+): Effect.Effect<{ pages: number; registered: number }, never, Http> {
   return Effect.gen(function* () {
     const key = `backfill:${source.id}`
     const cursor = yield* Effect.promise(() => getAppState(key))
@@ -77,6 +85,7 @@ export function backfillCompleted(source: AnimeSource): Effect.Effect<{ pages: n
     let pages = 0
     let registered = 0
     while (page <= totalPages) {
+      if (options.deadlineAt !== undefined && Date.now() >= options.deadlineAt) break
       const result = yield* attempt(`${source.id} completed page ${page}`, source.completedFresh(page))
       if (result === null) break
       pages++

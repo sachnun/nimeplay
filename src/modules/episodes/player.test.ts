@@ -1,0 +1,90 @@
+import { Effect } from 'effect'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+
+const state = vi.hoisted(() => ({
+  resolveEpisode: vi.fn(),
+  getEpisodeNumbers: vi.fn(),
+  loadScrapedEpisode: vi.fn(),
+  resolveStreamFromMirrors: vi.fn(),
+  findReadyVideo: vi.fn(),
+  gphotoPlayPath: vi.fn(),
+}))
+
+vi.mock('@/modules/episodes/queries', () => ({
+  resolveEpisode: state.resolveEpisode,
+  getEpisodeNumbers: state.getEpisodeNumbers,
+}))
+vi.mock('@/modules/episodes/scraped', () => ({ loadScrapedEpisode: state.loadScrapedEpisode }))
+vi.mock('@/modules/media/stream-resolve', () => ({ resolveStreamFromMirrors: state.resolveStreamFromMirrors }))
+vi.mock('@/modules/media/stream', () => ({ gphotoPlayPath: state.gphotoPlayPath }))
+vi.mock('@/modules/videos/store', () => ({ findReadyVideo: state.findReadyVideo }))
+vi.mock('@/server/runtime', async () => {
+  const effect = await import('effect')
+  return {
+    runApp: (value: unknown) => effect.Effect.runPromise(value as never),
+  }
+})
+
+const { getEpisodeInfo, getEpisodeStream } = await import('./player')
+
+const resolved = {
+  animeId: 7,
+  anime: { title: 'Anime', thumbnail: 'thumb' },
+  candidates: [{ episodeSlug: 'otakudesu:ep-1', source: 'otakudesu' }],
+}
+
+const scraped = {
+  title: 'Episode 1',
+  animeSlug: 'anime',
+  animeTitle: 'Anime',
+  mirrors: [{ quality: '720p', sources: [{ name: 'mega', dataContent: 'ref' }] }],
+  episodeNav: [],
+  thumbnail: '',
+}
+
+const mirrorStream = { playUrl: '/media/stream/mirror.m3u8', kind: 'hls' as const, quality: '720p' }
+const readyVideo = {
+  gphotoMediaKey: 'key-123',
+  gphotoContentVersion: 3,
+  qualityLabel: '1080p',
+  height: 1080,
+}
+
+describe('player episode resolution', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    state.resolveEpisode.mockResolvedValue(resolved)
+    state.getEpisodeNumbers.mockResolvedValue([1, 2])
+    state.loadScrapedEpisode.mockReturnValue(Effect.succeed(scraped))
+    state.resolveStreamFromMirrors.mockReturnValue(Effect.succeed(mirrorStream))
+    state.findReadyVideo.mockResolvedValue(readyVideo)
+    state.gphotoPlayPath.mockResolvedValue('/media/stream/gphoto.m3u8')
+  })
+
+  test('prefers a ready gphoto video over live mirrors', async () => {
+    await expect(getEpisodeInfo(1, 1)).resolves.toMatchObject({
+      anime: { malId: 1, title: 'Anime' },
+      episode: { qualities: ['1080p'] },
+    })
+    await expect(getEpisodeStream(1, 1, '1080p')).resolves.toEqual({
+      playUrl: '/media/stream/gphoto.m3u8',
+      kind: 'hls',
+      quality: '1080p',
+    })
+    expect(state.gphotoPlayPath).toHaveBeenCalledWith('key-123', 3)
+    expect(state.loadScrapedEpisode).not.toHaveBeenCalled()
+  })
+
+  test('scrapes mirrors live when forceMirror is requested', async () => {
+    await expect(getEpisodeStream(1, 1, '1080p', { forceMirror: true })).resolves.toEqual(mirrorStream)
+    expect(state.findReadyVideo).not.toHaveBeenCalled()
+    expect(state.gphotoPlayPath).not.toHaveBeenCalled()
+    expect(state.loadScrapedEpisode).toHaveBeenCalledWith('otakudesu:ep-1')
+  })
+
+  test('uses live mirrors when no gphoto video is ready', async () => {
+    state.findReadyVideo.mockResolvedValue(null)
+    await expect(getEpisodeStream(1, 1, '720p')).resolves.toEqual(mirrorStream)
+    expect(state.resolveStreamFromMirrors).toHaveBeenCalledWith(scraped.mirrors, '720p')
+  })
+})

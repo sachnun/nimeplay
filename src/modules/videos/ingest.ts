@@ -1,0 +1,111 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { resolveDirectSource, type DirectSource } from '@/modules/media/prepare'
+import { runApp } from '@/server/runtime'
+import { collectVideoCandidates, resolveVideoEpisodes } from './candidates'
+import { downloadVideo, type DownloadedVideo } from './download'
+import { ffprobeFile } from './ffprobe'
+import { compareProbes, type VideoProbe } from './probe'
+import { markVideoFailed, markVideoProcessing, markVideoReady } from './store'
+import { uploadVideoFile } from '@/modules/gphoto/upload'
+import { sanitizeErrorMessage } from './errors'
+
+export interface VideoIngestInput {
+  animeId: number
+  episodeNumber: number
+  episodeId?: number | null
+}
+
+export interface VideoIngestResult {
+  mediaKey: string
+  probe: VideoProbe
+  skipped: boolean
+  attempts: number
+}
+
+interface ProbedCandidate {
+  file: DownloadedVideo
+  probe: VideoProbe
+  candidate: string
+}
+
+function errorMessage(error: unknown): string {
+  return sanitizeErrorMessage(error)
+}
+
+function uploadAuthData(): string {
+  const value = process.env.GPHOTO_AUTH_DATA ?? ''
+  if (!value.trim()) throw new Error('GPHOTO_AUTH_DATA is not set')
+  return value
+}
+
+async function resolveSource(dataContent: string): Promise<DirectSource | null> {
+  try {
+    const source = await runApp(resolveDirectSource(dataContent))
+    if (!source.ok || !source.url || !source.kind) return null
+    return source
+  } catch {
+    return null
+  }
+}
+
+async function pickBestCandidate(
+  candidates: Awaited<ReturnType<typeof collectVideoCandidates>>,
+  dir: string,
+): Promise<{ best: ProbedCandidate; attempts: number }> {
+  let best: ProbedCandidate | null = null
+  let attempts = 0
+  let lastError = 'no playable video candidate'
+  for (let index = 0; index < candidates.length; index += 1) {
+    const candidate = candidates[index]
+    if (!candidate) continue
+    const source = await resolveSource(candidate.dataContent)
+    if (!source) continue
+    let file: DownloadedVideo | null = null
+    try {
+      attempts += 1
+      file = await downloadVideo(source, dir, index)
+      const probe = await ffprobeFile(file.path)
+      if (!best || compareProbes(probe, best.probe) > 0) {
+        if (best) await rm(best.file.path, { force: true }).catch(() => {})
+        best = { file, probe, candidate: candidate.name }
+      } else {
+        await rm(file.path, { force: true }).catch(() => {})
+      }
+    } catch (error) {
+      lastError = errorMessage(error)
+      if (file) await rm(file.path, { force: true }).catch(() => {})
+    }
+  }
+  if (!best) throw new Error(lastError)
+  return { best, attempts }
+}
+
+export async function runVideoIngest(input: VideoIngestInput): Promise<VideoIngestResult> {
+  const episodes = await resolveVideoEpisodes(input.animeId, input.episodeNumber)
+  const episodeId = episodes[0]?.id ?? input.episodeId ?? null
+  await markVideoProcessing(input.animeId, input.episodeNumber, episodeId)
+
+  const dir = await mkdtemp(join(tmpdir(), 'nimeplay-video-'))
+  try {
+    const candidates = await collectVideoCandidates(episodes)
+    if (candidates.length === 0) throw new Error('no video candidates found')
+    const { best, attempts } = await pickBestCandidate(candidates, dir)
+    const authData = uploadAuthData()
+    const fileName = `anime-${input.animeId}-ep-${input.episodeNumber}.${best.file.extension}`
+    const uploaded = await uploadVideoFile(best.file.path, { authData, fileName })
+    await markVideoReady(input.animeId, input.episodeNumber, episodeId, uploaded.mediaKey, best.probe)
+    return {
+      mediaKey: uploaded.mediaKey,
+      probe: best.probe,
+      skipped: uploaded.skipped,
+      attempts,
+    }
+  } catch (error) {
+    await markVideoFailed(input.animeId, input.episodeNumber, episodeId, errorMessage(error)).catch(() => {})
+    throw error
+  } finally {
+    await rm(dir, { recursive: true, force: true }).catch(() => {})
+  }
+}

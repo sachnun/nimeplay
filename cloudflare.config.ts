@@ -33,6 +33,7 @@ export default defineConfig({
       AWS_ENDPOINT_URL_S3: bindings.secret(),
       AWS_REGION: bindings.secret(),
       STREAM_TOKEN_SECRET: bindings.secret(),
+      GPHOTO_AUTH_DATA: bindings.secret(),
       GITHUB_CRON_TOKEN: bindings.secret(),
       STREAM_RATE_LIMIT: bindings.rateLimit({ namespace: '1001', simple: { limit: 600, period: 60 } }),
     },

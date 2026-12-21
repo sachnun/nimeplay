@@ -98,6 +98,7 @@ export class EpisodePlayerController {
   private readonly keys: (event: KeyboardEvent) => void
   private readonly resolution: EpisodeSourceResolver
   private autoPlayOnLoad = true
+  private mirrorFallback = false
   private resetEpoch = 0
   private resetSettled: Promise<void> | null = null
   private skipFetched = false
@@ -113,7 +114,12 @@ export class EpisodePlayerController {
     this.currentEpisodeNum = props.episodeNumber
     this.resolution = new EpisodeSourceResolver({
       qualities: () => this.episode.qualities,
-      fetchStream: quality => fetchEpisodeStream(this.props.malId, this.currentEpisodeNum, quality),
+      fetchStream: quality =>
+        fetchEpisodeStream(this.props.malId, this.currentEpisodeNum, quality, this.mirrorFallback),
+      fetchFallback: quality => {
+        this.mirrorFallback = true
+        return fetchEpisodeStream(this.props.malId, this.currentEpisodeNum, quality, true)
+      },
       applyStream: stream => this.activateDirectUrl(stream?.playUrl, stream?.kind ?? null),
       showNative: () => this.showNative,
       videoCurrentTime: () => this.videoRef?.currentTime ?? 0,
@@ -512,6 +518,7 @@ export class EpisodePlayerController {
 
   private loadEpisodeSource(): void {
     if (typeof window === 'undefined') return
+    this.mirrorFallback = false
     const def = findDefaultQuality(this.episode) ?? this.qualityLevels[0]
     if (!def) {
       this.resolving = false
@@ -539,6 +546,7 @@ export class EpisodePlayerController {
       void this.hydrateEpisodeSources()
       return
     }
+    this.mirrorFallback = false
     const def = findDefaultQuality(this.episode) ?? this.qualityLevels[0]
     if (!def) return
     void this.resolution.play(def)
@@ -553,6 +561,7 @@ export class EpisodePlayerController {
     this.directKind = null
     this.autoPlayOnLoad = shouldAutoPlay
     this.progressTracker.resumeTime = 0
+    this.mirrorFallback = false
     this.resolution.resetCache()
     this.videoAttachment.detach()
     const video = this.videoRef

@@ -12,6 +12,7 @@ const RESTARTING_MESSAGE = LOADING_RESTART
 export interface ResolutionHost {
   qualities(): string[]
   fetchStream(quality: string): Promise<EpisodeStream | null>
+  fetchFallback?(quality: string): Promise<EpisodeStream | null>
   applyStream(stream: EpisodeStream | null): boolean
   showNative(): boolean
   videoCurrentTime(): number
@@ -61,6 +62,8 @@ export class EpisodeSourceResolver {
 
   triggerFallback(): void {
     if (this.host.videoCurrentTime() > 0) return
+    this.cachedStream = null
+    this.cachedQuality = null
     this.fallbackFn?.()
   }
 
@@ -171,6 +174,29 @@ export class EpisodeSourceResolver {
     return this.resolveCandidateList(candidates, fallbackIdx, sessionId)
   }
 
+  private async tryFallbackQuality(quality: string, sessionId: number): Promise<boolean> {
+    if (!this.host.fetchFallback || !this.isCurrentSession(sessionId)) return false
+    try {
+      const stream = await this.host.fetchFallback(quality)
+      if (!this.isCurrentSession(sessionId)) return false
+      if (!stream) return false
+      this.cachedStream = stream
+      this.cachedQuality = quality
+      return this.host.applyStream(stream)
+    } catch {
+      return false
+    }
+  }
+
+  private async resolveFallbackList(candidates: string[], sessionId: number): Promise<boolean> {
+    if (!this.host.fetchFallback) return false
+    for (const quality of candidates) {
+      if (!this.isCurrentSession(sessionId)) return false
+      if (await this.tryFallbackQuality(quality, sessionId)) return true
+    }
+    return false
+  }
+
   private installFallbackHandler(
     candidates: string[],
     sessionId: number,
@@ -186,6 +212,15 @@ export class EpisodeSourceResolver {
           this.host.setResolving(true)
           this.host.clearStream()
           this.host.emit()
+
+          if (await this.resolveFallbackList(candidates, sessionId)) {
+            setFallbackIdx(candidates.length)
+            if (!this.isCurrentSession(sessionId)) return
+            this.host.setResolving(false)
+            this.host.emit()
+            return
+          }
+          if (!this.isCurrentSession(sessionId)) return
 
           const result = await this.resolveCandidateList(candidates, getFallbackIdx(), sessionId)
           setFallbackIdx(result.nextIndex)

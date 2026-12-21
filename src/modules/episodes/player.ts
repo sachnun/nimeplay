@@ -1,7 +1,9 @@
 import { Effect } from 'effect'
 import { getEpisodeNumbers, resolveEpisode } from '@/modules/episodes/queries'
-import { loadScrapedEpisode } from '@/modules/episodes/cache'
+import { loadScrapedEpisode } from '@/modules/episodes/scraped'
 import { resolveStreamFromMirrors } from '@/modules/media/stream-resolve'
+import { gphotoPlayPath } from '@/modules/media/stream'
+import { findReadyVideo } from '@/modules/videos/store'
 import { runApp } from '@/server/runtime'
 import { qualityRank } from '@/shared/utils/quality'
 import type { EpisodeInfo, EpisodeStream } from '@/shared/types/player'
@@ -14,16 +16,43 @@ interface ResolvedEpisode {
   stream: EpisodeStream | null
 }
 
+interface ResolveOptions {
+  forceMirror?: boolean
+}
+
 async function loadResolvedEpisode(
   malId: number,
   episodeNumber: number,
   resolveStream: boolean,
   preferredQuality: string,
+  options: ResolveOptions = {},
 ): Promise<ResolvedEpisode | null> {
   const resolved = await resolveEpisode(malId, episodeNumber)
   if (!resolved) return null
 
   const episodes = await runApp(Effect.promise(() => getEpisodeNumbers(resolved.animeId)))
+
+  if (!options.forceMirror) {
+    const video = await findReadyVideo(resolved.animeId, episodeNumber)
+    if (video?.gphotoMediaKey) {
+      const label = video.qualityLabel || (video.height ? `${video.height}p` : 'auto')
+      const stream = resolveStream
+        ? {
+            playUrl: await gphotoPlayPath(video.gphotoMediaKey, video.gphotoContentVersion),
+            kind: 'hls' as const,
+            quality: label,
+          }
+        : null
+      return {
+        anime: resolved.anime,
+        episodeNumber,
+        episodes,
+        qualities: [label],
+        stream,
+      }
+    }
+  }
+
   let qualities: string[] = []
   let stream: EpisodeStream | null = null
   let scrapedAny = false
@@ -67,7 +96,8 @@ export async function getEpisodeStream(
   malId: number,
   episodeNumber: number,
   quality: string,
+  options: ResolveOptions = {},
 ): Promise<EpisodeStream | null> {
-  const data = await loadResolvedEpisode(malId, episodeNumber, true, quality)
+  const data = await loadResolvedEpisode(malId, episodeNumber, true, quality, options)
   return data?.stream ?? null
 }

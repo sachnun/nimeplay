@@ -8,14 +8,14 @@ afterEach(() => {
 })
 
 describe('dispatchCatalogCron', () => {
-  test('dispatches the cron workflow on GitHub', async () => {
+  test('dispatches the ingest workflow on GitHub', async () => {
     const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }))
 
     expect(await dispatchCatalogCron(env, { fetchFn })).toBe(true)
 
     expect(fetchFn).toHaveBeenCalledTimes(1)
     const [url, init] = fetchFn.mock.calls[0] ?? []
-    expect(url).toBe('https://api.github.com/repos/sachnun/nimeplay/actions/workflows/cron.yml/dispatches')
+    expect(url).toBe('https://api.github.com/repos/sachnun/nimeplay/actions/workflows/ingest.yml/dispatches')
     expect(init?.method).toBe('POST')
     expect(init?.headers).toMatchObject({
       accept: 'application/vnd.github+json',

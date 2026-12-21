@@ -1,15 +1,24 @@
 import { STREAM_FILE_EXTENSIONS } from '@/shared/utils/media'
+import { gphotoHlsUrl, gphotoSignedUrlTtlMs, isGphotoPlaybackUrl } from '@/modules/gphoto/hls'
 import { createStreamToken, isStreamToken, readStreamToken, STREAM_TOKEN_TTL_MS } from '@/modules/media/stream-token'
 
 const STREAM_PATH = '/media/stream'
 
-export async function openStreamRequest(
-  value: string,
-): Promise<{ url: string; headers: Record<string, string>; megaKey?: string } | null> {
+export async function openStreamRequest(value: string): Promise<{
+  url: string
+  headers: Record<string, string>
+  megaKey?: string
+  gphoto?: boolean
+} | null> {
   if (!isStreamToken(value)) return null
   const link = await readStreamToken(value)
   if (!link) return null
-  return { url: link.url, headers: link.headers ?? {}, megaKey: link.megaKey }
+  return {
+    url: link.url,
+    headers: link.headers ?? {},
+    ...(link.megaKey ? { megaKey: link.megaKey } : {}),
+    ...(link.gphoto ? { gphoto: true } : {}),
+  }
 }
 
 function pathnameOf(rawUrl: string): string {
@@ -41,6 +50,24 @@ export async function streamPlayPath(
   ttlMs: number = STREAM_TOKEN_TTL_MS,
 ): Promise<string> {
   const id = await createStreamToken(url, headers, megaKey, ttlMs)
+  return proxiedStreamPath(id, streamFileExtension(url))
+}
+
+export async function gphotoPlayPath(
+  mediaKey: string,
+  contentVersion?: number | null,
+  ttlMs: number = STREAM_TOKEN_TTL_MS,
+): Promise<string> {
+  const url = gphotoHlsUrl(mediaKey, contentVersion)
+  const id = await createStreamToken(url, undefined, undefined, ttlMs, true)
+  return proxiedStreamPath(id, 'm3u8')
+}
+
+export async function sealGphotoUrl(rawUrl: string, baseUrl?: string): Promise<string> {
+  const url = new URL(rawUrl, baseUrl).toString()
+  if (!isGphotoPlaybackUrl(url)) throw new Error('gphoto stream host is not allowed')
+  const ttlMs = gphotoSignedUrlTtlMs(url)
+  const id = await createStreamToken(url, undefined, undefined, ttlMs, true)
   return proxiedStreamPath(id, streamFileExtension(url))
 }
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { ChevronLeft } from 'lucide-react'
-import Link from 'next/link'
+import { BackLink } from '@/components/ui/BackLink'
 import { animePath } from '@/shared/navigation'
 
 interface PlayerHeaderSkeletonProps {
@@ -14,14 +14,13 @@ export function PlayerHeaderSkeleton({ title = null, malId = null }: PlayerHeade
     <div className="absolute top-0 left-0 right-0 z-20 px-4 md:px-8 pt-4 pb-12 bg-gradient-to-b from-black/80 via-black/40 to-transparent">
       <div className="flex items-center gap-3 min-w-0">
         {malId != null ? (
-          <Link
+          <BackLink
             href={animePath(malId)}
-            prefetch={false}
             className="gloss w-9 h-9 player-btn shrink-0 rounded-full bg-white/15 hover:bg-white/25"
             aria-label="Back"
           >
             <ChevronLeft className="w-5 h-5 text-white" />
-          </Link>
+          </BackLink>
         ) : (
           <div className="w-9 h-9 shrink-0 rounded-full bg-white/15 animate-pulse" />
         )}

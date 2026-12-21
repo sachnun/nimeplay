@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { redirect } from 'next/navigation'
 import { GenreGrid } from '@/components/browse/GenreGrid'
 import { readGenreList, readGenrePage } from '@/modules/read-model'
 import { buildPageMetadata } from '@/modules/catalog/metadata'
@@ -27,7 +27,7 @@ export default async function GenrePage({ params }: GenrePageProps) {
   const { genreSlug } = await params
   const slug = (genreSlug || '').toLowerCase()
   const genres = await readGenreList().catch(() => [])
-  if (genres.length > 0 && !genres.some(genre => genre.slug === slug)) notFound()
+  if (genres.length > 0 && !genres.some(genre => genre.slug === slug)) redirect('/')
   const genreName = genres.find(genre => genre.slug === slug)?.name ?? slug
   const initialData = (await readGenrePage(slug, 1).catch(() => null)) ?? undefined
   return (

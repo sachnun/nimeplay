@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { redirect } from 'next/navigation'
 import { EpisodePlayer } from '@/components/player/EpisodePlayer'
 import { JsonLd } from '@/components/ui/JsonLd'
 import { ProgressProvider } from '@/components/ui/ProgressProvider'
@@ -61,7 +61,7 @@ export async function generateMetadata({ params }: EpisodePageProps): Promise<Me
 export default async function EpisodePage({ params }: EpisodePageProps) {
   const { malId, episode } = await params
   const header = await loadEpisodeHeader(malId, episode)
-  if (!header.data) notFound()
+  if (!header.data) redirect(header.malId > 0 ? animePath(header.malId) : '/')
   preloadPoster(header.data.anime.thumbnail)
   const progress = await getSessionAnimeProgress(header.data.anime.malId)
 

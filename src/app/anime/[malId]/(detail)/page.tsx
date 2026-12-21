@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { redirect } from 'next/navigation'
 import { AnimeDetailContent } from '@/components/anime/AnimeDetailContent'
 import { JsonLd } from '@/components/ui/JsonLd'
 import { ProgressProvider } from '@/components/ui/ProgressProvider'
@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: AnimePageProps): Promise<Meta
 
 export default async function AnimePage({ params }: AnimePageProps) {
   const detail = await loadAnime((await params).malId)
-  if (!detail) notFound()
+  if (!detail) redirect('/')
   preloadPoster(detail.thumbnail)
   const [progress, animeProgress] = await Promise.all([
     getSessionProgress(),

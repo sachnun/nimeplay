@@ -38,8 +38,8 @@ async function loadResolvedEpisode(
       const label = video.qualityLabel || (video.height ? `${video.height}p` : 'auto')
       const stream = resolveStream
         ? {
-            playUrl: await gphotoPlayPath(video.gphotoMediaKey, video.gphotoContentVersion),
-            kind: 'hls' as const,
+            playUrl: await gphotoPlayPath(video.gphotoMediaKey, video.gphotoContentVersion, video.height),
+            kind: 'file' as const,
             quality: label,
           }
         : null

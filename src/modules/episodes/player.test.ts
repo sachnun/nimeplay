@@ -58,7 +58,7 @@ describe('player episode resolution', () => {
     state.loadScrapedEpisode.mockReturnValue(Effect.succeed(scraped))
     state.resolveStreamFromMirrors.mockReturnValue(Effect.succeed(mirrorStream))
     state.findReadyVideo.mockResolvedValue(readyVideo)
-    state.gphotoPlayPath.mockResolvedValue('/media/stream/gphoto.m3u8')
+    state.gphotoPlayPath.mockResolvedValue('/media/stream/gphoto.mp4')
   })
 
   test('prefers a ready gphoto video over live mirrors', async () => {
@@ -67,11 +67,11 @@ describe('player episode resolution', () => {
       episode: { qualities: ['1080p'] },
     })
     await expect(getEpisodeStream(1, 1, '1080p')).resolves.toEqual({
-      playUrl: '/media/stream/gphoto.m3u8',
-      kind: 'hls',
+      playUrl: '/media/stream/gphoto.mp4',
+      kind: 'file',
       quality: '1080p',
     })
-    expect(state.gphotoPlayPath).toHaveBeenCalledWith('key-123', 3)
+    expect(state.gphotoPlayPath).toHaveBeenCalledWith('key-123', 3, 1080)
     expect(state.loadScrapedEpisode).not.toHaveBeenCalled()
   })
 

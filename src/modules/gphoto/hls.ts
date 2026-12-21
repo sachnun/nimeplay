@@ -12,6 +12,24 @@ export function gphotoHlsUrl(mediaKey: string, contentVersion?: number | null): 
   return `https://lh3.googleusercontent.com/p/${encoded}=${version}mm,hls-vm`
 }
 
+export function gphotoVideoFormat(height?: number | null): 'm18' | 'm22' | 'm37' {
+  if (height && height > 720) return 'm37'
+  if (height && height > 480) return 'm22'
+  if (height && height > 0) return 'm18'
+  return 'm22'
+}
+
+export function gphotoVideoUrl(
+  mediaKey: string,
+  contentVersion?: number | null,
+  height?: number | null,
+): string {
+  if (!isValidMediaKey(mediaKey)) throw new Error('invalid gphoto media key')
+  const encoded = encodeURIComponent(mediaKey)
+  const version = contentVersion && contentVersion > 0 ? `iv${contentVersion}-` : ''
+  return `https://lh3.googleusercontent.com/p/${encoded}=${version}${gphotoVideoFormat(height)}`
+}
+
 export function isGphotoPlaybackUrl(raw: string): boolean {
   try {
     const url = new URL(raw)

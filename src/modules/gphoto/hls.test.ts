@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { gphotoHlsUrl, gphotoSignedUrlTtlMs, isGphotoPlaybackUrl, isValidMediaKey, needsGphotoBearer } from './hls'
+import { gphotoHlsUrl, gphotoSignedUrlTtlMs, gphotoVideoFormat, gphotoVideoUrl, isGphotoPlaybackUrl, isValidMediaKey, needsGphotoBearer } from './hls'
 
 describe('photo hls helpers', () => {
   test('builds the gphoto hls url with an optional content version', () => {
@@ -7,6 +7,16 @@ describe('photo hls helpers', () => {
     expect(gphotoHlsUrl('AF1Qip_abc123', 7)).toBe(
       'https://lh3.googleusercontent.com/p/AF1Qip_abc123=iv7-mm,hls-vm',
     )
+  })
+
+  test('builds direct mp4 urls for the available source height', () => {
+    expect(gphotoVideoUrl('AF1Qip_abc123', null, 1080)).toBe('https://lh3.googleusercontent.com/p/AF1Qip_abc123=m37')
+    expect(gphotoVideoUrl('AF1Qip_abc123', 7, 720)).toBe('https://lh3.googleusercontent.com/p/AF1Qip_abc123=iv7-m22')
+    expect(gphotoVideoUrl('AF1Qip_abc123', null, 480)).toBe('https://lh3.googleusercontent.com/p/AF1Qip_abc123=m18')
+    expect(gphotoVideoUrl('AF1Qip_abc123')).toBe('https://lh3.googleusercontent.com/p/AF1Qip_abc123=m22')
+    expect(gphotoVideoFormat(816)).toBe('m37')
+    expect(gphotoVideoFormat(546)).toBe('m22')
+    expect(gphotoVideoFormat(364)).toBe('m18')
   })
 
   test('rejects invalid media keys', () => {

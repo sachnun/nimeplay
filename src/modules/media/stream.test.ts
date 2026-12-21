@@ -43,11 +43,11 @@ describe('streamPlayPath', () => {
     expect(await readStreamToken(token)).toBeNull()
   })
 
-  test('marks gphoto playback tokens and resolves the media key url', async () => {
-    const path = await gphotoPlayPath('media-key-123', 4)
-    expect(path).toMatch(/^\/media\/stream\/[A-Za-z0-9_-]+\.m3u8$/)
+  test('marks gphoto playback tokens and resolves the direct media url', async () => {
+    const path = await gphotoPlayPath('media-key-123', 4, 1080)
+    expect(path).toMatch(/^\/media\/stream\/[A-Za-z0-9_-]+\.mp4$/)
     expect(await openStreamRequest(streamToken(path))).toEqual({
-      url: 'https://lh3.googleusercontent.com/p/media-key-123=iv4-mm,hls-vm',
+      url: 'https://lh3.googleusercontent.com/p/media-key-123=iv4-m37',
       headers: {},
       gphoto: true,
     })

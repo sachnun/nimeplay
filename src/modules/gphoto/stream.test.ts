@@ -68,6 +68,51 @@ describe('streamGphotoResponse', () => {
     expect(headers.get('authorization')).toBe('Bearer ya29.token')
   })
 
+  test('redirects direct video requests to googlevideo without proxying the bytes', async () => {
+    const target = 'https://lh3.googleusercontent.com/p/media-key=m37'
+    const direct = 'https://rr1---sn.googlevideo.com/videoplayback?id=1'
+    const fetchMock = vi.fn<typeof fetch>(async input => {
+      const url = String(input)
+      if (url === 'https://android.googleapis.com/auth') return authResponse('ya29.token')
+      if (url === target) return new Response(null, { status: 302, headers: { location: direct } })
+      throw new Error(`unexpected request ${url}`)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const response = await streamGphotoResponse(
+      new Request('https://nimeplay.web.id/media/stream/token.mp4', { headers: { range: 'bytes=0-99' } }),
+      { url: target, gphoto: true },
+    )
+
+    expect(response.status).toBe(302)
+    expect(response.headers.get('location')).toBe(direct)
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(response.headers.get('referrer-policy')).toBe('no-referrer')
+    expect(await response.text()).toBe('')
+    const targetCall = fetchMock.mock.calls.find(call => String(call[0]) === target)
+    expect(new Headers(targetCall?.[1]?.headers).get('authorization')).toBe('Bearer ya29.token')
+    expect(fetchMock.mock.calls.some(call => String(call[0]).includes('googlevideo.com'))).toBe(false)
+  })
+
+  test('rejects direct video redirects to non-google hosts', async () => {
+    const target = 'https://lh3.googleusercontent.com/p/media-key=m37'
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(async input => {
+        if (String(input) === 'https://android.googleapis.com/auth') return authResponse('ya29.token')
+        return new Response(null, { status: 302, headers: { location: 'https://evil.example/video.mp4' } })
+      }),
+    )
+
+    const response = await streamGphotoResponse(new Request('https://nimeplay.web.id/media/stream/token.mp4'), {
+      url: target,
+      gphoto: true,
+    })
+
+    expect(response.status).toBe(502)
+    expect(response.headers.get('cache-control')).toBe('no-store')
+  })
+
   test('detects a gphoto hls playlist from the url even without a playlist content type', async () => {
     const target = 'https://lh3.googleusercontent.com/p/media-key=iv4-mm,hls-vm'
     const fetchMock = vi.fn<typeof fetch>(async input => {

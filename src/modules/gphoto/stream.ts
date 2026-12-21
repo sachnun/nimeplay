@@ -27,9 +27,13 @@ function gphotoHeaders(url: URL, bearer: string | null, request: Request): Recor
 async function fetchGphoto(url: URL, headers: Record<string, string>): Promise<Response> {
   return fetch(url, {
     headers,
-    redirect: 'follow',
+    redirect: 'manual',
     signal: AbortSignal.timeout(120_000),
   })
+}
+
+function isRedirect(status: number): boolean {
+  return status === 301 || status === 302 || status === 303 || status === 307 || status === 308
 }
 
 const GPHOTO_HLS_PATH = /(?:^|[=,;])hls(?:[-=,;]|$)/i
@@ -64,6 +68,15 @@ export async function streamGphotoResponse(request: Request, link: GphotoStreamL
   const target = new URL(link.url)
   const response = await upstream(target, request).catch(() => null)
   if (!response) return finalize(jsonError(502, 'Failed to fetch gphoto stream'), 'no-store')
+  if (isRedirect(response.status)) {
+    const location = response.headers.get('location')
+    await response.body?.cancel().catch(() => {})
+    if (!location) return finalize(jsonError(502, 'Failed to fetch gphoto stream'), 'no-store')
+    const redirect = new URL(location, target).toString()
+    if (!isGphotoPlaybackUrl(redirect)) return finalize(jsonError(502, 'Invalid gphoto redirect'), 'no-store')
+    const headers = new Headers({ Location: redirect, 'Referrer-Policy': 'no-referrer' })
+    return finalize(new Response(null, { status: 302, headers }), 'no-store')
+  }
   if (!response.ok && response.status !== 206) {
     const status = response.status
     await response.body?.cancel().catch(() => {})

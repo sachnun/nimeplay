@@ -1,27 +1,27 @@
 'use client'
 
 import { ChevronLeft } from 'lucide-react'
+import Link from 'next/link'
+import { animePath } from '@/shared/navigation'
 
 interface PlayerHeaderSkeletonProps {
   title?: string | null
   malId?: number | null
-  showBack?: boolean
-  onBack?: () => void
 }
 
-export function PlayerHeaderSkeleton({ title = null, malId = null, showBack = false, onBack }: PlayerHeaderSkeletonProps) {
+export function PlayerHeaderSkeleton({ title = null, malId = null }: PlayerHeaderSkeletonProps) {
   return (
     <div className="absolute top-0 left-0 right-0 z-20 px-4 md:px-8 pt-4 pb-12 bg-gradient-to-b from-black/80 via-black/40 to-transparent">
       <div className="flex items-center gap-3 min-w-0">
-        {showBack ? (
-          <button
-            type="button"
+        {malId != null ? (
+          <Link
+            href={animePath(malId)}
+            prefetch={false}
             className="gloss w-9 h-9 player-btn shrink-0 rounded-full bg-white/15 hover:bg-white/25"
             aria-label="Back"
-            onClick={onBack}
           >
             <ChevronLeft className="w-5 h-5 text-white" />
-          </button>
+          </Link>
         ) : (
           <div className="w-9 h-9 shrink-0 rounded-full bg-white/15 animate-pulse" />
         )}

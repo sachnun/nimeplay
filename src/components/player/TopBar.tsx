@@ -1,9 +1,11 @@
 'use client'
 
 import { ChevronLeft } from 'lucide-react'
-import { useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { animePath } from '@/shared/navigation'
 
 interface TopBarProps {
+  malId: number
   title: string
   episodeCount: number
   currentEpisodeNum: number
@@ -13,6 +15,7 @@ interface TopBarProps {
 }
 
 export function TopBar({
+  malId,
   title,
   episodeCount,
   currentEpisodeNum,
@@ -20,12 +23,6 @@ export function TopBar({
   showEpisodes,
   onToggleEpisodes,
 }: TopBarProps) {
-  const router = useRouter()
-
-  function goBack() {
-    router.back()
-  }
-
   return (
     <div
       className={`absolute top-0 left-0 right-0 z-20 px-4 md:px-8 pt-4 pb-12 bg-gradient-to-b from-black/80 via-black/40 to-transparent transition-opacity duration-300 pointer-events-none ${
@@ -33,12 +30,12 @@ export function TopBar({
       }`}
     >
       <div className={`flex items-center gap-3 ${controlsVisible ? 'pointer-events-auto' : 'pointer-events-none'}`}>
-        <button type="button" className="group/back flex items-center gap-3 min-w-0 cursor-pointer text-left" onClick={goBack}>
+        <Link href={animePath(malId)} prefetch={false} className="group/back flex items-center gap-3 min-w-0 cursor-pointer text-left">
           <div className="gloss flex items-center justify-center w-9 h-9 shrink-0 rounded-full bg-white/15 group-hover/back:bg-white/25 transition-colors">
             <ChevronLeft className="w-5 h-5 text-white" />
           </div>
           <h1 className="text-sm md:text-base font-semibold tracking-[-0.006em] text-white/90 truncate">{title}</h1>
-        </button>
+        </Link>
         <div className="flex-1" />
         {episodeCount > 1 ? (
           <button

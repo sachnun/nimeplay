@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { PlayerControlsSkeleton, PlayerHeaderSkeleton } from '@/components/player/PlayerSkeleton'
 import {
   BOARD_COLS,
@@ -30,7 +29,6 @@ export function LoadingShell({
   controlsSkeleton = true,
   header = true,
 }: LoadingShellProps) {
-  const router = useRouter()
   const [cells, setCells] = useState<LoadingCell[]>([])
   const [clearRows, setClearRows] = useState<Set<number>>(new Set())
   const [fading, setFading] = useState(false)
@@ -48,7 +46,7 @@ export function LoadingShell({
   return (
     <div className={className}>
       {header ? (
-        <PlayerHeaderSkeleton title={title} malId={malId} showBack={malId != null} onBack={() => router.back()} />
+        <PlayerHeaderSkeleton title={title} malId={malId} />
       ) : null}
 
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 px-6 text-center">

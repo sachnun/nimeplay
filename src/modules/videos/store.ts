@@ -1,8 +1,22 @@
-import { and, eq, sql } from 'drizzle-orm'
+import { and, eq, isNotNull, sql } from 'drizzle-orm'
 import { db } from '@/server/db/client'
 import { episodeVideos, type EpisodeVideoRow } from '@/server/db/schema'
 import type { VideoProbe } from './probe'
 import { sanitizeErrorMessage } from './errors'
+
+export async function listReadyEpisodeNumbers(animeId: number): Promise<number[]> {
+  const rows = await db()
+    .select({ number: episodeVideos.episodeNumber })
+    .from(episodeVideos)
+    .where(
+      and(
+        eq(episodeVideos.animeId, animeId),
+        eq(episodeVideos.status, 'ready'),
+        isNotNull(episodeVideos.gphotoMediaKey),
+      ),
+    )
+  return rows.map(row => row.number).toSorted((a, b) => a - b)
+}
 
 export async function findReadyVideo(animeId: number, episodeNumber: number): Promise<EpisodeVideoRow | null> {
   const [row] = await db()

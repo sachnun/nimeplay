@@ -1,5 +1,5 @@
 import { Effect } from 'effect'
-import { getEpisodeNumbers, resolveEpisode } from '@/modules/episodes/queries'
+import { getPlayableEpisodeNumbers, resolveEpisode } from '@/modules/episodes/queries'
 import { loadScrapedEpisode } from '@/modules/episodes/scraped'
 import { resolveStreamFromMirrors } from '@/modules/media/stream-resolve'
 import { gphotoPlayPath } from '@/modules/media/stream'
@@ -30,26 +30,26 @@ async function loadResolvedEpisode(
   const resolved = await resolveEpisode(malId, episodeNumber)
   if (!resolved) return null
 
-  const episodes = await runApp(Effect.promise(() => getEpisodeNumbers(resolved.animeId)))
+  const video = await findReadyVideo(resolved.animeId, episodeNumber)
+  if (!video?.gphotoMediaKey) return null
+
+  const episodes = await runApp(Effect.promise(() => getPlayableEpisodeNumbers(resolved.animeId)))
 
   if (!options.forceMirror) {
-    const video = await findReadyVideo(resolved.animeId, episodeNumber)
-    if (video?.gphotoMediaKey) {
-      const label = video.qualityLabel || (video.height ? `${video.height}p` : 'auto')
-      const stream = resolveStream
-        ? {
-            playUrl: await gphotoPlayPath(video.gphotoMediaKey, video.gphotoContentVersion, video.height),
-            kind: 'file' as const,
-            quality: label,
-          }
-        : null
-      return {
-        anime: resolved.anime,
-        episodeNumber,
-        episodes,
-        qualities: [label],
-        stream,
-      }
+    const label = video.qualityLabel || (video.height ? `${video.height}p` : 'auto')
+    const stream = resolveStream
+      ? {
+          playUrl: await gphotoPlayPath(video.gphotoMediaKey, video.gphotoContentVersion, video.height),
+          kind: 'file' as const,
+          quality: label,
+        }
+      : null
+    return {
+      anime: resolved.anime,
+      episodeNumber,
+      episodes,
+      qualities: [label],
+      stream,
     }
   }
 

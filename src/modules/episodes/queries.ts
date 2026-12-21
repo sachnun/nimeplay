@@ -4,6 +4,7 @@ import { db } from '@/server/db/client'
 import { posterSrc } from '@/modules/media/object-storage'
 import { sourceRank } from '@/modules/sources/registry'
 import { notBlockedGenre } from '@/modules/catalog/catalog-filters'
+import { listReadyEpisodeNumbers } from '@/modules/videos/store'
 
 interface EpisodeCandidate {
   episodeSlug: string
@@ -46,4 +47,10 @@ export async function getEpisodeNumbers(animeId: number): Promise<number[]> {
     .where(eq(animeSources.animeId, animeId))
 
   return rows.map(row => row.number).toSorted((a, b) => a - b)
+}
+
+export async function getPlayableEpisodeNumbers(animeId: number): Promise<number[]> {
+  const [scraped, ready] = await Promise.all([getEpisodeNumbers(animeId), listReadyEpisodeNumbers(animeId)])
+  const readySet = new Set(ready)
+  return scraped.filter(number => readySet.has(number))
 }

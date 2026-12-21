@@ -4,7 +4,7 @@ import { NetError } from '@/server/net/rate'
 
 const state = vi.hoisted(() => ({
   resolveEpisode: vi.fn(),
-  getEpisodeNumbers: vi.fn(),
+  getPlayableEpisodeNumbers: vi.fn(),
   loadScrapedEpisode: vi.fn(),
   resolveStreamFromMirrors: vi.fn(),
   findReadyVideo: vi.fn(),
@@ -13,7 +13,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock('@/modules/episodes/queries', () => ({
   resolveEpisode: state.resolveEpisode,
-  getEpisodeNumbers: state.getEpisodeNumbers,
+  getPlayableEpisodeNumbers: state.getPlayableEpisodeNumbers,
 }))
 vi.mock('@/modules/episodes/scraped', () => ({ loadScrapedEpisode: state.loadScrapedEpisode }))
 vi.mock('@/modules/media/stream-resolve', () => ({ resolveStreamFromMirrors: state.resolveStreamFromMirrors }))
@@ -55,7 +55,7 @@ describe('player episode resolution', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     state.resolveEpisode.mockResolvedValue(resolved)
-    state.getEpisodeNumbers.mockResolvedValue([1, 2])
+    state.getPlayableEpisodeNumbers.mockResolvedValue([1, 2])
     state.loadScrapedEpisode.mockReturnValue(Effect.succeed(scraped))
     state.resolveStreamFromMirrors.mockReturnValue(Effect.succeed(mirrorStream))
     state.findReadyVideo.mockResolvedValue(readyVideo)
@@ -76,17 +76,26 @@ describe('player episode resolution', () => {
     expect(state.loadScrapedEpisode).not.toHaveBeenCalled()
   })
 
-  test('scrapes mirrors live when forceMirror is requested', async () => {
+  test('scrapes mirrors live when forceMirror is requested for a ready episode', async () => {
     await expect(getEpisodeStream(1, 1, '1080p', { forceMirror: true })).resolves.toEqual(mirrorStream)
-    expect(state.findReadyVideo).not.toHaveBeenCalled()
+    expect(state.findReadyVideo).toHaveBeenCalledWith(7, 1)
     expect(state.gphotoPlayPath).not.toHaveBeenCalled()
     expect(state.loadScrapedEpisode).toHaveBeenCalledWith('otakudesu:ep-1')
   })
 
-  test('uses live mirrors when no gphoto video is ready', async () => {
+  test('returns no stream or info when no gphoto video is ready', async () => {
     state.findReadyVideo.mockResolvedValue(null)
-    await expect(getEpisodeStream(1, 1, '720p')).resolves.toEqual(mirrorStream)
-    expect(state.resolveStreamFromMirrors).toHaveBeenCalledWith(scraped.mirrors, '720p')
+    await expect(getEpisodeInfo(1, 1)).resolves.toBeNull()
+    await expect(getEpisodeStream(1, 1, '720p')).resolves.toBeNull()
+    await expect(getEpisodeStream(1, 1, '720p', { forceMirror: true })).resolves.toBeNull()
+    expect(state.loadScrapedEpisode).not.toHaveBeenCalled()
+    expect(state.resolveStreamFromMirrors).not.toHaveBeenCalled()
+  })
+
+  test('returns no stream when the ready video has no gphoto media key', async () => {
+    state.findReadyVideo.mockResolvedValue({ ...readyVideo, gphotoMediaKey: null })
+    await expect(getEpisodeInfo(1, 1)).resolves.toBeNull()
+    await expect(getEpisodeStream(1, 1, '1080p')).resolves.toBeNull()
   })
 
   test('continues when a live scrape fails', async () => {
@@ -97,7 +106,6 @@ describe('player episode resolution', () => {
         { episodeSlug: 'otakudesu:ep-2', source: 'otakudesu' },
       ],
     })
-    state.findReadyVideo.mockResolvedValue(null)
     state.loadScrapedEpisode
       .mockReturnValueOnce(
         Effect.fail(
@@ -106,18 +114,17 @@ describe('player episode resolution', () => {
       )
       .mockReturnValueOnce(Effect.succeed(scraped))
 
-    await expect(getEpisodeStream(1, 1, '720p')).resolves.toEqual(mirrorStream)
+    await expect(getEpisodeStream(1, 1, '720p', { forceMirror: true })).resolves.toEqual(mirrorStream)
     expect(state.resolveStreamFromMirrors).toHaveBeenCalledWith(scraped.mirrors, '720p')
   })
 
   test('returns no stream when all live scrapes fail', async () => {
-    state.findReadyVideo.mockResolvedValue(null)
     state.loadScrapedEpisode.mockReturnValue(
       Effect.fail(
         new NetError({ host: 'otakudesu.blog', status: 403, message: 'HTTP 403', retryAfterMs: 0 }),
       ),
     )
 
-    await expect(getEpisodeStream(1, 1, '720p')).resolves.toBeNull()
+    await expect(getEpisodeStream(1, 1, '720p', { forceMirror: true })).resolves.toBeNull()
   })
 })

@@ -9,6 +9,7 @@ import { cleanSynopsis } from '@/modules/metadata/synopsis'
 import { sourceRank } from '@/modules/sources/registry'
 import { CATALOG_READY } from '@/modules/catalog/catalog-filters'
 import { formatSeason } from '@/modules/catalog/catalog-format'
+import { listReadyEpisodeNumbers } from '@/modules/videos/store'
 
 interface AnimeRecord {
   id: number
@@ -214,6 +215,8 @@ export async function getAnimeDetail(malId: number): Promise<AnimeDetail | null>
     }
   }
   const episodeRows = [...episodeByNumber.values()].toSorted((a, b) => a.number - b.number)
+  const readyEpisodes = new Set(await listReadyEpisodeNumbers(row.id))
+  const playableEpisodeRows = episodeRows.filter(entry => readyEpisodes.has(entry.number))
   const characterRows: AnimeCharacter[] = row.characters.map(entry => ({
     name: entry.name,
     imageUrl: posterSrc(entry.imageKey),
@@ -231,7 +234,7 @@ export async function getAnimeDetail(malId: number): Promise<AnimeDetail | null>
     producer: '',
     type: row.type ?? '',
     status: row.status === 'COMPLETED' ? 'Completed' : 'Ongoing',
-    totalEpisode: String(episodeRows.length),
+    totalEpisode: String(playableEpisodeRows.length),
     duration: '',
     releaseDate: '',
     studio: row.studio ?? '',
@@ -239,7 +242,7 @@ export async function getAnimeDetail(malId: number): Promise<AnimeDetail | null>
     thumbnail: posterSrc(row.posterKey),
     synopsis: cleanSynopsis(row.synopsis ?? ''),
     season: formatSeason(row.season, row.year),
-    episodes: episodeRows,
+    episodes: playableEpisodeRows,
     characters: characterRows,
     relations: await getAnimeRelations(row.id, row.malId),
   }

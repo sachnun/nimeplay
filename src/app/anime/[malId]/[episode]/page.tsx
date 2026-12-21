@@ -4,7 +4,7 @@ import { EpisodePlayer } from '@/components/player/EpisodePlayer'
 import { JsonLd } from '@/components/ui/JsonLd'
 import { ProgressProvider } from '@/components/ui/ProgressProvider'
 import { getSessionAnimeProgress } from '@/modules/progress/progress-session'
-import { readEpisodeNumbers as loadEpisodeNumbers, readResolvedEpisode } from '@/modules/read-model'
+import { readPlayableEpisodeNumbers, readResolvedEpisode } from '@/modules/read-model'
 import { preloadPoster } from '@/server/preload'
 import { breadcrumbJsonLd } from '@/modules/catalog/structured-data'
 import { buildPageMetadata } from '@/modules/catalog/metadata'
@@ -19,7 +19,8 @@ async function loadEpisodeHeader(rawMalId: string, rawEpisode: string) {
   if (malId <= 0) return { malId, episodeNumber, data: null }
   const resolved = await readResolvedEpisode(malId, episodeNumber)
   if (!resolved) return { malId, episodeNumber, data: null }
-  const episodes = await loadEpisodeNumbers(resolved.animeId).catch(() => [])
+  const episodes = await readPlayableEpisodeNumbers(resolved.animeId).catch((): number[] => [])
+  if (!episodes.includes(episodeNumber)) return { malId, episodeNumber, data: null }
   return {
     malId,
     episodeNumber,
@@ -43,6 +44,8 @@ export async function generateMetadata({ params }: EpisodePageProps): Promise<Me
 
   const resolved = await readResolvedEpisode(malIdNumber, episodeNumber).catch(() => null)
   if (!resolved) return { title: SITE_NAME }
+  const playable = await readPlayableEpisodeNumbers(resolved.animeId).catch((): number[] => [])
+  if (!playable.includes(episodeNumber)) return { title: SITE_NAME }
 
   return buildPageMetadata({
     title: episodeTitle(resolved.anime.title, episodeNumber),

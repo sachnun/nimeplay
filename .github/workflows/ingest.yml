@@ -1,0 +1,74 @@
+name: Ingest
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ingest
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    environment: cron
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run ingest
+        env:
+          INGEST_ROLE: prepare
+          INGEST_PREPARE_DEADLINE_SECONDS: "1200"
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          STREAM_TOKEN_SECRET: ${{ secrets.STREAM_TOKEN_SECRET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_ENDPOINT_URL_S3: ${{ secrets.AWS_ENDPOINT_URL_S3 }}
+          AWS_REGION: ap-southeast-1
+
+  ingest:
+    needs: prepare
+    runs-on: ubuntu-latest
+    environment: cron
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - name: Install ffmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+      - run: npm ci
+      - run: npm run ingest
+        env:
+          INGEST_ROLE: shard
+          INGEST_SHARD_INDEX: ${{ matrix.shard }}
+          INGEST_SHARD_TOTAL: "3"
+          INGEST_WORKERS: "2"
+          INGEST_DEADLINE_SECONDS: "19800"
+          INGEST_CATALOG_PHASE_SECONDS: "1800"
+          INGEST_CANDIDATE_LIMIT: "4"
+          INGEST_MAX_VIDEO_BYTES: "2147483648"
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          STREAM_TOKEN_SECRET: ${{ secrets.STREAM_TOKEN_SECRET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_ENDPOINT_URL_S3: ${{ secrets.AWS_ENDPOINT_URL_S3 }}
+          AWS_REGION: ap-southeast-1
+          GPHOTO_AUTH_DATA: ${{ secrets.GPHOTO_AUTH_DATA }}

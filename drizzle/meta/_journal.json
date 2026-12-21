@@ -176,6 +176,13 @@
       "when": 1797426355349,
       "tag": "0024_anime_recommendations",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797858915123,
+      "tag": "0025_demonic_warpath",
+      "breakpoints": true
     }
   ]
 }

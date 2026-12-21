@@ -17,8 +17,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx scripts/seed.ts",
     "postinstall": "patch-package",
-    "cron": "tsx scripts/cron.ts",
-    "check:boundaries": "tsx scripts/cli/boundaries.ts"
+    "check:boundaries": "tsx scripts/cli/boundaries.ts",
+    "ingest": "tsx scripts/ingest.ts"
   },
   "trustedDependencies": [
     "esbuild",

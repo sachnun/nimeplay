@@ -32,10 +32,13 @@ describe('player actions', () => {
 
   test('loads a trimmed episode stream quality', async () => {
     await expect(fetchEpisodeStream(21, 3, ' 720p ')).resolves.toBeNull()
-    expect(state.getEpisodeStream).toHaveBeenCalledWith(21, 3, '720p')
+    expect(state.getEpisodeStream).toHaveBeenCalledWith(21, 3, '720p', { forceMirror: false })
 
     await fetchEpisodeStream(21, 3)
-    expect(state.getEpisodeStream).toHaveBeenLastCalledWith(21, 3, '')
+    expect(state.getEpisodeStream).toHaveBeenLastCalledWith(21, 3, '', { forceMirror: false })
+
+    await fetchEpisodeStream(21, 3, '720p', true)
+    expect(state.getEpisodeStream).toHaveBeenLastCalledWith(21, 3, '720p', { forceMirror: true })
 
     await expect(fetchEpisodeStream(21, 3.5)).rejects.toThrow('Invalid stream request')
   })

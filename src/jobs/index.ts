@@ -4,17 +4,29 @@ import type { JobRow } from '@/server/db/schema'
 import { db } from '@/server/db/client'
 import { ok, warn } from '@/server/logger'
 import type { AniList } from '@/modules/metadata/anilist'
+import { sanitizeErrorMessage } from '@/modules/videos/errors'
 import type { Http } from '@/server/net/http'
 import { getSources } from '@/modules/sources/registry'
 import { blockedSources, recordFailure, recordSuccess, sourceIdOf } from '@/modules/sources/guard'
 import { alert } from './alert'
 import { claim, classifyError, complete, fail, prune, releaseStale } from './queue'
-import { backfillMissingRelations, refreshSourceBySlug, runBackfill, runOngoingSync } from './refresh'
+import {
+  backfillMissingRelations,
+  refreshSourceBySlug,
+  runBackfill,
+  runOngoingSync,
+  type BackfillOptions,
+} from './refresh'
 
 import { JOB_BATCH, JOB_CONCURRENCY, JOB_DEAD_TTL_MS, JOB_DONE_TTL_MS, JOB_STALE_MS } from './config'
 
-const TASK_TYPES = ['anime.refresh', 'catalog.ongoing', 'catalog.backfill']
-const worker = `task:${process.pid}`
+export const CATALOG_TASK_TYPES = ['anime.refresh', 'catalog.ongoing', 'catalog.backfill']
+const worker = `task:${process.pid}:${Math.random().toString(36).slice(2, 8)}`
+
+export interface CatalogDrainOptions {
+  minPriority?: number
+  deadlineAt?: number
+}
 
 class JobFailure extends Schema.TaggedError<JobFailure>()('JobFailure', {
   message: Schema.String,
@@ -42,7 +54,7 @@ function handle(job: JobRow): Effect.Effect<void, JobFailure, Http | AniList> {
   return Effect.fail(new JobFailure({ message: `unknown job type: ${job.type}` }))
 }
 
-async function seedRefreshJobs(createdSince: Date): Promise<void> {
+export async function seedRefreshJobs(createdSince: Date): Promise<void> {
   await db().execute(sql`
     insert into jobs (type, payload, dedupe_key, priority, max_attempts)
     select 'anime.refresh', jsonb_build_object('slug', s.source || ':' || s.slug), 'anime.refresh:' || s.source || ':' || s.slug,
@@ -90,7 +102,7 @@ function processJob(job: JobRow): Effect.Effect<void, never, Http | AniList> {
       ok(`[job] ok ${label}`, { type: job.type, ms })
       return
     }
-    warn(`[job] fail ${label}`, { type: job.type, ms, error: failure.failure.message })
+    warn(`[job] fail ${label}`, { type: job.type, ms, error: sanitizeErrorMessage(failure.failure.cause) })
     if (classifyError(failure.failure.cause) === 'transient') {
       const tripped = yield* recordFailure(sourceId)
       if (tripped) yield* Effect.promise(() => alert(`breaker:${sourceId}`, `circuit breaker opened for ${sourceId}`))
@@ -101,30 +113,61 @@ function processJob(job: JobRow): Effect.Effect<void, never, Http | AniList> {
   })
 }
 
-function drain(types: string[] = TASK_TYPES): Effect.Effect<void, never, Http | AniList> {
+export function drainCatalogJobs(
+  options: CatalogDrainOptions = {},
+): Effect.Effect<void, never, Http | AniList> {
   return Effect.gen(function* () {
+    const minPriority = options.minPriority ?? 0
     while (true) {
+      if (options.deadlineAt !== undefined && Date.now() >= options.deadlineAt) return
       const blocked = yield* blockedSources()
-      const claimed = yield* Effect.promise(() => claim(worker, JOB_BATCH, types, blocked))
+      const claimed = yield* Effect.promise(() =>
+        claim(worker, JOB_BATCH, CATALOG_TASK_TYPES, blocked, minPriority),
+      )
       if (claimed.length === 0) return
       yield* Effect.forEach(claimed, processJob, { concurrency: JOB_CONCURRENCY, discard: true })
     }
   })
 }
 
+export function runCatalogMaintenance(now = Date.now()): Effect.Effect<void> {
+  return Effect.promise(async () => {
+    await releaseStale(JOB_STALE_MS)
+    await prune(new Date(now - JOB_DONE_TTL_MS), new Date(now - JOB_DEAD_TTL_MS))
+  })
+}
+
+export function runCatalogOngoingSync(): Effect.Effect<void, never, Http> {
+  return runOngoingSync()
+}
+
+export function runCatalogBackfillSources(
+  sourceIds: string[],
+  options: BackfillOptions = {},
+): Effect.Effect<void, never, Http> {
+  return Effect.forEach(
+    sourceIds,
+    sourceId => runBackfill(sourceId, options),
+    { concurrency: 2, discard: true },
+  )
+}
+
+export function runCatalogRelations(): Effect.Effect<void, never, AniList> {
+  return backfillMissingRelations()
+}
+
 export function runCatalog(): Effect.Effect<void, never, Http | AniList> {
   return Effect.gen(function* () {
     const now = yield* Clock.currentTimeMillis
     const startedAt = new Date(now)
-    yield* Effect.promise(() => releaseStale(JOB_STALE_MS))
-    yield* Effect.promise(() => prune(new Date(now - JOB_DONE_TTL_MS), new Date(now - JOB_DEAD_TTL_MS)))
+    yield* runCatalogMaintenance(now)
     yield* runOngoingSync()
     yield* Effect.forEach(getSources(), source => runBackfill(source.id), {
       concurrency: 2,
       discard: true,
     })
     yield* Effect.promise(() => seedRefreshJobs(startedAt))
-    yield* drain()
+    yield* drainCatalogJobs()
     yield* backfillMissingRelations()
   })
 }

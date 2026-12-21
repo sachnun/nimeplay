@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:workers'
+import { streamGphotoResponse } from '@/modules/gphoto/stream'
 import { openStreamRequest } from '@/modules/media/stream'
 import { jsonError } from '@/server/http/responses'
 import { RANGEABLE_MEDIA } from '@/shared/utils/media'
@@ -39,6 +40,7 @@ export async function streamResponse(request: Request, token: string): Promise<R
 
   const streamRequest = await openStreamRequest(token)
   if (!streamRequest) return finalize(jsonError(403, 'Invalid or expired stream token'), 'no-store')
+  if (streamRequest.gphoto) return streamGphotoResponse(request, streamRequest)
 
   const target = parseTarget(streamRequest.url)
   if (!target) return finalize(jsonError(400, 'Invalid stream URL'), 'no-store')

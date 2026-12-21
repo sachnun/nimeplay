@@ -2,6 +2,7 @@ import { eq, sql } from 'drizzle-orm'
 import { type JobRow, jobs } from '@/server/db/schema'
 import { db } from '@/server/db/client'
 import { resultRows } from '@/server/db/rows'
+import { sanitizeErrorMessage } from '@/modules/videos/errors'
 import { NetError, isRetryableStatus } from '@/server/net/rate'
 import {
   JOB_PERMANENT_COOLDOWN_S,
@@ -16,6 +17,7 @@ export async function claim(
   limit: number,
   types?: string[],
   excludeSources?: string[],
+  minPriority = 0,
 ): Promise<JobRow[]> {
   const typeFilter = types?.length
     ? sql` and type in (${sql.join(
@@ -32,23 +34,27 @@ export async function claim(
   const result = await db().execute(sql`
     update jobs j
     set status = 'active', locked_at = now(), locked_by = ${worker}, attempts = j.attempts + 1, updated_at = now()
-    from (
-      select id from (
-        select id, priority, run_at,
-          row_number() over (
-            partition by coalesce(payload->>'sourceId', split_part(payload->>'slug', ':', 1), '')
-            order by priority desc, run_at asc
-          ) rn
-        from jobs
-        where status = 'waiting' and run_at <= now() ${typeFilter} ${sourceFilter}
-      ) ranked
-      order by rn asc, priority desc, run_at asc
+    where j.id in (
+      select id from jobs
+      where status = 'waiting'
+        and run_at <= now()
+        and priority >= ${minPriority}
+        ${typeFilter}
+        ${sourceFilter}
+      order by priority desc, run_at asc
       limit ${limit}
-    ) picked
-    where j.id = picked.id and j.status = 'waiting'
+      for update skip locked
+    )
     returning j.*
   `)
   return resultRows<JobRow>(result)
+}
+
+export async function heartbeat(id: number, worker: string): Promise<void> {
+  await db().execute(sql`
+    update jobs set locked_at = now(), updated_at = now()
+    where id = ${id} and status = 'active' and locked_by = ${worker}
+  `)
 }
 
 export async function complete(id: number): Promise<void> {
@@ -69,7 +75,7 @@ export function classifyError(error: unknown): FailureKind {
 }
 
 export async function fail(id: number, error: unknown): Promise<void> {
-  const message = (error instanceof Error ? error.message : String(error)).slice(0, 500)
+  const message = sanitizeErrorMessage(error)
   const permanent = classifyError(error) === 'permanent'
   const backoff = sql`least(${JOB_RETRY_BASE_S}::double precision * power(2, greatest(attempts - 1, 0)), ${JOB_RETRY_CAP_S}::double precision) + random() * ${JOB_RETRY_JITTER_S}::double precision`
   await db().execute(sql`

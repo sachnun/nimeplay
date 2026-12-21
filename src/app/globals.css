@@ -140,6 +140,23 @@ body {
   will-change: transform;
 }
 
+@media (hover: none) {
+  .poster-shine::after {
+    animation: posterShine 6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+}
+
+@keyframes posterShine {
+  0%,
+  72% {
+    transform: translateX(0) skewX(-18deg);
+  }
+
+  100% {
+    transform: translateX(450%) skewX(-18deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .poster-shine::after {
     display: none;

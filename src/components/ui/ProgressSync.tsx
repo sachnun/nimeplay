@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { authClient } from '@/shared/auth'
 import { getProgressReadySnapshot, reloadProgressMap, syncProgressMap } from '@/shared/progress-map'
 import { setProgressUser } from '@/shared/progress-sync'
-import { subscribeProgressChanges, subscribeRemoteProgress } from '@/shared/storage'
+import { subscribeProgressChanges, subscribeRemoteProgress } from '@/shared/progress-storage'
 import { PROGRESS_SYNC_INTERVAL_MS } from '@/shared/progress'
 
 export function ProgressSync() {

@@ -1,9 +1,9 @@
 import { and, eq, sql } from 'drizzle-orm'
 import { anime, animeSources, episodes } from '@/server/db/schema'
 import { db } from '@/server/db/client'
-import { posterSrc } from '@/modules/media/storage'
+import { posterSrc } from '@/modules/media/object-storage'
 import { sourceRank } from '@/modules/sources/registry'
-import { notBlockedGenre } from '@/modules/catalog/shared'
+import { notBlockedGenre } from '@/modules/catalog/catalog-filters'
 
 interface EpisodeCandidate {
   episodeSlug: string

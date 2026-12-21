@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { formatAnimeTitle, SITE_DESCRIPTION, SITE_NAME } from '@/shared/site'
 import { animePath } from '@/shared/navigation'
 import type { AnimeDetail } from '@/shared/types'
-import { animeDetail } from '@/modules/read-model'
+import { readAnimeDetail } from '@/modules/read-model'
 
 const DESCRIPTION_LIMIT = 160
 
@@ -72,6 +72,6 @@ function buildAnimeMetadata(detail: AnimeDetail | null): Metadata {
 export async function animeMetadata(rawMalId: string): Promise<Metadata> {
   const malId = Number(rawMalId) || 0
   if (malId <= 0) return buildAnimeMetadata(null)
-  const detail = await animeDetail(malId).catch(() => null)
+  const detail = await readAnimeDetail(malId).catch(() => null)
   return buildAnimeMetadata(detail)
 }

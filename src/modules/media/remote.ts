@@ -2,7 +2,7 @@ import { Data, Duration, Effect, Schedule } from 'effect'
 import { fetchBinary } from '@/server/net/http'
 import { getSpoofHeaders } from '@/server/net/spoof'
 import { optimizeImage } from './image'
-import { putMedia } from '@/modules/media/storage'
+import { putMedia } from '@/modules/media/object-storage'
 import { MEDIA_FETCH_TIMEOUT_MS } from '@/server/config'
 
 const MAL_REFERER = 'https://myanimelist.net/'

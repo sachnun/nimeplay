@@ -25,10 +25,10 @@ interface GenreFilterProps {
   genres: Genre[]
   selectedGenre: Genre | null
   forYou: boolean
-  onsearch: () => void
+  onSearch: () => void
 }
 
-type DragScrollProps = ComponentProps<'div'> & {
+type GenreScrollProps = ComponentProps<'div'> & {
   innerRef?: RefObject<HTMLDivElement | null>
   component?: ElementType
   horizontal?: boolean
@@ -37,13 +37,26 @@ type DragScrollProps = ComponentProps<'div'> & {
   hideScrollbars?: boolean
 }
 
-const DragScroll = ScrollContainer as unknown as ComponentType<DragScrollProps>
+const GenreScroll = ScrollContainer as unknown as ComponentType<GenreScrollProps>
 
-function ScrollRow({ ref, ...props }: ComponentProps<'div'>) {
+function chipClass(active: boolean): string {
+  return active
+    ? 'gloss bg-zinc-600 text-zinc-50'
+    : 'gloss bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100'
+}
+
+async function signInWithGoogle(): Promise<void> {
+  await authClient.signIn.social({
+    provider: 'google',
+    callbackURL: window.location.pathname + window.location.search,
+  })
+}
+
+function GenreScrollRow({ ref, ...props }: ComponentProps<'div'>) {
   return <div ref={ref} {...props} data-genre-scroll role="presentation" />
 }
 
-export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFilterProps) {
+export function GenreFilter({ genres, selectedGenre, forYou, onSearch }: GenreFilterProps) {
   const router = useRouter()
   const { data: session } = authClient.useSession()
   const scrollRef = useRef<HTMLDivElement | null>(null)
@@ -64,6 +77,12 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
   const { getFloatingProps } = useInteractions([dismiss])
 
   const toggleMenu = useCallback(() => setMenuOpen(open => !open), [])
+
+  async function handleSignOut(): Promise<void> {
+    await authClient.signOut()
+    await setProgressUser(null)
+    router.refresh()
+  }
 
   const updateOverflow = useCallback(() => {
     const el = scrollRef.current
@@ -104,7 +123,7 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
     const el = scrollRef.current
     if (!el) return
 
-    function onWheel(event: WheelEvent) {
+    function handleWheel(event: WheelEvent) {
       const node = scrollRef.current
       if (!node) return
       const max = node.scrollWidth - node.clientWidth
@@ -115,13 +134,13 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
       node.scrollLeft = Math.min(max, Math.max(0, node.scrollLeft + delta))
     }
 
-    function onVisibility() {
+    function handleVisibilityChange() {
       updateOverflow()
     }
 
     el.addEventListener('scroll', updateOverflow)
-    el.addEventListener('wheel', onWheel, { passive: false })
-    document.addEventListener('visibilitychange', onVisibility)
+    el.addEventListener('wheel', handleWheel, { passive: false })
+    document.addEventListener('visibilitychange', handleVisibilityChange)
     window.addEventListener('resize', updateOverflow)
     const observer = new ResizeObserver(updateOverflow)
     observer.observe(el)
@@ -132,8 +151,8 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
 
     return () => {
       el.removeEventListener('scroll', updateOverflow)
-      el.removeEventListener('wheel', onWheel)
-      document.removeEventListener('visibilitychange', onVisibility)
+      el.removeEventListener('wheel', handleWheel)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
       window.removeEventListener('resize', updateOverflow)
       observer.disconnect()
     }
@@ -141,9 +160,9 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
 
   return (
     <div className="sticky top-0 z-40 -mx-4 sm:-mx-6 px-4 sm:px-6 pt-2 pb-2 mb-4 select-none bg-background">
-      <DragScroll
+      <GenreScroll
         innerRef={scrollRef}
-        component={ScrollRow}
+        component={GenreScrollRow}
         horizontal
         vertical={false}
         activationDistance={4}
@@ -153,11 +172,7 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
         <button
           ref={node => floating.setReference(node)}
           type="button"
-          className={`chip shrink-0 cursor-pointer flex items-center justify-center ${
-            menuOpen
-              ? 'gloss bg-zinc-600 text-zinc-50'
-              : 'gloss bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100'
-          }`}
+          className={`chip shrink-0 cursor-pointer flex items-center justify-center ${chipClass(menuOpen)}`}
           title="Menu"
           aria-label="Menu"
           aria-haspopup="true"
@@ -185,11 +200,7 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
               draggable="false"
               data-active={forYou ? 'true' : undefined}
               aria-current={forYou ? 'page' : undefined}
-              className={`chip whitespace-nowrap shrink-0 cursor-pointer [-webkit-user-drag:none] ${
-                forYou
-                  ? 'gloss bg-zinc-600 text-zinc-50'
-                  : 'gloss bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100'
-              }`}
+              className={`chip whitespace-nowrap shrink-0 cursor-pointer [-webkit-user-drag:none] ${chipClass(forYou)}`}
             >
               For You
             </Link>
@@ -206,17 +217,13 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
               draggable="false"
               data-active={active ? 'true' : undefined}
               aria-current={active ? 'true' : undefined}
-              className={`chip whitespace-nowrap shrink-0 cursor-pointer [-webkit-user-drag:none] ${
-                active
-                  ? 'gloss bg-zinc-600 text-zinc-50'
-                  : 'gloss bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100'
-              }`}
+              className={`chip whitespace-nowrap shrink-0 cursor-pointer [-webkit-user-drag:none] ${chipClass(active)}`}
             >
               {genre.name}
             </Link>
           )
         })}
-      </DragScroll>
+      </GenreScroll>
 
       <div
         data-genre-left-shadow
@@ -242,34 +249,17 @@ export function GenreFilter({ genres, selectedGenre, forYou, onsearch }: GenreFi
           {...getFloatingProps()}
           onClick={() => setMenuOpen(false)}
         >
-          <button type="button" className="menu-item cursor-pointer" onClick={onsearch}>
+          <button type="button" className="menu-item cursor-pointer" onClick={onSearch}>
             <Search className="w-4 h-4" />
             Search
           </button>
           {session?.user ? (
-            <button
-              type="button"
-              className="menu-item cursor-pointer"
-              onClick={async () => {
-                await authClient.signOut()
-                await setProgressUser(null)
-                router.refresh()
-              }}
-            >
+            <button type="button" className="menu-item cursor-pointer" onClick={() => void handleSignOut()}>
               <LogOut className="w-4 h-4" />
               Sign Out
             </button>
           ) : (
-            <button
-              type="button"
-              className="menu-item cursor-pointer"
-              onClick={async () => {
-                await authClient.signIn.social({
-                  provider: 'google',
-                  callbackURL: window.location.pathname + window.location.search,
-                })
-              }}
-            >
+            <button type="button" className="menu-item cursor-pointer" onClick={() => void signInWithGoogle()}>
               <User className="w-4 h-4" />
               Sign In
             </button>

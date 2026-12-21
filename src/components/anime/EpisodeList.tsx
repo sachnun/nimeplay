@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useLongPress } from '@/hooks/use-long-press'
 import { useEpisodeProgress } from '@/shared/progress-map'
-import { episodeOpacity, markWatched, progressKey, removeEpisodeProgress, statusFromRatio } from '@/shared/storage'
+import { episodeOpacity, markWatched, progressKey, removeEpisodeProgress, statusFromRatio } from '@/shared/progress-storage'
 
 const EPISODE_CELL_HEIGHT = 36
 const EPISODE_GAP = 8

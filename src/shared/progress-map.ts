@@ -10,7 +10,7 @@ import {
   subscribeProgressChanges,
   subscribeRemoteProgress,
   type ProgressChange,
-} from '@/shared/storage'
+} from '@/shared/progress-storage'
 import { hasProgressUser, pullAnimeProgress, pullProgress } from '@/shared/progress-sync'
 
 interface ProgressEntry {

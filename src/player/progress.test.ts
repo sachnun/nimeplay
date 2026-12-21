@@ -14,7 +14,7 @@ const state = vi.hoisted(() => ({
   marked: [] as SavedPayload[],
 }))
 
-vi.mock('@/shared/storage', () => ({
+vi.mock('@/shared/progress-storage', () => ({
   getProgress: async () => state.progress,
   getEpisodeStatus: async () => state.status,
   markWatched: async (key: string, data: Omit<WatchProgress, 'updatedAt'>) => {

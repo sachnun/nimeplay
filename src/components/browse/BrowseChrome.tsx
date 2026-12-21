@@ -19,15 +19,15 @@ export function BrowseChrome({ genres, children }: { genres: Genre[]; children: 
         genres={genres}
         selectedGenre={selectedGenre}
         forYou={forYou}
-        onsearch={() => setSearchOpen(true)}
+        onSearch={() => setSearchOpen(true)}
       />
 
       <div data-spatial-content>{children}</div>
 
       <SearchBar
         open={searchOpen}
-        onclose={() => setSearchOpen(false)}
-        onopen={() => setSearchOpen(true)}
+        onClose={() => setSearchOpen(false)}
+        onOpen={() => setSearchOpen(true)}
         genreSlug={selectedGenre?.slug}
       />
     </div>

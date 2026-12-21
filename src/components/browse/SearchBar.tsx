@@ -13,12 +13,12 @@ import { animePath } from '@/shared/navigation'
 
 interface SearchBarProps {
   open: boolean
-  onclose: () => void
-  onopen: () => void
+  onClose: () => void
+  onOpen: () => void
   genreSlug?: string
 }
 
-export function SearchBar({ open, onclose, onopen, genreSlug }: SearchBarProps) {
+export function SearchBar({ open, onClose, onOpen, genreSlug }: SearchBarProps) {
   const router = useRouter()
   const [query, setQuery] = useState('')
   const [placeholder] = useState(() => pickSearchPlaceholder())
@@ -52,7 +52,7 @@ export function SearchBar({ open, onclose, onopen, genreSlug }: SearchBarProps) 
   useEffect(() => {
     function handleKey(event: KeyboardEvent) {
       if (event.key === 'Escape' && open) {
-        onclose()
+        onClose()
         return
       }
       if (open || event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) return
@@ -60,11 +60,11 @@ export function SearchBar({ open, onclose, onopen, genreSlug }: SearchBarProps) 
       if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return
       if (!isDesktop) return
       pendingQueryRef.current += event.key
-      onopen()
+      onOpen()
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
-  }, [open, onclose, onopen, isDesktop])
+  }, [open, onClose, onOpen, isDesktop])
 
   useEffect(() => {
     return () => {
@@ -82,10 +82,10 @@ export function SearchBar({ open, onclose, onopen, genreSlug }: SearchBarProps) 
       data-spatial-scope
       data-spatial-input-down
       onClick={event => {
-        if (event.target === event.currentTarget) onclose()
+        if (event.target === event.currentTarget) onClose()
       }}
       onKeyDown={event => {
-        if (event.key === 'Escape') onclose()
+        if (event.key === 'Escape') onClose()
       }}
     >
       <div className="w-full max-w-lg bg-zinc-900 rounded-xl border border-zinc-800 shadow-2xl flex flex-col max-h-[70dvh] sm:max-h-[70vh] cursor-default">
@@ -102,13 +102,13 @@ export function SearchBar({ open, onclose, onopen, genreSlug }: SearchBarProps) 
                 event.preventDefault()
                 activateEasterEgg(genreSlug)
                 setQuery('')
-                onclose()
+                onClose()
                 return
               }
               const first = results[0]
               if (!first) return
               event.preventDefault()
-              onclose()
+              onClose()
               router.push(animePath(first.malId))
             }}
             type="text"
@@ -119,7 +119,7 @@ export function SearchBar({ open, onclose, onopen, genreSlug }: SearchBarProps) 
             type="button"
             disabled={isFetching}
             className="text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer disabled:cursor-default"
-            onClick={() => (query ? setQuery('') : onclose())}
+            onClick={() => (query ? setQuery('') : onClose())}
           >
             {isFetching ? <Loader2 className="w-5 h-5 animate-spin" /> : <X className="w-5 h-5" />}
           </button>
@@ -134,7 +134,7 @@ export function SearchBar({ open, onclose, onopen, genreSlug }: SearchBarProps) 
                   href={animePath(result.malId)}
                   prefetch={false}
                   className="flex items-center gap-3 px-2 py-2.5 hover:bg-zinc-800/50 rounded-lg transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_84px]"
-                  onClick={onclose}
+                  onClick={onClose}
                 >
                   <img
                     src={result.thumbnail}

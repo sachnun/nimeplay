@@ -2,8 +2,8 @@ import * as cheerio from 'cheerio/slim'
 import { Effect, Result } from 'effect'
 import { encodeSourceRef } from '@/modules/sources/ref'
 import { Http } from '@/server/net/http'
-import { cleanTitleWithRules, type TitleCleanupRule } from '@/modules/sources/shared'
-import type { AnimeSource, EpisodeData, ListResult, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from '@/modules/sources/types'
+import { createTitleCleaner, type TitleCleanupRule } from '@/modules/sources/shared'
+import type { AnimeSource, ScrapedEpisode, ScrapedListPage, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from '@/modules/sources/types'
 
 const BASE_URL = 'https://otakudesu.blog'
 const NONCE_ACTION = 'aa1208d27f29ca340c92c66d1926f13f'
@@ -20,9 +20,7 @@ const SCRAPER_TITLE_CLEANUP: TitleCleanupRule[] = [
   /\s+BD\b/,
 ]
 
-function cleanTitle(title: string): string {
-  return cleanTitleWithRules(title, SCRAPER_TITLE_CLEANUP)
-}
+const cleanTitle = createTitleCleaner(SCRAPER_TITLE_CLEANUP)
 
 function extractAnimeSlug(href: string): string {
   return href.match(/\/anime\/([^/]+)/)?.[1] ?? ''
@@ -86,7 +84,7 @@ function titleFromInfo(info: Record<string, string>, fallback: string): string {
   return infoValue(info, 'Judul') || fallback
 }
 
-function scrapeAnimeListFresh(path: string, page: number): SourceEffect<ListResult> {
+function scrapeAnimeListFresh(path: string, page: number): SourceEffect<ScrapedListPage> {
   return Effect.gen(function* () {
     const url = page > 1 ? `${BASE_URL}/${path}/page/${page}/` : `${BASE_URL}/${path}/`
     const http = yield* Http
@@ -152,7 +150,7 @@ function parseMirrorSources($: cheerio.CheerioAPI, $ul: ReturnType<cheerio.Cheer
   )
 }
 
-function parseEpisodeMirrors($: cheerio.CheerioAPI): Effect.Effect<EpisodeData['mirrors']> {
+function parseEpisodeMirrors($: cheerio.CheerioAPI): Effect.Effect<ScrapedEpisode['mirrors']> {
   return Effect.forEach(
     $('.mirrorstream ul').toArray(),
     ul =>
@@ -164,11 +162,11 @@ function parseEpisodeMirrors($: cheerio.CheerioAPI): Effect.Effect<EpisodeData['
       }),
     { concurrency: 'unbounded' },
   ).pipe(
-    Effect.map(mirrors => mirrors.filter((mirror): mirror is EpisodeData['mirrors'][number] => mirror !== null)),
+    Effect.map(mirrors => mirrors.filter((mirror): mirror is ScrapedEpisode['mirrors'][number] => mirror !== null)),
   )
 }
 
-function parseEpisodeNav($: cheerio.CheerioAPI): EpisodeData['episodeNav'] {
+function parseEpisodeNav($: cheerio.CheerioAPI): ScrapedEpisode['episodeNav'] {
   return $('#selectcog option')
     .map((_, el) => {
       const value = $(el).attr('value') || ''
@@ -179,7 +177,7 @@ function parseEpisodeNav($: cheerio.CheerioAPI): EpisodeData['episodeNav'] {
     .get()
 }
 
-function scrapeEpisodeFresh(slug: string): SourceEffect<EpisodeData | null> {
+function scrapeEpisodeFresh(slug: string): SourceEffect<ScrapedEpisode | null> {
   return Effect.gen(function* () {
     const http = yield* Http
     const html = yield* http.html(`${BASE_URL}/episode/${slug}/`)

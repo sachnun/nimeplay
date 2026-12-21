@@ -3,8 +3,8 @@ import { notFound } from 'next/navigation'
 import { EpisodePlayer } from '@/components/player/EpisodePlayer'
 import { JsonLd } from '@/components/ui/JsonLd'
 import { ProgressProvider } from '@/components/ui/ProgressProvider'
-import { sessionAnimeProgress } from '@/modules/progress/session'
-import { episodeNumbers as loadEpisodeNumbers, resolvedEpisode } from '@/modules/read-model'
+import { getSessionAnimeProgress } from '@/modules/progress/progress-session'
+import { readEpisodeNumbers as loadEpisodeNumbers, readResolvedEpisode } from '@/modules/read-model'
 import { preloadPoster } from '@/server/preload'
 import { breadcrumbJsonLd } from '@/modules/catalog/structured-data'
 import { buildPageMetadata } from '@/modules/catalog/metadata'
@@ -17,7 +17,7 @@ async function loadEpisodeHeader(rawMalId: string, rawEpisode: string) {
   const malId = Number(rawMalId) || 0
   const episodeNumber = Number(rawEpisode) || 0
   if (malId <= 0) return { malId, episodeNumber, data: null }
-  const resolved = await resolvedEpisode(malId, episodeNumber)
+  const resolved = await readResolvedEpisode(malId, episodeNumber)
   if (!resolved) return { malId, episodeNumber, data: null }
   const episodes = await loadEpisodeNumbers(resolved.animeId).catch(() => [])
   return {
@@ -41,7 +41,7 @@ export async function generateMetadata({ params }: EpisodePageProps): Promise<Me
   const episodeNumber = Number(episode) || 0
   if (malIdNumber <= 0 || episodeNumber <= 0) return { title: SITE_NAME }
 
-  const resolved = await resolvedEpisode(malIdNumber, episodeNumber).catch(() => null)
+  const resolved = await readResolvedEpisode(malIdNumber, episodeNumber).catch(() => null)
   if (!resolved) return { title: SITE_NAME }
 
   return buildPageMetadata({
@@ -60,7 +60,7 @@ export default async function EpisodePage({ params }: EpisodePageProps) {
   const header = await loadEpisodeHeader(malId, episode)
   if (!header.data) notFound()
   preloadPoster(header.data.anime.thumbnail)
-  const progress = await sessionAnimeProgress(header.data.anime.malId)
+  const progress = await getSessionAnimeProgress(header.data.anime.malId)
 
   return (
     <>

@@ -6,7 +6,7 @@ import { ok, warn } from '@/server/logger'
 import type { AniList } from '@/modules/metadata/anilist'
 import type { Http } from '@/server/net/http'
 import { getSources } from '@/modules/sources/registry'
-import { blockedSources, recordFailure, recordSuccess, sourceOf } from '@/modules/sources/guard'
+import { blockedSources, recordFailure, recordSuccess, sourceIdOf } from '@/modules/sources/guard'
 import { alert } from './alert'
 import { claim, classifyError, complete, fail, prune, releaseStale } from './queue'
 import { backfillMissingRelations, refreshSourceBySlug, runBackfill, runOngoingSync } from './refresh'
@@ -74,7 +74,7 @@ async function seedRefreshJobs(createdSince: Date): Promise<void> {
 }
 
 function processJob(job: JobRow): Effect.Effect<void, never, Http | AniList> {
-  const sourceId = sourceOf(job)
+  const sourceId = sourceIdOf(job)
   const label = payloadString(job.payload.slug) || payloadString(job.payload.sourceId) || job.type
   return Effect.gen(function* () {
     const startedAt = yield* Clock.currentTimeMillis

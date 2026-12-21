@@ -1,9 +1,9 @@
 import { Effect } from 'effect'
 import { encodeSourceRef } from '@/modules/sources/ref'
 import { DEFAULT_QUALITY } from '@/shared/utils/quality'
-import { Http } from '@/server/net/http'
-import { keepSeriesEpisodes } from '@/modules/sources/shared'
-import type { AnimeSource, EpisodeData, ListResult, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from '@/modules/sources/types'
+import type { Http } from '@/server/net/http'
+import { fetchJson, keepSeriesEpisodes, resolveHttpMirror } from '@/modules/sources/shared'
+import type { AnimeSource, ScrapedEpisode, ScrapedListPage, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from '@/modules/sources/types'
 
 const SITE_BASE = 'https://api.nakanime.my.id'
 const API_BASE = 'https://anime.nakanime.my.id/api'
@@ -53,17 +53,12 @@ interface NakanimeStreamData {
 }
 
 function apiGet<T>(path: string): Effect.Effect<{ data: T | null; lastPage: number }, never, Http> {
-  return Effect.gen(function* () {
-    const http = yield* Http
-    const res = yield* http.text(`${API_BASE}${path}`, { timeoutMs: REQUEST_TIMEOUT_MS })
-    if (!res || res.status !== 200 || !res.text.trim()) return { data: null, lastPage: 1 }
-    const parsed = yield* Effect.try({
-      try: () => JSON.parse(res.text) as ApiEnvelope<T>,
-      catch: () => new Error('invalid nakanime payload'),
-    }).pipe(Effect.catch(() => Effect.succeed(null)))
-    if (!parsed || parsed.data === undefined || parsed.data === null) return { data: null, lastPage: 1 }
-    return { data: parsed.data, lastPage: Math.max(1, Number(parsed.lastPage) || 1) }
-  })
+  return fetchJson<ApiEnvelope<T>>(`${API_BASE}${path}`, { timeoutMs: REQUEST_TIMEOUT_MS }).pipe(
+    Effect.map(parsed => {
+      if (!parsed || parsed.data === undefined || parsed.data === null) return { data: null, lastPage: 1 }
+      return { data: parsed.data, lastPage: Math.max(1, Number(parsed.lastPage) || 1) }
+    }),
+  )
 }
 
 function normalizeStatus(value: string | undefined): 'ONGOING' | 'COMPLETED' | undefined {
@@ -81,7 +76,7 @@ function toCard(card: NakanimeCard, fallback: 'ONGOING' | 'COMPLETED'): ScrapedA
   }
 }
 
-function scrapeOngoingFresh(page: number): SourceEffect<ListResult> {
+function scrapeOngoingFresh(page: number): SourceEffect<ScrapedListPage> {
   return Effect.gen(function* () {
     if (page > 1) return { anime: [], totalPages: 1 }
     const { data } = yield* apiGet<NakanimeCard[]>('/anime/ongoing')
@@ -89,7 +84,7 @@ function scrapeOngoingFresh(page: number): SourceEffect<ListResult> {
   })
 }
 
-function scrapeCompletedFresh(page: number): SourceEffect<ListResult> {
+function scrapeCompletedFresh(page: number): SourceEffect<ScrapedListPage> {
   return Effect.gen(function* () {
     const { data, lastPage } = yield* apiGet<NakanimeCard[]>(`/anime/all/?page=${page}`)
     const anime = (data ?? [])
@@ -139,7 +134,7 @@ function qualityLabel(title: string | undefined): string {
   return QUALITY_RE.test(value) ? value : DEFAULT_QUALITY
 }
 
-function scrapeEpisodeFresh(slug: string): SourceEffect<EpisodeData | null> {
+function scrapeEpisodeFresh(slug: string): SourceEffect<ScrapedEpisode | null> {
   return Effect.gen(function* () {
     const { data } = yield* apiGet<NakanimeStreamData>(`/anime/data/?slug=${encodeURIComponent(slug)}`)
     if (!data) return null
@@ -178,10 +173,6 @@ function scrapeEpisodeFresh(slug: string): SourceEffect<EpisodeData | null> {
   })
 }
 
-function resolveMirror(opaque: string): SourceEffect<string | null> {
-  return Effect.succeed(opaque.startsWith('http') ? opaque : null)
-}
-
 export const nakanime: AnimeSource = {
   id: 'nakanime',
   name: 'Nakanime',
@@ -190,5 +181,5 @@ export const nakanime: AnimeSource = {
   completedFresh: scrapeCompletedFresh,
   detailFresh: scrapeAnimeDetailFresh,
   episodeFresh: scrapeEpisodeFresh,
-  resolveMirror,
+  resolveMirror: resolveHttpMirror,
 }

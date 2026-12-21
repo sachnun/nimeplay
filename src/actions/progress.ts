@@ -7,7 +7,7 @@ import {
   parseProgressMalId,
   parseProgressRemovals,
   type ProgressEpisodeRef,
-} from '@/modules/progress/input'
+} from '@/modules/progress/progress-input'
 import {
   clearProgress as clearStoredProgress,
   loadAnimeProgress,

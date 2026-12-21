@@ -1,18 +1,21 @@
-import { env, waitUntil } from 'cloudflare:workers'
-import { openStreamRequest, rewriteHlsPlaylist, proxiedStreamUrl } from '@/modules/media/stream'
-import { streamMega } from '@/modules/media/mega'
-import { needsUpstreamReferer, upstreamHeadersFor } from '@/modules/extractors/hosts'
+import { env } from 'cloudflare:workers'
+import { openStreamRequest } from '@/modules/media/stream'
 import { jsonError } from '@/server/http/responses'
-import { MEDIA_TYPES, RANGEABLE_MEDIA } from '@/shared/utils/media'
+import { RANGEABLE_MEDIA } from '@/shared/utils/media'
+import { MEDIA_WINDOW_BYTES, MEGA_WINDOW_BYTES } from '@/server/config'
+import { buildHeaders, fetchWithRetry, needsReferer, parseTarget, upstreamTotal } from '@/modules/media/media-upstream'
+import { limitPartial, normalizeRange, parseRange, rangedResponse } from '@/modules/media/media-range'
+import { mediaCache, mediaCacheKey, putMediaCache } from '@/modules/media/media-cache'
 import {
-  MEDIA_CACHE_MAX_BYTES,
-  MEDIA_UPSTREAM_TIMEOUT_MS,
-  MEDIA_WINDOW_BYTES,
-  MEGA_WINDOW_BYTES,
-} from '@/server/config'
-
-const MEDIA_CACHE_ORIGIN = 'https://media-cache-v2.nimeplay.internal'
-const STRIPPED_ON_RETRY = ['User-Agent', 'Referer', 'Origin', 'Accept', 'Accept-Language']
+  finalize,
+  finalizeMedia,
+  isPlaylistResponse,
+  isPlaylistUrl,
+  mediaContentType,
+  respondMega,
+  sendFile,
+  sendPlaylist,
+} from '@/modules/media/media-response'
 
 interface RateLimiter {
   limit(input: { key: string }): Promise<{ success: boolean }>
@@ -24,257 +27,6 @@ async function isRateLimited(request: Request): Promise<boolean> {
   const key = request.headers.get('cf-connecting-ip') ?? 'anonymous'
   const { success } = await limiter.limit({ key }).catch(() => ({ success: true }))
   return !success
-}
-
-function fetchUpstream(target: URL, headers: Record<string, string>): Promise<Response | null> {
-  return fetch(target, { headers, signal: AbortSignal.timeout(MEDIA_UPSTREAM_TIMEOUT_MS) }).catch(() => null)
-}
-
-function mediaContentType(upstreamType: string | null, target: URL): string | null {
-  if (upstreamType && !/octet-stream/i.test(upstreamType)) return upstreamType
-  const ext = target.pathname.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1]
-  return (ext && MEDIA_TYPES[ext]) || upstreamType
-}
-
-function isPlaylistUrl(url: URL): boolean {
-  return url.pathname.toLowerCase().endsWith('.m3u8')
-}
-
-function isPlaylistResponse(contentType: string | null): boolean {
-  return Boolean(contentType && contentType.toLowerCase().includes('mpegurl'))
-}
-
-function mediaCache(): Cache | null {
-  if (typeof caches === 'undefined') return null
-  return (caches as unknown as { default?: Cache }).default ?? null
-}
-
-async function mediaCacheKey(
-  target: URL,
-  range: string | undefined,
-  megaKey: string | undefined,
-): Promise<Request> {
-  const input = `${target.toString()}\n${range ?? ''}\n${megaKey ?? ''}`
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input))
-  const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
-  return new Request(`${MEDIA_CACHE_ORIGIN}/v3/${hash}`, { method: 'GET' })
-}
-
-function storeMedia(cache: Cache | null, key: Request | null, response: Response): void {
-  if (!cache || !key) return
-  if (response.status !== 200) return
-  const length = Number(response.headers.get('content-length'))
-  if (!Number.isFinite(length) || length <= 0 || length > MEDIA_CACHE_MAX_BYTES) return
-  waitUntil(cache.put(key, response.clone()).catch(() => {}))
-}
-
-export function normalizeRange(range: string | undefined, windowBytes: number = MEDIA_WINDOW_BYTES): string | undefined {
-  if (!range) return undefined
-  const parsed = parseRange(range)
-  if (!parsed) return range
-  const maxEnd = parsed.start + windowBytes - 1
-  const end = parsed.end === null ? maxEnd : Math.min(parsed.end, maxEnd)
-  return `bytes=${parsed.start}-${end}`
-}
-
-interface ByteRange {
-  start: number
-  end: number | null
-}
-
-function parseRange(value: string | undefined): ByteRange | null {
-  if (!value) return null
-  const match = /^bytes=(\d+)-(\d*)$/i.exec(value.trim())
-  if (!match) return null
-  const start = Number(match[1])
-  const end = match[2] ? Number(match[2]) : null
-  if (!Number.isFinite(start) || start < 0) return null
-  if (end !== null && (!Number.isFinite(end) || end < start)) return null
-  return { start, end }
-}
-
-async function upstreamTotal(target: URL, headers: Record<string, string>): Promise<number | null> {
-  const head = await fetch(target, {
-    method: 'HEAD',
-    headers: buildHeaders(target, undefined, headers),
-    signal: AbortSignal.timeout(MEDIA_UPSTREAM_TIMEOUT_MS),
-  }).catch(() => null)
-  if (head) {
-    const length = Number(head.headers.get('content-length'))
-    await head.body?.cancel().catch(() => {})
-    if (Number.isFinite(length) && length > 0) return length
-  }
-  const probe = await fetchUpstream(target, buildHeaders(target, 'bytes=1-1', headers))
-  if (!probe) return null
-  const total = Number(probe.headers.get('content-range')?.match(/bytes\s+\d+-\d+\/(\d+)/)?.[1])
-  const length = Number(probe.headers.get('content-length'))
-  const status = probe.status
-  await probe.body?.cancel().catch(() => {})
-  if (Number.isFinite(total) && total > 0) return total
-  if (status === 200 && Number.isFinite(length) && length > 0) return length
-  return null
-}
-
-function sliceBody(body: ReadableStream<Uint8Array> | null, start: number, count: number): ReadableStream<Uint8Array> | null {
-  if (!body) return null
-  const reader = body.getReader()
-  let skipped = 0
-  let sent = 0
-  return new ReadableStream<Uint8Array>({
-    async pull(controller) {
-      for (;;) {
-        const chunk = await reader.read()
-        if (chunk.done) {
-          controller.close()
-          return
-        }
-        let value = chunk.value
-        if (skipped < start) {
-          const skip = start - skipped
-          if (value.byteLength <= skip) {
-            skipped += value.byteLength
-            continue
-          }
-          value = value.subarray(skip)
-          skipped = start
-        }
-        const remaining = count - sent
-        if (value.byteLength >= remaining) {
-          controller.enqueue(value.subarray(0, remaining))
-          await reader.cancel().catch(() => {})
-          controller.close()
-          return
-        }
-        sent += value.byteLength
-        controller.enqueue(value)
-        return
-      }
-    },
-    cancel: reason => {
-      void reader.cancel(reason).catch(() => {})
-    },
-  })
-}
-
-const CONTENT_RANGE = /^bytes\s+(\d+)-(\d+)\/(\d+|\*)$/i
-
-function limitPartial(res: Response, windowBytes: number, contentType: string | null): Response | null {
-  const match = CONTENT_RANGE.exec(res.headers.get('content-range')?.trim() ?? '')
-  if (!match) return null
-  const start = Number(match[1])
-  const end = Number(match[2])
-  const span = end - start + 1
-  const length = Number(res.headers.get('content-length'))
-  const actual = Number.isFinite(length) && length > 0 ? Math.min(length, span) : span
-  if (actual <= windowBytes) return null
-  const body = sliceBody(res.body, 0, windowBytes)
-  if (!body) return null
-  return new Response(body, {
-    status: 206,
-    headers: {
-      'Content-Type': contentType || 'application/octet-stream',
-      'Content-Range': `bytes ${start}-${start + windowBytes - 1}/${match[3]}`,
-      'Content-Length': String(windowBytes),
-      'Accept-Ranges': 'bytes',
-    },
-  })
-}
-
-function rangedResponse(res: Response, range: ByteRange, total: number, contentType: string | null): Response | null {
-  const end = Math.min(range.end ?? total - 1, total - 1)
-  if (range.start >= total || end < range.start) return null
-  const body = sliceBody(res.body, range.start, end - range.start + 1)
-  if (!body) return null
-  return new Response(body, {
-    status: 206,
-    headers: {
-      'Content-Type': contentType || 'application/octet-stream',
-      'Content-Range': `bytes ${range.start}-${end}/${total}`,
-      'Content-Length': String(end - range.start + 1),
-      'Accept-Ranges': 'bytes',
-    },
-  })
-}
-
-function parseTarget(raw: string): URL | null {
-  try {
-    const target = new URL(raw)
-    return ['http:', 'https:'].includes(target.protocol) ? target : null
-  } catch {
-    return null
-  }
-}
-
-function buildHeaders(target: URL, range: string | undefined, extra: Record<string, string>): Record<string, string> {
-  const headers: Record<string, string> = { ...upstreamHeadersFor(target.toString(), range), ...extra }
-  for (const [key, value] of Object.entries(headers)) if (value === '') delete headers[key]
-  return headers
-}
-
-async function fetchWithRetry(target: URL, headers: Record<string, string>): Promise<Response | null> {
-  const res = await fetchUpstream(target, headers)
-  if (!res || res.ok || res.status === 206) return res
-  await res.body?.cancel().catch(() => {})
-  const minimal = { ...headers }
-  for (const key of STRIPPED_ON_RETRY) delete minimal[key]
-  return fetchUpstream(target, minimal)
-}
-
-async function respondMega(megaKey: string, target: URL, range: string | undefined): Promise<Response> {
-  const mega = await streamMega(target.toString(), megaKey, range).catch(error => {
-    console.error('mega stream failed', {
-      host: target.hostname,
-      message: error instanceof Error ? error.message : String(error),
-    })
-    return null
-  })
-  if (!mega) return jsonError(502, 'Failed to fetch stream')
-  const headers: Record<string, string> = {
-    'Content-Type': mega.contentType,
-    'Accept-Ranges': 'bytes',
-    'Content-Length': String(mega.end - mega.start + 1),
-  }
-  if (mega.status === 206) headers['Content-Range'] = `bytes ${mega.start}-${mega.end}/${mega.total}`
-  return new Response(mega.body, { status: mega.status, headers })
-}
-
-function sendFile(res: Response, contentType: string | null): Response {
-  const headers: Record<string, string> = {
-    'Content-Type': contentType || 'application/octet-stream',
-    'Accept-Ranges': res.headers.get('accept-ranges') === 'none' ? 'none' : 'bytes',
-  }
-  const contentLength = Number(res.headers.get('content-length'))
-  const contentRange = res.headers.get('content-range')
-  if (contentRange) headers['Content-Range'] = contentRange
-  if (!res.body) return jsonError(502, 'Empty upstream response')
-  if (Number.isFinite(contentLength) && contentLength > 0) {
-    headers['Content-Length'] = String(contentLength)
-    if (res.status === 200 && contentLength > MEDIA_CACHE_MAX_BYTES) headers['Cache-Control'] = 'no-store'
-  }
-  return new Response(res.body, { status: res.status, headers })
-}
-
-async function sendPlaylist(res: Response, target: URL, contentType: string | null): Promise<Response> {
-  const body = await res.text()
-  const rewritten = await rewriteHlsPlaylist(body, target.toString(), proxiedStreamUrl).catch(() => body)
-  return new Response(rewritten, {
-    headers: { 'Content-Type': contentType || 'application/vnd.apple.mpegurl' },
-  })
-}
-
-function finalizeMedia(response: Response, cacheControl = 'public, max-age=600'): Response {
-  const headers = response.headers
-  if (response.status !== 206) headers.delete('Content-Range')
-  const length = headers.get('Content-Length')
-  if (length === null || !(Number(length) > 0)) headers.delete('Content-Length')
-  headers.set('Cache-Control', cacheControl)
-  return response
-}
-
-function finalize(response: Response, cacheControl: string): Response {
-  const headers = new Headers(response.headers)
-  headers.set('Cache-Control', cacheControl)
-  return new Response(response.body, { status: response.status, headers })
 }
 
 export async function streamResponse(request: Request, token: string): Promise<Response> {
@@ -297,7 +49,7 @@ export async function streamResponse(request: Request, token: string): Promise<R
     !customHeaders &&
     !isPlaylistUrl(target) &&
     RANGEABLE_MEDIA.test(target.pathname) &&
-    !needsUpstreamReferer(target.toString())
+    !needsReferer(target.toString())
   if (directFile) {
     return new Response(null, {
       status: 302,
@@ -322,7 +74,7 @@ export async function streamResponse(request: Request, token: string): Promise<R
     const upstream = await respondMega(streamRequest.megaKey, target, range)
     if (upstream.status !== 200 && upstream.status !== 206) return finalize(upstream, 'no-store')
     const mega = finalizeMedia(upstream)
-    storeMedia(cache, cacheKey, mega)
+    putMediaCache(cache, cacheKey, mega)
     return mega
   }
 
@@ -361,6 +113,6 @@ export async function streamResponse(request: Request, token: string): Promise<R
   if (file.status !== 200 && file.status !== 206) return finalize(file, 'no-store')
   const cacheControl = file.headers.get('Cache-Control') ?? 'public, max-age=600'
   const response = finalizeMedia(file, cacheControl)
-  storeMedia(cache, cacheKey, response)
+  putMediaCache(cache, cacheKey, response)
   return response
 }

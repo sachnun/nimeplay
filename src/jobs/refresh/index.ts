@@ -11,17 +11,12 @@ import type { Http } from '@/server/net/http'
 import type { AnimeSource, ScrapedAnimeDetail } from '@/modules/sources/types'
 import { backfillCompleted, syncOngoingCatalog } from './catalog'
 export { backfillMissingRelations } from './relations'
-import {
-  animeRelationsSynced,
-  getSourceRow,
-  refreshCanonicalMetadata,
-  refreshCanonicalRelations,
-  syncAnimeAggregate,
-  upsertEpisodes,
-} from './persist'
+import { getSourceRow, refreshCanonicalMetadata } from './anime-persistence'
+import { syncAnimeAggregate, upsertEpisodes } from './episode-persistence'
+import { animeRelationsSynced, refreshCanonicalRelations } from './relation-persistence'
 import { resolveSourceMetadata } from './resolve'
-import { acquireSync, releaseSync } from './state'
-import { resolveEpisodeNumber } from './util'
+import { releaseSyncLock, tryAcquireSync } from './sync-lock'
+import { resolveEpisodeNumber } from './episode-number'
 import type { NetError } from '@/server/net/rate'
 
 function normalizeStatus(raw: string): string {
@@ -139,12 +134,12 @@ export function refreshSourceBySlug(compositeSlug: string): Effect.Effect<void, 
 
 export function runOngoingSync(): Effect.Effect<void, never, Http> {
   return Effect.gen(function* () {
-    if (!(yield* acquireSync('catalog'))) return
+    if (!(yield* tryAcquireSync('catalog'))) return
     yield* syncOngoingCatalog().pipe(
       Effect.catchCause(cause =>
         Effect.sync(() => warn('[ongoing] sync failed', { error: Cause.pretty(cause).slice(0, 300) })),
       ),
-      Effect.ensuring(releaseSync('catalog')),
+      Effect.ensuring(releaseSyncLock('catalog')),
     )
   })
 }
@@ -153,7 +148,7 @@ export function runBackfill(sourceId: string): Effect.Effect<void, never, Http> 
   return Effect.gen(function* () {
     const source = getSources().find(item => item.id === sourceId)
     if (!source) return
-    if (!(yield* acquireSync(`backfill:${sourceId}`))) return
+    if (!(yield* tryAcquireSync(`backfill:${sourceId}`))) return
     yield* backfillCompleted(source).pipe(
       Effect.tap(result =>
         result.registered > 0 ? Effect.sync(() => ok(`[backfill] ${sourceId}: +${result.registered}`)) : Effect.void,
@@ -162,7 +157,7 @@ export function runBackfill(sourceId: string): Effect.Effect<void, never, Http> 
       Effect.catchCause(cause =>
         Effect.sync(() => warn(`[backfill] ${sourceId} failed`, { error: Cause.pretty(cause).slice(0, 300) })),
       ),
-      Effect.ensuring(releaseSync(`backfill:${sourceId}`)),
+      Effect.ensuring(releaseSyncLock(`backfill:${sourceId}`)),
     )
   })
 }

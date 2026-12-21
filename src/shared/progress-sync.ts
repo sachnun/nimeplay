@@ -13,7 +13,7 @@ import {
   getAllProgress,
   setProgressMode,
   type ProgressRemoteStore,
-} from '@/shared/storage'
+} from '@/shared/progress-storage'
 import { PROGRESS_MAX_ITEMS, PROGRESS_PULL_MIN_INTERVAL_MS, type ProgressSeed } from '@/shared/progress'
 import { chunkValues } from '@/shared/utils/chunk'
 

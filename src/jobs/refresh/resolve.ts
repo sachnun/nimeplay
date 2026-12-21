@@ -8,7 +8,7 @@ import { malSearchVariants, seasonNumber } from '@/modules/metadata/season'
 import { normalizeSlugTitle } from '@/modules/metadata/slug'
 import type { MalAnime, MalSearchEntry } from '@/modules/metadata/types'
 import type { AnimeSource, ScrapedAnimeDetail } from '@/modules/sources/types'
-import { findAnimeIdByTitle, linkSource, recordMetadataFailure, upsertCanonicalAnime } from './persist'
+import { findAnimeIdByTitle, linkSource, recordMetadataFailure, upsertCanonicalAnime } from './anime-persistence'
 
 function slugTitle(slug: string): string {
   return normalizeSlugTitle(slug)

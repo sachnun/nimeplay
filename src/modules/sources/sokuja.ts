@@ -5,8 +5,8 @@ import { encodeSourceRef } from '@/modules/sources/ref'
 import { Http } from '@/server/net/http'
 import { SCRAPE_TIMEOUT_MS } from '@/server/config'
 import { getSpoofHeaders } from '@/server/net/spoof'
-import { cleanTitleWithRules, type TitleCleanupRule } from '@/modules/sources/shared'
-import type { AnimeSource, EpisodeData, ListResult, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from '@/modules/sources/types'
+import { createTitleCleaner, resolveHttpMirror, type TitleCleanupRule } from '@/modules/sources/shared'
+import type { AnimeSource, ScrapedEpisode, ScrapedListPage, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from '@/modules/sources/types'
 
 const ENTRY_URL = 'https://sokuja.net'
 const CANONICAL_URL = 'https://x6.sokuja.uk'
@@ -56,9 +56,7 @@ interface JsonLdVideo {
   thumbnailUrl?: string
 }
 
-function cleanTitle(title: string): string {
-  return cleanTitleWithRules(title, SCRAPER_TITLE_CLEANUP)
-}
+const cleanTitle = createTitleCleaner(SCRAPER_TITLE_CLEANUP)
 
 function slugFromPath(href: string): string {
   return href.replace(/^\//, '').replace(/\/$/, '')
@@ -106,7 +104,7 @@ function parseTotalPages($: cheerio.CheerioAPI, page: number): number {
   return total
 }
 
-function scrapeListFresh(status: 'ongoing' | 'completed', page: number): SourceEffect<ListResult> {
+function scrapeListFresh(status: 'ongoing' | 'completed', page: number): SourceEffect<ScrapedListPage> {
   return Effect.gen(function* () {
     const base = yield* resolveBaseUrl()
     const url = `${base}/anime/?status=${status}&order=update${page > 1 ? `&page=${page}` : ''}`
@@ -179,7 +177,7 @@ interface MirrorApiEntry {
   embedType?: string
 }
 
-function fetchMirrors(episodeId: number): SourceEffect<EpisodeData['mirrors']> {
+function fetchMirrors(episodeId: number): SourceEffect<ScrapedEpisode['mirrors']> {
   return Effect.gen(function* () {
     const base = yield* resolveBaseUrl()
     const url = `${base}/api/video-mirrors/?e=${episodeId}`
@@ -205,7 +203,7 @@ function fetchMirrors(episodeId: number): SourceEffect<EpisodeData['mirrors']> {
   })
 }
 
-function scrapeEpisodeFresh(slug: string): SourceEffect<EpisodeData | null> {
+function scrapeEpisodeFresh(slug: string): SourceEffect<ScrapedEpisode | null> {
   return Effect.gen(function* () {
     const base = yield* resolveBaseUrl()
     const http = yield* Http
@@ -228,10 +226,6 @@ function scrapeEpisodeFresh(slug: string): SourceEffect<EpisodeData | null> {
   })
 }
 
-function resolveMirror(opaque: string): SourceEffect<string | null> {
-  return Effect.succeed(opaque.startsWith('http') ? opaque : null)
-}
-
 export const sokuja: AnimeSource = {
   id: 'sokuja',
   name: 'Sokuja',
@@ -240,5 +234,5 @@ export const sokuja: AnimeSource = {
   completedFresh: page => scrapeListFresh('completed', page),
   detailFresh: scrapeAnimeDetailFresh,
   episodeFresh: scrapeEpisodeFresh,
-  resolveMirror,
+  resolveMirror: resolveHttpMirror,
 }

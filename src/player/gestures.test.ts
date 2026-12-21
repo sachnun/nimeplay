@@ -1,6 +1,6 @@
 import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from 'react'
 import { afterEach, beforeEach, describe, expect, vi, test } from 'vitest'
-import type { ControlsVisibility } from '@/player/controls'
+import type { ControlsAutoHide } from '@/player/controls'
 import { GestureController, SEEK_FIRST_STEP, SEEK_SPAM_STEP, SPEED_BOOST_RATE, type GestureHost } from '@/player/gestures'
 
 interface FakeVideo {
@@ -111,7 +111,7 @@ function setup() {
     emit: () => {
       calls.emits += 1
     },
-    controls: controls as unknown as ControlsVisibility,
+    controls: controls as unknown as ControlsAutoHide,
     setMaxBufferLength: length => {
       calls.buffers.push(length)
     },

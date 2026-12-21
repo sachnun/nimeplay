@@ -6,10 +6,10 @@ import { ok, warn } from '@/server/logger'
 import type { Http } from '@/server/net/http'
 import { getSources } from '@/modules/sources/registry'
 import { parseEpisodeDate } from '@/modules/sources/shared'
-import type { AnimeSource, ListResult, SourceEffect } from '@/modules/sources/types'
-import { syncAnimeAggregate } from './persist'
-import { getAppState, setAppState } from './state'
-import { chunkValues } from './util'
+import type { AnimeSource, ScrapedListPage, SourceEffect } from '@/modules/sources/types'
+import { syncAnimeAggregate } from './episode-persistence'
+import { getAppState, setAppState } from './app-state-store'
+import { chunkValues } from '@/shared/utils/chunk'
 
 function logFailure(label: string, error: unknown): Effect.Effect<void> {
   return Effect.sync(() =>
@@ -19,7 +19,7 @@ function logFailure(label: string, error: unknown): Effect.Effect<void> {
   )
 }
 
-function attempt(label: string, task: SourceEffect<ListResult>): Effect.Effect<ListResult | null, never, Http> {
+function attempt(label: string, task: SourceEffect<ScrapedListPage>): Effect.Effect<ScrapedListPage | null, never, Http> {
   return task.pipe(Effect.catch(error => logFailure(label, error).pipe(Effect.as(null))))
 }
 

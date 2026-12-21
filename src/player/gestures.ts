@@ -1,6 +1,6 @@
 import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from 'react'
-import type { ControlsVisibility } from '@/player/controls'
-import { getSwipeDirection, getZone, isInCenterHitbox, type SeekIndicator, type TapZone } from '@/player/dom'
+import type { ControlsAutoHide } from '@/player/controls'
+import { getSwipeDirection, getZone, isInCenterHitbox, type SeekIndicator, type TapZone } from '@/player/interaction'
 import {
   MOUSE_MOVE_THRESHOLD_PX,
   LONG_PRESS_MS,
@@ -16,7 +16,7 @@ export interface GestureHost {
   readonly currentTime: () => number
   readonly setCurrentTime: (time: number) => void
   readonly emit: () => void
-  readonly controls: ControlsVisibility
+  readonly controls: ControlsAutoHide
   readonly setMaxBufferLength: (length: number) => void
   readonly togglePlay: () => void
   readonly seekTo: (time: number) => void

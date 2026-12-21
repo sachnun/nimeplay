@@ -3,8 +3,10 @@ import { alias } from 'drizzle-orm/pg-core'
 import type { Genre, GenreAnimeCard } from '@/shared/types'
 import { anime, animeGenres, genres } from '@/server/db/schema'
 import { db } from '@/server/db/client'
-import { posterSrc } from '@/modules/media/storage'
-import { BLOCKED_GENRE_SLUGS, CATALOG_READY, PAGE_SIZE, SEASON_RANK, formatSeason } from '@/modules/catalog/shared'
+import { posterSrc } from '@/modules/media/object-storage'
+import { BLOCKED_GENRE_SLUGS, PAGE_SIZE } from '@/modules/catalog/catalog-constants'
+import { CATALOG_READY, SEASON_RANK } from '@/modules/catalog/catalog-filters'
+import { formatSeason } from '@/modules/catalog/catalog-format'
 
 export async function getGenreList(): Promise<Genre[]> {
   const rows = await db()

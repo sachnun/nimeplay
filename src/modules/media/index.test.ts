@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { mediaRef, isValidMediaKey, posterSrc } from '@/modules/media/storage'
+import { mediaRef, isValidMediaKey, posterSrc } from '@/modules/media/object-storage'
 
 describe('isValidMediaKey', () => {
   test('accepts known media folders', () => {

@@ -3,7 +3,7 @@ import { inArray } from 'drizzle-orm'
 import { media } from '@/server/db/schema'
 import { db } from '@/server/db/client'
 import { warn } from '@/server/logger'
-import type { MediaRef } from '@/modules/media/storage'
+import type { MediaRef } from '@/modules/media/object-storage'
 import { fetchRemoteMedia, storeMedia } from './remote'
 
 async function ingestOne(ref: MediaRef): Promise<string | null> {

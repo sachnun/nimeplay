@@ -1,4 +1,4 @@
-import { setMediaHandler } from '@/player/session'
+import { setMediaHandler } from '@/player/media-session'
 
 const DEFAULT_SEEK_OFFSET = 10
 

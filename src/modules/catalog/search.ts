@@ -2,8 +2,8 @@ import { sql, type SQL } from 'drizzle-orm'
 import type { SearchResult } from '@/shared/types'
 import { db } from '@/server/db/client'
 import { resultRows } from '@/server/db/rows'
-import { posterSrc } from '@/modules/media/storage'
-import { catalogReady } from '@/modules/catalog/shared'
+import { posterSrc } from '@/modules/media/object-storage'
+import { catalogReady } from '@/modules/catalog/catalog-filters'
 
 interface SearchOptions {
   query: string

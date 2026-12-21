@@ -4,8 +4,10 @@ import type { RecommendationHistoryItem } from '@/shared/recommendations'
 import { db } from '@/server/db/client'
 import { anime } from '@/server/db/schema'
 import { resultRows } from '@/server/db/rows'
-import { posterSrc } from '@/modules/media/storage'
-import { CATALOG_READY, PAGE_SIZE, formatDay, formatSeason } from '@/modules/catalog/shared'
+import { posterSrc } from '@/modules/media/object-storage'
+import { PAGE_SIZE } from '@/modules/catalog/catalog-constants'
+import { CATALOG_READY } from '@/modules/catalog/catalog-filters'
+import { formatDay, formatSeason } from '@/modules/catalog/catalog-format'
 
 const DAY_MS = 86_400_000
 const RECENCY_HALF_LIFE_DAYS = 30

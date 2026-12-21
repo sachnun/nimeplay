@@ -2,26 +2,26 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import { Effect } from 'effect'
 import { TestClock } from 'effect/testing'
 import type { JobRow } from '@/server/db/schema'
-import { blockedSources, recordFailure, recordSuccess, resetSources, sourceOf } from '@/modules/sources/guard'
+import { blockedSources, recordFailure, recordSuccess, resetSources, sourceIdOf } from '@/modules/sources/guard'
 
 function job(payload: Record<string, unknown>): JobRow {
   return { payload } as unknown as JobRow
 }
 
-describe('sourceOf', () => {
+describe('sourceIdOf', () => {
   test('prefers an explicit sourceId', () => {
-    expect(sourceOf(job({ sourceId: 'otakudesu', slug: 'ylnime:foo' }))).toBe('otakudesu')
+    expect(sourceIdOf(job({ sourceId: 'otakudesu', slug: 'ylnime:foo' }))).toBe('otakudesu')
   })
 
   test('derives the source from a slug', () => {
-    expect(sourceOf(job({ slug: 'otakudesu:naruto-episode-1' }))).toBe('otakudesu')
+    expect(sourceIdOf(job({ slug: 'otakudesu:naruto-episode-1' }))).toBe('otakudesu')
   })
 
   test('returns null for unknown or malformed payloads', () => {
-    expect(sourceOf(job({ slug: 'unknown:foo' }))).toBeNull()
-    expect(sourceOf(job({ slug: 'noseparator' }))).toBeNull()
-    expect(sourceOf(job({}))).toBeNull()
-    expect(sourceOf(job({ sourceId: 123 }))).toBeNull()
+    expect(sourceIdOf(job({ slug: 'unknown:foo' }))).toBeNull()
+    expect(sourceIdOf(job({ slug: 'noseparator' }))).toBeNull()
+    expect(sourceIdOf(job({}))).toBeNull()
+    expect(sourceIdOf(job({ sourceId: 123 }))).toBeNull()
   })
 })
 

@@ -2,13 +2,13 @@ import type { ReactNode } from 'react'
 import { BrowseChrome } from '@/components/browse/BrowseChrome'
 import { ProgressProvider } from '@/components/ui/ProgressProvider'
 import type { Genre } from '@/shared/types'
-import { sessionProgress } from '@/modules/progress/session'
-import { genreList } from '@/modules/read-model'
+import { getSessionProgress } from '@/modules/progress/progress-session'
+import { readGenreList } from '@/modules/read-model'
 
 export default async function NavLayout({ children }: { children: ReactNode }) {
   const [genres, progress] = await Promise.all([
-    genreList().catch((): Genre[] => []),
-    sessionProgress(),
+    readGenreList().catch((): Genre[] => []),
+    getSessionProgress(),
   ])
   return (
     <ProgressProvider seed={progress}>

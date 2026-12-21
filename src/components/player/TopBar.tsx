@@ -9,7 +9,7 @@ interface TopBarProps {
   currentEpisodeNum: number
   controlsVisible: boolean
   showEpisodes: boolean
-  ontoggleEpisodes: () => void
+  onToggleEpisodes: () => void
 }
 
 export function TopBar({
@@ -18,7 +18,7 @@ export function TopBar({
   currentEpisodeNum,
   controlsVisible,
   showEpisodes,
-  ontoggleEpisodes,
+  onToggleEpisodes,
 }: TopBarProps) {
   const router = useRouter()
 
@@ -45,7 +45,7 @@ export function TopBar({
             className={`hidden [@media_(hover:none)_and_(pointer:coarse)_and_(max-width:767px)_and_(orientation:portrait)]:flex player-toggle ${
               showEpisodes ? 'bg-white/20 text-white' : 'text-white/70 hover:text-white hover:bg-white/10'
             }`}
-            onClick={ontoggleEpisodes}
+            onClick={onToggleEpisodes}
           >
             EP {currentEpisodeNum}
           </button>

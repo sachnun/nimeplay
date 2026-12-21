@@ -8,22 +8,22 @@ import { handleSpatialNavigation, trackFocus } from '@/shared/spatial-navigation
 export function SpatialNavigation() {
   const router = useRouter()
   useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (isBackShortcut(event)) {
-        event.preventDefault()
-        router.back()
+    function handleKeyDown(event: KeyboardEvent) {
+      if (!isBackShortcut(event)) {
+        handleSpatialNavigation(event)
         return
       }
-      handleSpatialNavigation(event)
+      event.preventDefault()
+      router.back()
     }
-    function onFocusIn(event: FocusEvent) {
+    function handleFocusIn(event: FocusEvent) {
       trackFocus(event.target)
     }
-    window.addEventListener('keydown', onKeyDown)
-    document.addEventListener('focusin', onFocusIn)
+    window.addEventListener('keydown', handleKeyDown)
+    document.addEventListener('focusin', handleFocusIn)
     return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      document.removeEventListener('focusin', onFocusIn)
+      window.removeEventListener('keydown', handleKeyDown)
+      document.removeEventListener('focusin', handleFocusIn)
     }
   }, [router])
 

@@ -1,12 +1,12 @@
 import { Effect } from 'effect'
 import { getEpisodeNumbers, resolveEpisode } from '@/modules/episodes/queries'
-import { loadEpisodeData } from '@/modules/episodes/cache'
+import { loadScrapedEpisode } from '@/modules/episodes/cache'
 import { resolveStreamFromMirrors } from '@/modules/media/stream-resolve'
 import { runApp } from '@/server/runtime'
 import { qualityRank } from '@/shared/utils/quality'
 import type { EpisodeInfo, EpisodeStream } from '@/shared/types/player'
 
-interface EpisodeData {
+interface ResolvedEpisode {
   anime: { title: string; thumbnail: string }
   episodeNumber: number
   episodes: number[]
@@ -14,12 +14,12 @@ interface EpisodeData {
   stream: EpisodeStream | null
 }
 
-async function loadEpisodeDataFor(
+async function loadResolvedEpisode(
   malId: number,
   episodeNumber: number,
   resolveStream: boolean,
   preferredQuality: string,
-): Promise<EpisodeData | null> {
+): Promise<ResolvedEpisode | null> {
   const resolved = await resolveEpisode(malId, episodeNumber)
   if (!resolved) return null
 
@@ -29,7 +29,7 @@ async function loadEpisodeDataFor(
   let scrapedAny = false
 
   for (const candidate of resolved.candidates) {
-    const scraped = await runApp(loadEpisodeData(candidate.episodeSlug))
+    const scraped = await runApp(loadScrapedEpisode(candidate.episodeSlug))
     if (!scraped) continue
     scrapedAny = true
     if (scraped.mirrors.length === 0) continue
@@ -50,7 +50,7 @@ async function loadEpisodeDataFor(
 }
 
 export async function getEpisodeInfo(malId: number, episodeNumber: number): Promise<EpisodeInfo | null> {
-  const data = await loadEpisodeDataFor(malId, episodeNumber, false, '')
+  const data = await loadResolvedEpisode(malId, episodeNumber, false, '')
   if (!data) return null
   return {
     anime: { malId, ...data.anime },
@@ -68,6 +68,6 @@ export async function getEpisodeStream(
   episodeNumber: number,
   quality: string,
 ): Promise<EpisodeStream | null> {
-  const data = await loadEpisodeDataFor(malId, episodeNumber, true, quality)
+  const data = await loadResolvedEpisode(malId, episodeNumber, true, quality)
   return data?.stream ?? null
 }

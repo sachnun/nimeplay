@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, or, sql } from 'drizzle-orm'
 import { watchProgress } from '@/server/db/schema'
 import { db } from '@/server/db/client'
-import type { ProgressEpisodeRef, ProgressSaveItem } from '@/modules/progress/input'
+import type { ProgressEpisodeRef, ProgressSaveItem } from '@/modules/progress/progress-input'
 import type { ProgressLoadResult } from '@/shared/progress'
 import type { WatchProgress } from '@/shared/types/player'
 

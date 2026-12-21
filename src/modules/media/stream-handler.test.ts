@@ -6,7 +6,8 @@ vi.mock('cloudflare:workers', () => ({
 }))
 
 const { createStreamToken } = await import('@/modules/media/stream-token')
-const { normalizeRange, streamResponse } = await import('@/modules/media/stream-handler')
+const { normalizeRange } = await import('@/modules/media/media-range')
+const { streamResponse } = await import('@/modules/media/stream-handler')
 
 const SEEK = { range: 'bytes=100-199' }
 const UPSTREAM_HEADERS = { Referer: 'https://ref.example' }

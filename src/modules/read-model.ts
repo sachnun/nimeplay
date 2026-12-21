@@ -5,11 +5,11 @@ import { getEpisodeNumbers, resolveEpisode } from '@/modules/episodes/queries'
 import { getGenreAnimePage, getGenreList } from '@/modules/catalog/genres'
 import { listCatalogEntries } from '@/modules/catalog/sitemap'
 
-export const animePage = cache(listAnimePage)
-export const animeDetail = cache(getAnimeDetail)
-export const animeSummaries = cache(getAnimeSummaries)
-export const episodeNumbers = cache(getEpisodeNumbers)
-export const resolvedEpisode = cache(resolveEpisode)
-export const genrePage = cache(getGenreAnimePage)
-export const genreList = cache(getGenreList)
-export const animeCatalog = cache(listCatalogEntries)
+export const readAnimePage = cache(listAnimePage)
+export const readAnimeDetail = cache(getAnimeDetail)
+export const readAnimeSummaries = cache(getAnimeSummaries)
+export const readEpisodeNumbers = cache(getEpisodeNumbers)
+export const readResolvedEpisode = cache(resolveEpisode)
+export const readGenrePage = cache(getGenreAnimePage)
+export const readGenreList = cache(getGenreList)
+export const readAnimeCatalog = cache(listCatalogEntries)

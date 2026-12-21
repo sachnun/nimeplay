@@ -2,8 +2,8 @@ import * as cheerio from 'cheerio/slim'
 import { Effect } from 'effect'
 import { encodeSourceRef } from '@/modules/sources/ref'
 import { Http, type PlainOptions } from '@/server/net/http'
-import { cleanTitleWithRules, type TitleCleanupRule } from '@/modules/sources/shared'
-import type { AnimeSource, EpisodeData, ListResult, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from '@/modules/sources/types'
+import { createTitleCleaner, resolveHttpMirror, safeDecodeURIComponent, type TitleCleanupRule } from '@/modules/sources/shared'
+import type { AnimeSource, ScrapedEpisode, ScrapedListPage, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from '@/modules/sources/types'
 
 const BASE_URL = 'https://astronime.id'
 const TIMEOUT_MS = 12000
@@ -12,27 +12,17 @@ const PROXIED: PlainOptions = { proxy: true }
 
 const TITLE_CLEANUP: TitleCleanupRule[] = [/\s*Sub(title)?\s*Indo(nesia)?/gi]
 
-function cleanTitle(title: string): string {
-  return cleanTitleWithRules(title, TITLE_CLEANUP)
-}
-
-function decode(value: string): string {
-  try {
-    return decodeURIComponent(value)
-  } catch {
-    return value
-  }
-}
+const cleanTitle = createTitleCleaner(TITLE_CLEANUP)
 
 function seriesSlugFromHref(href: string): string {
-  return decode(href.match(/\/anime\/([^/]+)\/?$/)?.[1] ?? '')
+  return safeDecodeURIComponent(href.match(/\/anime\/([^/]+)\/?$/)?.[1] ?? '')
 }
 
 function episodeSlugFromHref(href: string): string {
   try {
     const parsed = new URL(href)
     if (parsed.hostname !== new URL(BASE_URL).hostname) return ''
-    return decode(parsed.pathname.replace(/^\/|\/$/g, '').split('/')[0] ?? '')
+    return safeDecodeURIComponent(parsed.pathname.replace(/^\/|\/$/g, '').split('/')[0] ?? '')
   } catch {
     return ''
   }
@@ -60,7 +50,7 @@ function parseCards($: cheerio.CheerioAPI): ScrapedAnimeCard[] {
   return cards
 }
 
-function scrapeListFresh(status: 'ongoing' | 'completed', page: number): SourceEffect<ListResult> {
+function scrapeListFresh(status: 'ongoing' | 'completed', page: number): SourceEffect<ScrapedListPage> {
   return Effect.gen(function* () {
     const statusParam = status === 'ongoing' ? 'Currently Airing' : 'Finished Airing'
     const query = `title=&order=&status=${encodeURIComponent(statusParam)}&type=`
@@ -128,7 +118,7 @@ function resolvePlayer(option: ServerOption): SourceEffect<string | null> {
   }).pipe(Effect.catch(() => Effect.succeed(null)))
 }
 
-function scrapeEpisodeFresh(slug: string): SourceEffect<EpisodeData | null> {
+function scrapeEpisodeFresh(slug: string): SourceEffect<ScrapedEpisode | null> {
   return Effect.gen(function* () {
     const http = yield* Http
     const html = yield* http.html(`${BASE_URL}/${slug}/`, TIMEOUT_MS, PROXIED)
@@ -183,10 +173,6 @@ function scrapeEpisodeFresh(slug: string): SourceEffect<EpisodeData | null> {
   })
 }
 
-function resolveMirror(opaque: string): SourceEffect<string | null> {
-  return Effect.succeed(opaque.startsWith('http') ? opaque : null)
-}
-
 export const astronime: AnimeSource = {
   id: 'astronime',
   name: 'Astronime',
@@ -195,5 +181,5 @@ export const astronime: AnimeSource = {
   completedFresh: page => scrapeListFresh('completed', page),
   detailFresh: scrapeAnimeDetailFresh,
   episodeFresh: scrapeEpisodeFresh,
-  resolveMirror,
+  resolveMirror: resolveHttpMirror,
 }

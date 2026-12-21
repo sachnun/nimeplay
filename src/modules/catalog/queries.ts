@@ -4,10 +4,11 @@ import type { AnimeSummary } from '@/shared/types/player'
 import { anime, animeGenres, animeSources, characters, episodes, genres } from '@/server/db/schema'
 import { db } from '@/server/db/client'
 import { resultRows } from '@/server/db/rows'
-import { posterSrc } from '@/modules/media/storage'
+import { posterSrc } from '@/modules/media/object-storage'
 import { cleanSynopsis } from '@/modules/metadata/synopsis'
 import { sourceRank } from '@/modules/sources/registry'
-import { CATALOG_READY, formatSeason } from '@/modules/catalog/shared'
+import { CATALOG_READY } from '@/modules/catalog/catalog-filters'
+import { formatSeason } from '@/modules/catalog/catalog-format'
 
 interface AnimeRecord {
   id: number

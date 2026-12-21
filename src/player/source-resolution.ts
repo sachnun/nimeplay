@@ -1,8 +1,8 @@
 import { delay } from '@/player/delay'
-import { buildFallbackOrder } from '@/player/media'
-import { RECOVERY_COOLDOWN_MS } from '@/player/dom'
+import { buildFallbackOrder } from '@/player/quality'
+import { RECOVERY_COOLDOWN_MS } from '@/player/interaction'
 import type { EpisodeStream } from '@/shared/types/player'
-import { LOADING_PREPARE_PLAYER, LOADING_RESTART, LOADING_TRY_OTHER_SOURCE } from '@/player/messages'
+import { LOADING_PREPARE_PLAYER, LOADING_RESTART, LOADING_TRY_OTHER_SOURCE } from '@/player/loading-messages'
 import { RESOLUTION_RETRIES, RESOLUTION_RETRY_DELAY_MS, RESOLUTION_ROUNDS } from '@/player/constants'
 
 const OTHER_SOURCE_MESSAGE = LOADING_TRY_OTHER_SOURCE
@@ -30,7 +30,7 @@ export function recoveryAllowed(lastRecoveryAt: number, now: number, cooldownMs 
   return now - lastRecoveryAt >= cooldownMs
 }
 
-export class SourceResolution {
+export class EpisodeSourceResolver {
   private session = 0
   private fallbackFn: (() => void) | null = null
   private fallbackRunning = false

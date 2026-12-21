@@ -5,9 +5,9 @@ import { db } from '@/server/db/client'
 import { decodeSourceRef } from '@/modules/sources/ref'
 import type { Http } from '@/server/net/http'
 import { scrapeEpisode } from '@/modules/sources/registry'
-import type { EpisodeData } from '@/modules/sources/types'
+import type { ScrapedEpisode } from '@/modules/sources/types'
 
-export async function mirrorsArePlayable(mirrors: EpisodeData['mirrors']): Promise<boolean> {
+export async function mirrorsArePlayable(mirrors: ScrapedEpisode['mirrors']): Promise<boolean> {
   for (const mirror of mirrors) {
     for (const source of mirror.sources) {
       if (await decodeSourceRef(source.dataContent)) return true
@@ -16,8 +16,8 @@ export async function mirrorsArePlayable(mirrors: EpisodeData['mirrors']): Promi
   return false
 }
 
-async function getPlayableCaches(slugs: string[]): Promise<Map<string, EpisodeData>> {
-  const usable = new Map<string, EpisodeData>()
+async function getPlayableEpisodes(slugs: string[]): Promise<Map<string, ScrapedEpisode>> {
+  const usable = new Map<string, ScrapedEpisode>()
   if (slugs.length === 0) return usable
   const rows = await db()
     .select({ slug: episodes.slug, cache: episodes.cache })
@@ -33,20 +33,20 @@ async function getPlayableCaches(slugs: string[]): Promise<Map<string, EpisodeDa
   return usable
 }
 
-async function putEpisodeData(slug: string, data: EpisodeData): Promise<void> {
+async function saveScrapedEpisode(slug: string, data: ScrapedEpisode): Promise<void> {
   await db().update(episodes).set({ cache: data, cachedAt: new Date() }).where(eq(episodes.slug, slug))
 }
 
-export function loadEpisodeData(slug: string): Effect.Effect<EpisodeData | null, never, Http> {
+export function loadScrapedEpisode(slug: string): Effect.Effect<ScrapedEpisode | null, never, Http> {
   return Effect.gen(function* () {
-    const caches = yield* Effect.promise(() => getPlayableCaches([slug]))
+    const caches = yield* Effect.promise(() => getPlayableEpisodes([slug]))
     const cached = caches.get(slug)
     if (cached) return cached
 
     const scraped = yield* scrapeEpisode(slug).pipe(Effect.catch(() => Effect.succeed(null)))
     if (!scraped || scraped.mirrors.length === 0) return scraped
 
-    yield* Effect.promise(() => putEpisodeData(slug, scraped)).pipe(Effect.catch(() => Effect.void))
+    yield* Effect.promise(() => saveScrapedEpisode(slug, scraped)).pipe(Effect.catch(() => Effect.void))
     return scraped
   })
 }

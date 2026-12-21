@@ -12,7 +12,7 @@ interface GuardState {
 
 const states = Ref.makeUnsafe(HashMap.empty<string, GuardState>())
 
-export function sourceOf(job: JobRow): string | null {
+export function sourceIdOf(job: JobRow): string | null {
   const { sourceId, slug } = job.payload
   if (typeof sourceId === 'string') return sourceId
   if (typeof slug === 'string') return splitSource(slug)?.source.id ?? null

@@ -1,6 +1,13 @@
+import { Effect } from 'effect'
 import { normalizeTitleKey } from '@/shared/utils/title'
+import { Http, type PlainOptions } from '@/server/net/http'
+import type { SourceEffect } from '@/modules/sources/types'
 
 export type TitleCleanupRule = RegExp | [RegExp, string]
+
+export function createTitleCleaner(rules: TitleCleanupRule[]): (title: string) => string {
+  return title => cleanTitleWithRules(title, rules)
+}
 
 export function cleanTitleWithRules(title: string, rules: TitleCleanupRule[]): string {
   return rules
@@ -111,5 +118,29 @@ export function keepSeriesEpisodes<T extends { title: string }>(
     if (!key) return true
     if (keyMatches(key, seriesKey) || keyMatches(key, slugKey)) return true
     return trusted && keyMatches(key, dominant)
+  })
+}
+
+export function safeDecodeURIComponent(value: string): string {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
+export function resolveHttpMirror(opaque: string): SourceEffect<string | null> {
+  return Effect.succeed(opaque.startsWith('http') ? opaque : null)
+}
+
+export function fetchJson<T>(url: string, options: PlainOptions): Effect.Effect<T | null, never, Http> {
+  return Effect.gen(function* () {
+    const http = yield* Http
+    const res = yield* http.text(url, options)
+    if (!res || res.status !== 200 || !res.text.trim()) return null
+    return yield* Effect.try({
+      try: () => JSON.parse(res.text) as T,
+      catch: () => new Error('invalid json payload'),
+    }).pipe(Effect.catch(() => Effect.succeed(null)))
   })
 }

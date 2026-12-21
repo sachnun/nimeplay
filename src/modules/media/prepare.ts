@@ -6,7 +6,7 @@ import { isPlaceholderStreamUrl } from '@/modules/extractors/hosts'
 import { megaKeyFromUrl } from '@/modules/media/mega'
 import { decodeSourceRef } from '@/modules/sources/ref'
 import { streamPlayPath } from '@/modules/media/stream'
-import { splitSource, resolvemirror } from '@/modules/sources/registry'
+import { splitSource, resolveMirror } from '@/modules/sources/registry'
 import type { Http } from '@/server/net/http'
 import type { NetError } from '@/server/net/rate'
 
@@ -51,7 +51,7 @@ export function prepareMirror(dataContent: string): Effect.Effect<PrepareResult,
   return Effect.gen(function* () {
     const mirrorId = yield* Effect.promise(() => decodeSourceRef(dataContent))
     if (!mirrorId || isPlaceholderStreamUrl(mirrorId)) return emptyPrepareResult()
-    const embedUrl = yield* resolvemirror(mirrorId)
+    const embedUrl = yield* resolveMirror(mirrorId)
     if (!embedUrl || isPlaceholderStreamUrl(embedUrl)) return emptyPrepareResult()
     const directUrl = yield* Effect.promise(() => extractStreamUrl(embedUrl))
     if (!directUrl || isPlaceholderStreamUrl(directUrl)) return emptyPrepareResult()

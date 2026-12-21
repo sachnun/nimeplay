@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import { fetchSummaries } from '@/actions/catalog'
 import type { AnimeStatus, WatchProgress } from '@/shared/types/player'
-import { clearAllProgress, getContinueWatching, removeAnimeProgress } from '@/shared/storage'
+import { clearAllProgress, getContinueWatching, removeAnimeProgress } from '@/shared/progress-storage'
 import { resumeTarget } from '@/shared/progress-resume'
 import { pullProgress } from '@/shared/progress-sync'
 import { AnimePosterCard } from '@/components/anime/AnimePosterCard'
@@ -62,17 +62,17 @@ export function HistoryView() {
     }
   }, [router])
 
-  function goBack() {
+  function handleBack() {
     router.back()
   }
 
-  async function removeItem(malId: number) {
+  async function handleRemove(malId: number) {
     await removeAnimeProgress(malId)
     setItems(current => current.filter(item => item.malId !== malId))
     if ((await getContinueWatching()).length === 0) router.replace('/')
   }
 
-  async function clearHistory() {
+  async function handleClear() {
     if (clearing || items.length === 0) return
     if (!confirmingClear) {
       setConfirmingClear(true)
@@ -91,13 +91,13 @@ export function HistoryView() {
 
   useEffect(() => {
     const timer = setTimeout(() => void loadHistory(), 0)
-    const onVisibility = () => {
+    function handleVisibilityChange() {
       if (document.visibilityState === 'visible') void loadHistory()
     }
-    document.addEventListener('visibilitychange', onVisibility)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
     return () => {
       clearTimeout(timer)
-      document.removeEventListener('visibilitychange', onVisibility)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
   }, [loadHistory])
 
@@ -115,7 +115,7 @@ export function HistoryView() {
           title="Kembali"
           aria-label="Back"
           className="gloss px-3 py-1.5 rounded-full bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100 transition-colors shrink-0 flex items-center cursor-pointer"
-          onClick={goBack}
+          onClick={handleBack}
         >
           <ChevronLeft className="w-3.5 h-3.5" strokeWidth={2.5} />
         </button>
@@ -129,7 +129,7 @@ export function HistoryView() {
               ? 'bg-red-900/70 text-red-300 hover:bg-red-900 hover:text-red-200'
               : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100'
           }`}
-          onClick={() => void clearHistory()}
+          onClick={() => void handleClear()}
         >
           Clear
         </button>
@@ -162,7 +162,7 @@ export function HistoryView() {
                     onClick={event => {
                       event.stopPropagation()
                       event.preventDefault()
-                      void removeItem(item.malId)
+                      void handleRemove(item.malId)
                     }}
                   >
                     <X className="w-3.5 h-3.5" />

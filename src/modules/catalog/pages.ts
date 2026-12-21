@@ -2,8 +2,10 @@ import { and, asc, desc, sql } from 'drizzle-orm'
 import type { AnimeCard } from '@/shared/types'
 import { anime } from '@/server/db/schema'
 import { db } from '@/server/db/client'
-import { posterSrc } from '@/modules/media/storage'
-import { CATALOG_READY, PAGE_SIZE, SEASON_RANK, formatDay, formatSeason, statusCondition } from '@/modules/catalog/shared'
+import { posterSrc } from '@/modules/media/object-storage'
+import { PAGE_SIZE } from '@/modules/catalog/catalog-constants'
+import { CATALOG_READY, SEASON_RANK, statusCondition } from '@/modules/catalog/catalog-filters'
+import { formatDay, formatSeason } from '@/modules/catalog/catalog-format'
 
 async function getStatusCount(status: 'ONGOING' | 'COMPLETED'): Promise<number> {
   const [row] = await db()

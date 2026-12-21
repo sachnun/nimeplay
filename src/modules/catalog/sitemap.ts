@@ -1,7 +1,7 @@
 import { desc } from 'drizzle-orm'
 import { anime } from '@/server/db/schema'
 import { db } from '@/server/db/client'
-import { CATALOG_READY } from '@/modules/catalog/shared'
+import { CATALOG_READY } from '@/modules/catalog/catalog-filters'
 
 interface CatalogEntry {
   malId: number

@@ -13,7 +13,7 @@ const state = vi.hoisted(() => ({
 vi.mock('@/modules/catalog/pages', () => ({ listAnimePage: state.listAnimePage }))
 vi.mock('@/modules/catalog/genres', () => ({ getGenreAnimePage: state.getGenreAnimePage }))
 vi.mock('@/modules/catalog/search', () => ({ searchAnime: state.searchAnime }))
-vi.mock('@/modules/read-model', () => ({ animeSummaries: state.animeSummaries }))
+vi.mock('@/modules/read-model', () => ({ readAnimeSummaries: state.animeSummaries }))
 vi.mock('@/modules/catalog/recommendations', () => ({
   getRecommendations: state.getRecommendations,
   normalizeHistory: state.normalizeHistory,

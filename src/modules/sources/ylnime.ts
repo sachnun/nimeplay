@@ -2,25 +2,18 @@ import * as cheerio from 'cheerio/slim'
 import { Effect } from 'effect'
 import { encodeSourceRef } from '@/modules/sources/ref'
 import { Http } from '@/server/net/http'
-import type { AnimeSource, EpisodeData, ListResult, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from '@/modules/sources/types'
+import { resolveHttpMirror, safeDecodeURIComponent } from '@/modules/sources/shared'
+import type { AnimeSource, ScrapedEpisode, ScrapedListPage, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from '@/modules/sources/types'
 
 const BASE_URL = 'https://ylnime.com'
 const TIMEOUT_MS = 15000
 
-function decodeHref(value: string): string {
-  try {
-    return decodeURIComponent(value)
-  } catch {
-    return value
-  }
-}
-
 function extractSeriesSlug(href: string): string {
-  return decodeHref(href.match(/[?&]series=([^&]+)/)?.[1] || '')
+  return safeDecodeURIComponent(href.match(/[?&]series=([^&]+)/)?.[1] || '')
 }
 
 function extractEpisodeSlug(href: string): string {
-  return decodeHref(href.match(/[?&]episode=([^&]+)/)?.[1] || '')
+  return safeDecodeURIComponent(href.match(/[?&]episode=([^&]+)/)?.[1] || '')
 }
 
 function getTotalPages($: cheerio.CheerioAPI, path: string): number {
@@ -48,7 +41,7 @@ function parseCards($: cheerio.CheerioAPI): ScrapedAnimeCard[] {
     .get()
 }
 
-function scrapeOngoingFresh(page: number): SourceEffect<ListResult> {
+function scrapeOngoingFresh(page: number): SourceEffect<ScrapedListPage> {
   return Effect.gen(function* () {
     if (page > 1) return { anime: [], totalPages: 1 }
     const http = yield* Http
@@ -58,7 +51,7 @@ function scrapeOngoingFresh(page: number): SourceEffect<ListResult> {
   })
 }
 
-function scrapeCompletedFresh(page: number): SourceEffect<ListResult> {
+function scrapeCompletedFresh(page: number): SourceEffect<ScrapedListPage> {
   return Effect.gen(function* () {
     const url = page > 1 ? `${BASE_URL}/completed.php?page=${page}` : `${BASE_URL}/completed.php`
     const http = yield* Http
@@ -143,7 +136,7 @@ function providerName(link: string): string {
   }
 }
 
-function groupByQuality(streams: YlnimeStream[]): EpisodeData['mirrors'] {
+function groupByQuality(streams: YlnimeStream[]): ScrapedEpisode['mirrors'] {
   const groups = new Map<string, { name: string; dataContent: string }[]>()
   for (const stream of streams) {
     const quality = stream.reso || 'SD'
@@ -154,7 +147,7 @@ function groupByQuality(streams: YlnimeStream[]): EpisodeData['mirrors'] {
   return [...groups.entries()].map(([quality, sources]) => ({ quality, sources }))
 }
 
-function scrapeEpisodeFresh(slug: string): SourceEffect<EpisodeData | null> {
+function scrapeEpisodeFresh(slug: string): SourceEffect<ScrapedEpisode | null> {
   return Effect.gen(function* () {
     const at = slug.lastIndexOf('@')
     if (at <= 0 || at === slug.length - 1) return null
@@ -198,10 +191,6 @@ function scrapeEpisodeFresh(slug: string): SourceEffect<EpisodeData | null> {
   })
 }
 
-function resolveMirror(opaque: string): Effect.Effect<string | null> {
-  return Effect.succeed(opaque.startsWith('http') ? opaque : null)
-}
-
 export const ylnime: AnimeSource = {
   id: 'ylnime',
   name: 'YLnime',
@@ -210,5 +199,5 @@ export const ylnime: AnimeSource = {
   completedFresh: scrapeCompletedFresh,
   detailFresh: scrapeAnimeDetailFresh,
   episodeFresh: scrapeEpisodeFresh,
-  resolveMirror,
+  resolveMirror: resolveHttpMirror,
 }

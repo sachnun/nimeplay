@@ -1,5 +1,5 @@
 import type { AnimeStatus, WatchProgress } from '@/shared/types/player'
-import { statusFromRatio } from '@/shared/storage'
+import { statusFromRatio } from '@/shared/progress-storage'
 
 export interface ResumeOptions {
   status?: AnimeStatus

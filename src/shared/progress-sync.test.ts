@@ -23,7 +23,7 @@ vi.mock('@/actions/progress', () => ({
   removeEpisodeProgress: state.removeEpisodeProgress,
   clearProgress: state.clearProgress,
 }))
-vi.mock('@/shared/storage', () => ({
+vi.mock('@/shared/progress-storage', () => ({
   applyRemoteLatestProgress: state.applyRemoteLatestProgress,
   applyRemoteAnimeProgress: state.applyRemoteAnimeProgress,
   clearLocalProgress: state.clearLocalProgress,

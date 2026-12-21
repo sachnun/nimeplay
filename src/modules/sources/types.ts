@@ -18,7 +18,7 @@ export interface ScrapedAnimeDetail {
   episodes: { title: string; slug: string; date: string }[]
 }
 
-export interface EpisodeData {
+export interface ScrapedEpisode {
   title: string
   animeSlug: string
   animeTitle: string
@@ -30,7 +30,7 @@ export interface EpisodeData {
   thumbnail: string
 }
 
-export interface ListResult {
+export interface ScrapedListPage {
   anime: ScrapedAnimeCard[]
   totalPages: number
 }
@@ -39,10 +39,10 @@ export interface AnimeSource {
   id: string
   name: string
   baseUrl: string
-  ongoingFresh(page: number): SourceEffect<ListResult>
-  completedFresh(page: number): SourceEffect<ListResult>
+  ongoingFresh(page: number): SourceEffect<ScrapedListPage>
+  completedFresh(page: number): SourceEffect<ScrapedListPage>
   detailFresh(slug: string): SourceEffect<ScrapedAnimeDetail | null>
-  episodeFresh(slug: string): SourceEffect<EpisodeData | null>
+  episodeFresh(slug: string): SourceEffect<ScrapedEpisode | null>
   resolveMirror(opaque: string): SourceEffect<string | null>
   proxy?(url: string): Effect.Effect<{ headers?: Record<string, string> } | null, never, Http>
 }

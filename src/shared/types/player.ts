@@ -66,3 +66,12 @@ export interface WatchProgress {
   latestEpisode?: number
 }
 
+
+export interface EpisodePlayerProps {
+  malId: number
+  episodeNumber: number
+  episode: EpisodeMeta
+  episodes: number[]
+  animeTitle: string
+  animeThumbnail: string
+}

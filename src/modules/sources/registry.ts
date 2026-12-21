@@ -4,7 +4,7 @@ import { astronime } from '@/modules/sources/astronime'
 import { nakanime } from '@/modules/sources/nakanime'
 import { otakudesu } from '@/modules/sources/otakudesu'
 import { sokuja } from '@/modules/sources/sokuja'
-import type { AnimeSource, EpisodeData, SourceEffect } from '@/modules/sources/types'
+import type { AnimeSource, ScrapedEpisode, SourceEffect } from '@/modules/sources/types'
 import { ylnime } from '@/modules/sources/ylnime'
 
 const SOURCES: Record<string, AnimeSource> = {
@@ -45,7 +45,7 @@ class SourceRegistry {
     return { source, rest }
   }
 
-  scrapeEpisode(slug: string): SourceEffect<EpisodeData | null> {
+  scrapeEpisode(slug: string): SourceEffect<ScrapedEpisode | null> {
     const split = this.split(slug)
     if (!split) return Effect.succeed(null)
     return split.source.episodeFresh(split.rest)
@@ -72,10 +72,10 @@ export function splitSource(slug: string): { source: AnimeSource; rest: string }
   return sourceRegistry.split(slug)
 }
 
-export function scrapeEpisode(slug: string): SourceEffect<EpisodeData | null> {
+export function scrapeEpisode(slug: string): SourceEffect<ScrapedEpisode | null> {
   return sourceRegistry.scrapeEpisode(slug)
 }
 
-export function resolvemirror(dataContent: string): SourceEffect<string | null> {
+export function resolveMirror(dataContent: string): SourceEffect<string | null> {
   return sourceRegistry.resolveMirror(dataContent)
 }

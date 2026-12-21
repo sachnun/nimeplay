@@ -4,14 +4,14 @@ import { X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useLongPress } from '@/hooks/use-long-press'
 import { useEpisodeProgress } from '@/shared/progress-map'
-import { markWatched, progressKey, removeEpisodeProgress, statusFromRatio } from '@/shared/storage'
+import { markWatched, progressKey, removeEpisodeProgress, statusFromRatio } from '@/shared/progress-storage'
 
 interface EpisodeDrawerProps {
   malId: number
   episodes: number[]
   currentEpisodeNumber: number
-  onclose: () => void
-  onnavigate: (episodeNumber: number) => void
+  onClose: () => void
+  onNavigate: (episodeNumber: number) => void
 }
 
 interface EpisodeButtonProps {
@@ -20,10 +20,10 @@ interface EpisodeButtonProps {
   current: boolean
   ratio: number
   latestEpisode: number
-  onnavigate: (episodeNumber: number) => void
+  onNavigate: (episodeNumber: number) => void
 }
 
-function EpisodeButton({ malId, number, current, ratio, latestEpisode, onnavigate }: EpisodeButtonProps) {
+function EpisodeButton({ malId, number, current, ratio, latestEpisode, onNavigate }: EpisodeButtonProps) {
   const completed = statusFromRatio(ratio) === 'completed'
   const handlers = useLongPress(
     () => {
@@ -40,7 +40,7 @@ function EpisodeButton({ malId, number, current, ratio, latestEpisode, onnavigat
       }).catch(() => {})
     },
     () => {
-      if (!current) onnavigate(number)
+      if (!current) onNavigate(number)
     },
   )
   const stateClass = current
@@ -61,7 +61,7 @@ function EpisodeButton({ malId, number, current, ratio, latestEpisode, onnavigat
   )
 }
 
-export function EpisodeDrawer({ malId, episodes, currentEpisodeNumber, onclose, onnavigate }: EpisodeDrawerProps) {
+export function EpisodeDrawer({ malId, episodes, currentEpisodeNumber, onClose, onNavigate }: EpisodeDrawerProps) {
   const listRef = useRef<HTMLDivElement | null>(null)
   const episodeProgress = useEpisodeProgress(malId)
 
@@ -82,9 +82,9 @@ export function EpisodeDrawer({ malId, episodes, currentEpisodeNumber, onclose, 
         role="button"
         tabIndex={-1}
         aria-label="Close"
-        onClick={onclose}
+        onClick={onClose}
         onKeyDown={event => {
-          if (event.key === 'Enter') onclose()
+          if (event.key === 'Enter') onClose()
         }}
       />
       <div className="absolute top-0 right-0 bottom-0 z-30 w-64 md:w-72 bg-zinc-950/90 border-l border-white/10 flex flex-col">
@@ -94,7 +94,7 @@ export function EpisodeDrawer({ malId, episodes, currentEpisodeNumber, onclose, 
             type="button"
             aria-label="Close"
             className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-white/10 text-white/60 hover:text-white transition-colors cursor-pointer"
-            onClick={onclose}
+            onClick={onClose}
           >
             <X className="w-4 h-4" />
           </button>
@@ -109,7 +109,7 @@ export function EpisodeDrawer({ malId, episodes, currentEpisodeNumber, onclose, 
                 current={number === currentEpisodeNumber}
                 ratio={episodeProgress[progressKey(malId, number)] ?? 0}
                 latestEpisode={latestEpisode}
-                onnavigate={onnavigate}
+                onNavigate={onNavigate}
               />
             ))}
           </div>

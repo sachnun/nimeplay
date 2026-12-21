@@ -1,10 +1,10 @@
 import type { MetadataRoute } from 'next'
-import { animeCatalog, genreList } from '@/modules/read-model'
+import { readAnimeCatalog, readGenreList } from '@/modules/read-model'
 import { SITE_URL } from '@/shared/site'
 import { animePath } from '@/shared/navigation'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [genres, catalog] = await Promise.all([genreList().catch(() => []), animeCatalog().catch(() => [])])
+  const [genres, catalog] = await Promise.all([readGenreList().catch(() => []), readAnimeCatalog().catch(() => [])])
   const now = new Date()
 
   return [

@@ -1,6 +1,6 @@
 import type { WatchProgress } from '@/shared/types/player'
-import { getEpisodeStatus, getProgress, markWatched, progressKey, saveProgress } from '@/shared/storage'
-import { hasFiniteDuration } from '@/player/media'
+import { getEpisodeStatus, getProgress, markWatched, progressKey, saveProgress } from '@/shared/progress-storage'
+import { hasFiniteDuration } from '@/player/time'
 import { PROGRESS_SAVE_INTERVAL_MS } from '@/player/constants'
 
 export interface ProgressHost {

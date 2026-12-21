@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, vi, test } from 'vitest'
-import { ControlsVisibility, type ControlsHost } from '@/player/controls'
+import { ControlsAutoHide, type ControlsHost } from '@/player/controls'
 
 interface State {
   playing: boolean
@@ -20,14 +20,14 @@ function setup(overrides: Partial<State> = {}) {
       state.emits += 1
     },
   }
-  return { state, controls: new ControlsVisibility(host) }
+  return { state, controls: new ControlsAutoHide(host) }
 }
 
 afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('ControlsVisibility', () => {
+describe('ControlsAutoHide', () => {
   test('is visible while playing when controls are shown', () => {
     const { state, controls } = setup()
     expect(controls.visible).toBe(true)

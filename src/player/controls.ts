@@ -1,4 +1,4 @@
-import { START_CONTROLS_IDLE_MS, controlsIdleMs } from '@/player/dom'
+import { START_CONTROLS_IDLE_MS, controlsIdleMs } from '@/player/interaction'
 
 export interface ControlsHost {
   readonly isPlaying: () => boolean
@@ -8,7 +8,7 @@ export interface ControlsHost {
   readonly emit: () => void
 }
 
-export class ControlsVisibility {
+export class ControlsAutoHide {
   showControls = true
   showEpisodes = false
 

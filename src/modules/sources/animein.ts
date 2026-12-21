@@ -1,7 +1,8 @@
 import { Clock, Effect } from 'effect'
 import { encodeSourceRef } from '@/modules/sources/ref'
-import { Http } from '@/server/net/http'
-import type { AnimeSource, EpisodeData, ListResult, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from '@/modules/sources/types'
+import { fetchJson, resolveHttpMirror } from '@/modules/sources/shared'
+import type { Http } from '@/server/net/http'
+import type { AnimeSource, ScrapedEpisode, ScrapedListPage, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from '@/modules/sources/types'
 
 const ASSET_BASE = 'https://xyz-api.animein.net'
 const API_BASE = ASSET_BASE
@@ -45,18 +46,12 @@ interface AnimeinServer {
 }
 
 function apiGet<T>(path: string): Effect.Effect<T | null, never, Http> {
-  return Effect.gen(function* () {
-    const http = yield* Http
-    const res = yield* http.text(`${API_BASE}${path}`, { timeoutMs: REQUEST_TIMEOUT_MS, proxy: true })
-    if (!res || res.status !== 200) return null
-    return yield* Effect.try({
-      try: () => {
-        const body = JSON.parse(res.text) as { status?: number; error?: boolean; data?: T }
-        return !body.error && body.status === 200 && body.data ? body.data : null
-      },
-      catch: () => new Error('invalid animein payload'),
-    }).pipe(Effect.catch(() => Effect.succeed(null)))
-  })
+  return fetchJson<{ status?: number; error?: boolean; data?: T }>(`${API_BASE}${path}`, {
+    timeoutMs: REQUEST_TIMEOUT_MS,
+    proxy: true,
+  }).pipe(
+    Effect.map(body => (!body?.error && body?.status === 200 && body.data ? body.data : null)),
+  )
 }
 
 function wibDay(now: number): string {
@@ -124,7 +119,7 @@ function latestEpisode(movieId: string): Effect.Effect<LatestEpisode | null, nev
   )
 }
 
-function scrapeOngoingFresh(page: number): SourceEffect<ListResult> {
+function scrapeOngoingFresh(page: number): SourceEffect<ScrapedListPage> {
   return Effect.gen(function* () {
     if (page > 1) return { anime: [], totalPages: 1 }
     const day = wibDay(yield* Clock.currentTimeMillis)
@@ -143,7 +138,7 @@ function scrapeOngoingFresh(page: number): SourceEffect<ListResult> {
   })
 }
 
-function scrapeCompletedFresh(page: number): SourceEffect<ListResult> {
+function scrapeCompletedFresh(page: number): SourceEffect<ScrapedListPage> {
   return Effect.gen(function* () {
     const data = yield* apiGet<{ movie?: AnimeinMovie[] }>(
       `/3/2/explore/movie?page=${Math.max(0, page - 1)}&sort=latest&keyword=`,
@@ -181,7 +176,7 @@ function scrapeAnimeDetailFresh(slug: string): SourceEffect<ScrapedAnimeDetail |
   })
 }
 
-function scrapeEpisodeFresh(slug: string): SourceEffect<EpisodeData | null> {
+function scrapeEpisodeFresh(slug: string): SourceEffect<ScrapedEpisode | null> {
   return Effect.gen(function* () {
     const match = slug.match(/^(\d+)-episode-(\d+)-(\d+)$/)
     if (!match) return null
@@ -217,10 +212,6 @@ function scrapeEpisodeFresh(slug: string): SourceEffect<EpisodeData | null> {
   })
 }
 
-function resolveMirror(opaque: string): SourceEffect<string | null> {
-  return Effect.succeed(opaque.startsWith('http') ? opaque : null)
-}
-
 export const animein: AnimeSource = {
   id: 'animein',
   name: 'ANIMEIN',
@@ -229,5 +220,5 @@ export const animein: AnimeSource = {
   completedFresh: scrapeCompletedFresh,
   detailFresh: scrapeAnimeDetailFresh,
   episodeFresh: scrapeEpisodeFresh,
-  resolveMirror,
+  resolveMirror: resolveHttpMirror,
 }

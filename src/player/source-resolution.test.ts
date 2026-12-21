@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { SourceResolution, fallbackCandidates, recoveryAllowed, type ResolutionHost } from '@/player/source-resolution'
+import { EpisodeSourceResolver, fallbackCandidates, recoveryAllowed, type ResolutionHost } from '@/player/source-resolution'
 import type { EpisodeStream } from '@/shared/types/player'
 
 const streamOf = (quality: string): EpisodeStream => ({ playUrl: `https://cdn/${quality}.m3u8`, kind: 'hls', quality })
@@ -52,10 +52,10 @@ describe('recoveryAllowed', () => {
   })
 })
 
-describe('SourceResolution', () => {
+describe('EpisodeSourceResolver', () => {
   it('applies the requested quality when the source resolves', async () => {
     const { host, applied } = createHost()
-    await new SourceResolution(host).play('720p')
+    await new EpisodeSourceResolver(host).play('720p')
     expect(applied).toEqual([streamOf('720p')])
   })
 
@@ -63,7 +63,7 @@ describe('SourceResolution', () => {
     const { host, applied } = createHost()
     host.fetchStream = vi.fn(async (quality: string) => (quality === '1080p' ? streamOf(quality) : null))
 
-    await new SourceResolution(host).play('720p')
+    await new EpisodeSourceResolver(host).play('720p')
 
     expect(applied.at(-1)).toEqual(streamOf('1080p'))
   })
@@ -78,7 +78,7 @@ describe('SourceResolution', () => {
         }),
     )
 
-    const resolution = new SourceResolution(host)
+    const resolution = new EpisodeSourceResolver(host)
     const playing = resolution.play('720p')
     resolution.invalidate()
     pending.resolve(streamOf('720p'))
@@ -89,7 +89,7 @@ describe('SourceResolution', () => {
 
   it('ignores fallback triggers while the video already started', () => {
     const { host } = createHost()
-    const resolution = new SourceResolution(host)
+    const resolution = new EpisodeSourceResolver(host)
     const fetchSpy = vi.spyOn(host, 'fetchStream')
 
     host.videoCurrentTime = () => 12
@@ -102,7 +102,7 @@ describe('SourceResolution', () => {
     const { host, messages } = createHost()
     host.fetchStream = vi.fn(async (quality: string) => (quality === '360p' ? streamOf(quality) : null))
 
-    await new SourceResolution(host).play('720p')
+    await new EpisodeSourceResolver(host).play('720p')
 
     expect(messages).toContain('Mencoba sumber video lain...')
   })

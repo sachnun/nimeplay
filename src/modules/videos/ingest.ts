@@ -50,7 +50,14 @@ async function resolveSource(dataContent: string): Promise<DirectSource | null> 
   }
 }
 
-async function pickBestCandidate(
+const ACCEPTABLE_MIN_HEIGHT = 720
+const ACCEPTABLE_MIN_DURATION_MS = 60_000
+
+function isAcceptableProbe(probe: VideoProbe): boolean {
+  return probe.height >= ACCEPTABLE_MIN_HEIGHT && probe.durationMs >= ACCEPTABLE_MIN_DURATION_MS
+}
+
+export async function pickBestCandidate(
   candidates: VideoCandidate[],
   dir: string,
 ): Promise<{ best: ProbedCandidate; attempts: number }> {
@@ -73,6 +80,7 @@ async function pickBestCandidate(
       } else {
         await rm(file.path, { force: true }).catch(() => {})
       }
+      if (isAcceptableProbe(probe)) break
     } catch (error) {
       lastError = errorMessage(error)
       if (file) await rm(file.path, { force: true }).catch(() => {})

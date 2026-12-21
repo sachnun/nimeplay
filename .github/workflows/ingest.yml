@@ -41,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -59,7 +59,7 @@ jobs:
         env:
           INGEST_ROLE: shard
           INGEST_SHARD_INDEX: ${{ matrix.shard }}
-          INGEST_SHARD_TOTAL: "3"
+          INGEST_SHARD_TOTAL: "10"
           INGEST_WORKERS: "2"
           INGEST_DEADLINE_SECONDS: "19800"
           INGEST_CATALOG_PHASE_SECONDS: "1800"

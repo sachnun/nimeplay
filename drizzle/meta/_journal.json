@@ -183,6 +183,13 @@
       "when": 1797858915123,
       "tag": "0025_demonic_warpath",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797895697529,
+      "tag": "0026_breezy_golden_guardian",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,4 @@
-import type { ScrapedEpisode } from '@/modules/sources/types'
-import { bigint, bigserial, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
+import { bigint, bigserial, integer, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
 import { animeSources } from './anime-sources'
 
 export const episodes = pgTable(
@@ -13,8 +12,6 @@ export const episodes = pgTable(
     number: integer('number').notNull(),
     title: text('title').notNull(),
     releaseLabel: text('release_label'),
-    cache: jsonb('cache').$type<ScrapedEpisode>(),
-    cachedAt: timestamp('cached_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

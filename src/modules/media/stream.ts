@@ -1,5 +1,5 @@
 import { STREAM_FILE_EXTENSIONS } from '@/shared/utils/media'
-import { gphotoSignedUrlTtlMs, gphotoVideoUrl, isGphotoPlaybackUrl } from '@/modules/gphoto/hls'
+import { gphotoSignedUrlTtlMs, isGphotoPlaybackUrl } from '@/modules/gphoto/hls'
 import { createStreamToken, isStreamToken, readStreamToken, STREAM_TOKEN_TTL_MS } from '@/modules/media/stream-token'
 
 const STREAM_PATH = '/media/stream'
@@ -51,17 +51,6 @@ export async function streamPlayPath(
 ): Promise<string> {
   const id = await createStreamToken(url, headers, megaKey, ttlMs)
   return proxiedStreamPath(id, streamFileExtension(url))
-}
-
-export async function gphotoPlayPath(
-  mediaKey: string,
-  contentVersion?: number | null,
-  height?: number | null,
-  ttlMs: number = STREAM_TOKEN_TTL_MS,
-): Promise<string> {
-  const url = gphotoVideoUrl(mediaKey, contentVersion, height)
-  const id = await createStreamToken(url, undefined, undefined, ttlMs, true)
-  return proxiedStreamPath(id, 'mp4')
 }
 
 export async function sealGphotoUrl(rawUrl: string, baseUrl?: string): Promise<string> {

@@ -17,7 +17,7 @@ vi.mock('@/modules/episodes/queries', () => ({
 }))
 vi.mock('@/modules/episodes/scraped', () => ({ loadScrapedEpisode: state.loadScrapedEpisode }))
 vi.mock('@/modules/media/stream-resolve', () => ({ resolveStreamFromMirrors: state.resolveStreamFromMirrors }))
-vi.mock('@/modules/media/stream', () => ({ gphotoPlayPath: state.gphotoPlayPath }))
+vi.mock('@/modules/gphoto/playback', () => ({ gphotoPlayPath: state.gphotoPlayPath }))
 vi.mock('@/modules/videos/store', () => ({ findReadyVideo: state.findReadyVideo }))
 vi.mock('@/server/runtime', async () => {
   const effect = await import('effect')

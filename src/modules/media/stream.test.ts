@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { gphotoPlayPath, openStreamRequest, streamPlayPath, tokenFromStreamPath } from '@/modules/media/stream'
+import { openStreamRequest, streamPlayPath, tokenFromStreamPath } from '@/modules/media/stream'
 import { createStreamToken, readStreamToken } from '@/modules/media/stream-token'
 
 const TOKEN_PATTERN = /^\/media\/stream\/[A-Za-z0-9_-]+\.(ts|mp4|m3u8)$/
@@ -41,15 +41,5 @@ describe('streamPlayPath', () => {
   test('rejects expired tokens', async () => {
     const token = await createStreamToken('https://cdn.example/v.mp4', undefined, undefined, -1000)
     expect(await readStreamToken(token)).toBeNull()
-  })
-
-  test('marks gphoto playback tokens and resolves the direct media url', async () => {
-    const path = await gphotoPlayPath('media-key-123', 4, 1080)
-    expect(path).toMatch(/^\/media\/stream\/[A-Za-z0-9_-]+\.mp4$/)
-    expect(await openStreamRequest(streamToken(path))).toEqual({
-      url: 'https://lh3.googleusercontent.com/p/media-key-123=iv4-m37',
-      headers: {},
-      gphoto: true,
-    })
   })
 })

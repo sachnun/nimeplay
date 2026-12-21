@@ -242,10 +242,10 @@ export function upstreamHeadersFor(url: string, range?: string, refererOverride?
       try {
         referer = `${new URL(parsed).origin}/`
       } catch {
-        referer = 'https://otakudesu.blog/'
+        referer = 'https://otakudesu.show/'
       }
     } else {
-      referer = 'https://otakudesu.blog/'
+      referer = 'https://otakudesu.show/'
     }
   }
   const headers: Record<string, string> = {

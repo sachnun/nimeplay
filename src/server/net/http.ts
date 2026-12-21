@@ -2,7 +2,7 @@ import { Context, Effect, Layer } from 'effect'
 import { proxyUrl } from '@/modules/media/proxy'
 import { NetError, hostOf, runGuarded } from '@/server/net/rate'
 import { SCRAPE_TIMEOUT_MS } from '@/server/config'
-import { getSpoofHeaders } from '@/server/net/spoof'
+import { getCrawlerHeaders, getSpoofHeaders } from '@/server/net/spoof'
 
 export interface PlainResponse {
   status: number
@@ -25,15 +25,18 @@ export interface PlainOptions {
   headers?: Record<string, string>
   timeoutMs?: number
   proxy?: boolean
+  crawler?: boolean
 }
 
 const DEFAULT_UA = 'okhttp/4.9.0'
 const DEFAULT_TIMEOUT_MS = SCRAPE_TIMEOUT_MS
-const CLOUDFLARE_CHALLENGE = /just a moment|attention required! \| cloudflare|cf-chl|challenge-platform/i
+const CLOUDFLARE_CHALLENGE = /just a moment|attention required! \| cloudflare|cf-chl|__cf_chl_/i
+const CLOUDFLARE_CHALLENGE_TITLE = /<title>\s*(just a moment|attention required!? \| cloudflare)/i
 
 function isCloudflareChallenge(status: number, headers: Record<string, string>, body: string): boolean {
   if ((headers['cf-mitigated'] ?? '').toLowerCase().includes('challenge')) return true
-  if (status !== 200 && status !== 403 && status !== 429 && status !== 503) return false
+  if (status === 200) return CLOUDFLARE_CHALLENGE_TITLE.test(body) || /__cf_chl_|cf_chl_opt/.test(body)
+  if (status !== 403 && status !== 429 && status !== 503) return false
   return CLOUDFLARE_CHALLENGE.test(body)
 }
 
@@ -48,14 +51,43 @@ function withProxyFallback<A>(
   )
 }
 
-function fetchVia(url: string, init: RequestInit, proxy?: boolean): Promise<Response> {
-  return fetch(proxyUrl(url, proxy), init)
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
+const MAX_REDIRECTS = 5
+
+async function fetchVia(url: string, init: RequestInit, proxy?: boolean): Promise<Response> {
+  let currentUrl = url
+  let currentInit = init
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    const response = await fetch(proxyUrl(currentUrl, proxy), { ...currentInit, redirect: 'manual' })
+    if (!REDIRECT_STATUSES.has(response.status)) return response
+    const location = response.headers.get('location')
+    if (!location) return response
+    void response.body?.cancel().catch(() => {})
+    let nextUrl: string
+    try {
+      nextUrl = new URL(location, currentUrl).toString()
+    } catch {
+      return response
+    }
+    const method = (currentInit.method ?? 'GET').toUpperCase()
+    if (response.status === 303 || ((response.status === 301 || response.status === 302) && method === 'POST')) {
+      currentInit = { ...currentInit, method: 'GET', body: undefined }
+    }
+    currentUrl = nextUrl
+  }
+  throw new TypeError(`too many redirects for ${url}`)
 }
 
 function mergeHeaders(base: Record<string, string>, extra?: Record<string, string>): Record<string, string> {
-  const headers = new Headers(base)
-  for (const [key, value] of Object.entries(extra ?? {})) headers.set(key, value)
-  return Object.fromEntries(headers.entries())
+  const headers: Record<string, string> = { ...base }
+  const keys = new Map(Object.keys(headers).map(key => [key.toLowerCase(), key]))
+  for (const [key, value] of Object.entries(extra ?? {})) {
+    const existing = keys.get(key.toLowerCase())
+    if (existing) delete headers[existing]
+    headers[key] = value
+    keys.set(key.toLowerCase(), key)
+  }
+  return headers
 }
 
 function responseHeaders(response: Response): Record<string, string> {
@@ -66,8 +98,13 @@ function responseHeaders(response: Response): Record<string, string> {
   return out
 }
 
-function readText(target: string, headers: Record<string, string>, signal: AbortSignal): Promise<PlainResponse> {
-  return fetch(target, { headers, signal }).then(async response => ({
+function readText(
+  url: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  proxy?: boolean,
+): Promise<PlainResponse> {
+  return fetchVia(url, { headers, signal }, proxy).then(async response => ({
     status: response.status,
     text: await response.text(),
     headers: responseHeaders(response),
@@ -75,19 +112,25 @@ function readText(target: string, headers: Record<string, string>, signal: Abort
 }
 
 function readBinary(
-  target: string,
+  url: string,
   headers: Record<string, string>,
   signal: AbortSignal,
+  proxy?: boolean,
 ): Promise<PlainBinaryResponse> {
-  return fetch(target, { headers, signal }).then(async response => ({
+  return fetchVia(url, { headers, signal }, proxy).then(async response => ({
     status: response.status,
     contentType: response.headers.get('content-type') ?? 'application/octet-stream',
     bytes: new Uint8Array(await response.arrayBuffer()),
   }))
 }
 
-function readProbe(target: string, headers: Record<string, string>, signal: AbortSignal): Promise<PlainProbeResponse> {
-  return fetch(target, { headers, signal }).then(response => {
+function readProbe(
+  url: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  proxy?: boolean,
+): Promise<PlainProbeResponse> {
+  return fetchVia(url, { headers, signal }, proxy).then(response => {
     const status = response.status
     const contentType = response.headers.get('content-type') ?? ''
     void response.body?.cancel().catch(() => {})
@@ -146,9 +189,13 @@ const httpShape: HttpShape = {
     html: (url, timeoutMs = SCRAPE_TIMEOUT_MS, options) =>
       withProxyFallback(options, proxy =>
         Effect.gen(function* () {
+          const headers = mergeHeaders(
+            options?.crawler ? getCrawlerHeaders() : getSpoofHeaders(url, 'navigate'),
+            options?.headers,
+          )
           const response = yield* runGuarded({
             url,
-            task: signal => fetchVia(url, { headers: getSpoofHeaders(url, 'navigate'), signal }, proxy),
+            task: signal => fetchVia(url, { headers, signal }, proxy),
             timeoutMs,
             status: value => value.status,
             attempts: proxy ? undefined : 1,
@@ -227,14 +274,13 @@ const httpShape: HttpShape = {
     text: (url, options = {}) => {
       const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
       const headers = mergeHeaders(
-        { 'user-agent': DEFAULT_UA, accept: 'application/json, */*' },
+        options.crawler ? getCrawlerHeaders() : { 'user-agent': DEFAULT_UA, accept: 'application/json, */*' },
         options.headers,
       )
       return withProxyFallback(options, proxy => {
-        const target = proxyUrl(url, proxy)
         return runGuarded({
           url,
-          task: signal => readText(target, headers, signal),
+          task: signal => readText(url, headers, signal, proxy),
           timeoutMs,
           status: value => value.status,
           attempts: proxy ? undefined : 1,
@@ -257,14 +303,13 @@ const httpShape: HttpShape = {
 
     binary: (url, options = {}) => {
       const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
-      const target = proxyUrl(url, options.proxy)
       const headers = mergeHeaders(
         { 'user-agent': DEFAULT_UA, accept: 'image/avif,image/webp,image/*,*/*' },
         options.headers,
       )
       return runGuarded({
         url,
-        task: signal => readBinary(target, headers, signal),
+        task: signal => readBinary(url, headers, signal, options.proxy),
         timeoutMs,
         status: value => value.status,
       }).pipe(Effect.catchTag('NetError', () => Effect.succeed(null)))
@@ -272,11 +317,10 @@ const httpShape: HttpShape = {
 
     probe: (url, options = {}) => {
       const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
-      const target = proxyUrl(url, options.proxy)
       const headers = mergeHeaders({ 'user-agent': DEFAULT_UA, accept: '*/*' }, options.headers)
       return runGuarded({
         url,
-        task: signal => readProbe(target, headers, signal),
+        task: signal => readProbe(url, headers, signal, options.proxy),
         timeoutMs,
         status: value => value.status,
       }).pipe(Effect.catchTag('NetError', () => Effect.succeed(null)))

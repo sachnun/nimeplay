@@ -5,7 +5,7 @@ import { Http, type PlainOptions } from '@/server/net/http'
 import { createTitleCleaner, resolveHttpMirror, safeDecodeURIComponent, type TitleCleanupRule } from '@/modules/sources/shared'
 import type { AnimeSource, ScrapedEpisode, ScrapedListPage, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from '@/modules/sources/types'
 
-const BASE_URL = 'https://astronime.id'
+const BASE_URL = 'https://astronime.com'
 const TIMEOUT_MS = 12000
 
 const PROXIED: PlainOptions = { proxy: true }

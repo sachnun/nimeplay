@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, vi, test } from 'vitest'
-import { getSpoofHeaders } from '@/server/net/spoof'
+import { getCrawlerHeaders, getSpoofHeaders } from '@/server/net/spoof'
 
 const spies: { mockRestore(): void }[] = []
 
@@ -10,6 +10,16 @@ function mockRandom(value: number): void {
 afterEach(() => {
   for (const spy of spies) spy.mockRestore()
   spies.length = 0
+})
+
+describe('getCrawlerHeaders', () => {
+  test('uses crawler headers to pass bot protection', () => {
+    expect(getCrawlerHeaders()).toEqual({
+      'User-Agent': 'Twitterbot/1.0',
+      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      'Accept-Language': 'id-ID,id;q=0.9,en;q=0.8',
+    })
+  })
 })
 
 describe('getSpoofHeaders', () => {

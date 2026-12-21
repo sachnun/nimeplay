@@ -4,7 +4,7 @@ import { proxyUrl } from '@/modules/media/proxy'
 import { encodeSourceRef } from '@/modules/sources/ref'
 import { Http } from '@/server/net/http'
 import { SCRAPE_TIMEOUT_MS } from '@/server/config'
-import { getSpoofHeaders } from '@/server/net/spoof'
+import { getCrawlerHeaders } from '@/server/net/spoof'
 import { createTitleCleaner, resolveHttpMirror, type TitleCleanupRule } from '@/modules/sources/shared'
 import type { AnimeSource, ScrapedEpisode, ScrapedListPage, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from '@/modules/sources/types'
 
@@ -26,7 +26,7 @@ function resolveBaseUrl(): SourceEffect<string> {
       try: async () => {
         const res = await fetch(proxyUrl(ENTRY_URL), {
           redirect: 'manual',
-          headers: getSpoofHeaders(ENTRY_URL, 'navigate'),
+          headers: getCrawlerHeaders(),
           signal: AbortSignal.timeout(SCRAPE_TIMEOUT_MS),
         })
         const location = res.headers.get('location')
@@ -109,7 +109,7 @@ function scrapeListFresh(status: 'ongoing' | 'completed', page: number): SourceE
     const base = yield* resolveBaseUrl()
     const url = `${base}/anime/?status=${status}&order=update${page > 1 ? `&page=${page}` : ''}`
     const http = yield* Http
-    const html = yield* http.html(url, TIMEOUT_MS)
+    const html = yield* http.html(url, TIMEOUT_MS, { crawler: true })
     const $ = cheerio.load(html)
     const anime = parseCards($)
     return { anime, totalPages: parseTotalPages($, page) }
@@ -151,7 +151,7 @@ function scrapeAnimeDetailFresh(slug: string): SourceEffect<ScrapedAnimeDetail |
   return Effect.gen(function* () {
     const base = yield* resolveBaseUrl()
     const http = yield* Http
-    const html = yield* http.html(`${base}/anime/${slug}/`, TIMEOUT_MS)
+    const html = yield* http.html(`${base}/anime/${slug}/`, TIMEOUT_MS, { crawler: true })
     const $ = cheerio.load(html)
     const series = jsonLd($).find(entry => entry['@type'] === 'TVSeries') as JsonLdTvSeries | undefined
     const title = cleanTitle(String(series?.name ?? $('h1').first().text()).trim())
@@ -183,7 +183,7 @@ function fetchMirrors(episodeId: number): SourceEffect<ScrapedEpisode['mirrors']
     const url = `${base}/api/video-mirrors/?e=${episodeId}`
     const http = yield* Http
     const data = yield* http
-      .text(url, { timeoutMs: SCRAPE_TIMEOUT_MS, headers: getSpoofHeaders(url, 'cors') })
+      .text(url, { timeoutMs: SCRAPE_TIMEOUT_MS, crawler: true })
       .pipe(Effect.map(response => (response?.status === 200 ? response.text : null)))
     if (!data) return []
     const parsed = yield* Effect.try({
@@ -207,7 +207,7 @@ function scrapeEpisodeFresh(slug: string): SourceEffect<ScrapedEpisode | null> {
   return Effect.gen(function* () {
     const base = yield* resolveBaseUrl()
     const http = yield* Http
-    const html = yield* http.html(`${base}/${slug}/`, TIMEOUT_MS)
+    const html = yield* http.html(`${base}/${slug}/`, TIMEOUT_MS, { crawler: true })
     const $ = cheerio.load(html)
     const title = $('h1').first().text().trim()
     const video = jsonLd($).find(entry => entry.partOfSeries) as JsonLdVideo | undefined

@@ -1,6 +1,16 @@
 export const CHROME_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 
+export const CRAWLER_USER_AGENT = 'Twitterbot/1.0'
+
+export function getCrawlerHeaders(): Record<string, string> {
+  return {
+    'User-Agent': CRAWLER_USER_AGENT,
+    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    'Accept-Language': 'id-ID,id;q=0.9,en;q=0.8',
+  }
+}
+
 const USER_AGENTS = [
   CHROME_USER_AGENT,
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',

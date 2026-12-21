@@ -110,7 +110,9 @@ const AniListTransportLive = Layer.succeed(
           return null
         }
         if (!result.success.ok) {
-          yield* Effect.logWarning(`[anilist] ${result.success.status} ${result.success.statusText}`)
+          if (result.success.status !== 404) {
+            yield* Effect.logWarning(`[anilist] ${result.success.status} ${result.success.statusText}`)
+          }
           return null
         }
         return yield* Effect.tryPromise({
@@ -239,9 +241,13 @@ export class AniList extends Context.Service<AniList, AniListShape>()('app/AniLi
           for (const group of chunkValues([...entries], MAX_MEDIA_ALIASES)) {
             const data = yield* loadMedia(group.map(entry => entry.request.idMal))
             if (data === null) {
-              for (const entry of group) {
-                const single = yield* loadMedia([entry.request.idMal])
-                entry.completeUnsafe(Exit.succeed(single?.a0 ?? null))
+              if (group.length === 1) {
+                group[0]?.completeUnsafe(Exit.succeed(null))
+              } else {
+                for (const entry of group) {
+                  const single = yield* loadMedia([entry.request.idMal])
+                  entry.completeUnsafe(Exit.succeed(single?.a0 ?? null))
+                }
               }
               continue
             }

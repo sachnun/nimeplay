@@ -166,6 +166,13 @@ describe('AniList batching', () => {
     expect((await Effect.runPromise(Ref.get(calls))).length).toBe(4)
   })
 
+  test('does not repeat a single missing media lookup', async () => {
+    const { layer, calls } = makeLayer(() => null)
+    const result = await Effect.runPromise(Effect.flatMap(AniList, a => a.media(999)).pipe(Effect.provide(layer)))
+    expect(result).toBeNull()
+    expect((await Effect.runPromise(Ref.get(calls))).length).toBe(1)
+  })
+
   test('returns null media when the transport reports a miss', async () => {
     const { layer } = makeLayer(() => ({ a0: null }))
     const result = await Effect.runPromise(Effect.flatMap(AniList, a => a.media(999)).pipe(Effect.provide(layer)))

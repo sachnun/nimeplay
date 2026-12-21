@@ -117,4 +117,101 @@ describe('cloudflare proxy fallback', () => {
     expect(result?.status).toBe(200)
     expect(calls).toEqual(['https://unroxy.koyeb.app/sg/https://forced-proxy.example/api'])
   })
+
+  test('uses crawler headers when requested', async () => {
+    let captured: Record<string, string> = {}
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_input, init) => {
+      captured = init?.headers as Record<string, string>
+      return new Response('<html>ok</html>', { status: 200 })
+    })
+
+    const html = await Effect.runPromise(
+      Effect.gen(function* () {
+        const http = yield* Http
+        return yield* http.html('https://sokuja.example/anime', 1000, { crawler: true })
+      }).pipe(Effect.provide(HttpLive)),
+    )
+
+    expect(html).toBe('<html>ok</html>')
+    expect(captured['User-Agent']).toBe('Twitterbot/1.0')
+    expect(captured.Accept).toContain('text/html')
+  })
+
+  test('does not treat normal pages with cloudflare scripts as blocked', async () => {
+    const calls: string[] = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async input => {
+      calls.push(String(input))
+      return new Response(
+        '<!DOCTYPE html><html><head><script src="/cdn-cgi/challenge-platform/scripts/jsd/main.js"></script></head><body>ok</body></html>',
+        { status: 200 },
+      )
+    })
+
+    const html = await Effect.runPromise(
+      Effect.gen(function* () {
+        const http = yield* Http
+        return yield* http.html('https://normal-page.example/anime', 1000)
+      }).pipe(Effect.provide(HttpLive)),
+    )
+
+    expect(html).toContain('<body>ok</body>')
+    expect(calls).toEqual(['https://normal-page.example/anime'])
+  })
+
+  test('re-proxies redirect targets instead of following them directly', async () => {
+    const calls: string[] = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async input => {
+      const url = String(input)
+      calls.push(url)
+      if (url === 'https://unroxy.koyeb.app/sg/https://otakudesu.blog/ongoing-anime/') {
+        return new Response(null, {
+          status: 301,
+          headers: { location: 'https://otakudesu.show/ongoing-anime/' },
+        })
+      }
+      if (url === 'https://unroxy.koyeb.app/sg/https://otakudesu.show/ongoing-anime/') {
+        return new Response('<html>ok</html>', { status: 200 })
+      }
+      return new Response('blocked', { status: 403 })
+    })
+
+    const result = await fetchText('https://otakudesu.blog/ongoing-anime/', { timeoutMs: 1000, proxy: true })
+
+    expect(result?.status).toBe(200)
+    expect(result?.text).toBe('<html>ok</html>')
+    expect(calls).toEqual([
+      'https://unroxy.koyeb.app/sg/https://otakudesu.blog/ongoing-anime/',
+      'https://unroxy.koyeb.app/sg/https://otakudesu.show/ongoing-anime/',
+    ])
+  })
+
+  test('follows redirects through unroxy after a blocked direct scrape', async () => {
+    const calls: string[] = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async input => {
+      const url = String(input)
+      calls.push(url)
+      if (url === 'https://otakudesu.blog/ongoing-anime/') {
+        return new Response('Attention Required! | Cloudflare', { status: 403 })
+      }
+      if (url === 'https://unroxy.koyeb.app/sg/https://otakudesu.blog/ongoing-anime/') {
+        return new Response(null, {
+          status: 301,
+          headers: { location: 'https://otakudesu.show/ongoing-anime/' },
+        })
+      }
+      if (url === 'https://unroxy.koyeb.app/sg/https://otakudesu.show/ongoing-anime/') {
+        return new Response('<html>ok</html>', { status: 200 })
+      }
+      return new Response('blocked', { status: 403 })
+    })
+
+    const result = await fetchText('https://otakudesu.blog/ongoing-anime/', { timeoutMs: 1000 })
+
+    expect(result?.text).toBe('<html>ok</html>')
+    expect(calls).toEqual([
+      'https://otakudesu.blog/ongoing-anime/',
+      'https://unroxy.koyeb.app/sg/https://otakudesu.blog/ongoing-anime/',
+      'https://unroxy.koyeb.app/sg/https://otakudesu.show/ongoing-anime/',
+    ])
+  })
 })

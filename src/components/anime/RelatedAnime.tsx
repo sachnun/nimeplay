@@ -26,12 +26,12 @@ export function RelatedAnime({ relations }: { relations: AnimeRelation[] }) {
           const resume = progress
             ? resumeTarget(progress, { status: relation.status, latestEpisode: relation.episodeCount })
             : null
-          const badge =
-            relation.relation === 'recommendation'
-              ? relation.episodeCount > 0
-                ? `${relation.episodeCount} Eps`
-                : ''
-              : RELATION_LABEL[relation.relation]
+          const showLabel = relation.relation === 'prequel' || relation.relation === 'sequel'
+          const badge = showLabel
+            ? RELATION_LABEL[relation.relation]
+            : relation.episodeCount > 0
+              ? `${relation.episodeCount} Eps`
+              : ''
           return (
             <AnimePosterCard
               key={relation.malId}
@@ -40,7 +40,7 @@ export function RelatedAnime({ relations }: { relations: AnimeRelation[] }) {
               thumbnail={relation.thumbnail}
               title={relation.title}
               badge={badge}
-              badgeType={relation.relation === 'recommendation' ? 'episode' : 'label'}
+              badgeType={showLabel ? 'label' : 'episode'}
               subtitle={resume ? resume.label : relation.season}
               resumeTo={resume ? episodePath(relation.malId, resume.episodeNumber) : undefined}
               progressPct={resume ? resume.progressPct : undefined}

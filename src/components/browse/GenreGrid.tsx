@@ -1,11 +1,13 @@
 'use client'
 
 import { animePath, episodePath } from '@/shared/navigation'
+import { usePathname } from 'next/navigation'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { fetchGenrePage } from '@/actions/catalog'
 import { useSeededProgress } from '@/shared/progress-map'
 import { hasNewEpisode, resumeTarget } from '@/shared/progress-resume'
 import type { GenreAnimeCard, PageData } from '@/shared/types/player'
+import { useCatalogScrollRestore } from '@/hooks/use-catalog-scroll-restore'
 import { useInfiniteScroll } from '@/hooks/use-infinite-scroll'
 import { AnimeGridSkeleton } from '@/components/anime/AnimeGridSkeleton'
 import { AnimePosterCard } from '@/components/anime/AnimePosterCard'
@@ -17,6 +19,7 @@ function nextPageParam(last: PageData<GenreAnimeCard>, all: PageData<GenreAnimeC
 
 export function GenreGrid({ genreSlug, initialData }: { genreSlug: string; initialData?: PageData<GenreAnimeCard> }) {
   const { progress: progressMap } = useSeededProgress()
+  const pathname = usePathname()
 
   const query = useInfiniteQuery({
     queryKey: ['genre', genreSlug],
@@ -55,8 +58,18 @@ export function GenreGrid({ genreSlug, initialData }: { genreSlug: string; initi
     }
   })
 
+  const { containerRef, onCardClickCapture } = useCatalogScrollRestore({
+    pathname,
+    cardCount: animeCards.length,
+    hasMore: Boolean(query.hasNextPage),
+    fetching: query.isFetching,
+    failed: query.isError,
+    active: query.data !== undefined,
+    loadMore,
+  })
+
   return (
-    <div>
+    <div ref={containerRef} onClickCapture={onCardClickCapture}>
       {showSkeleton ? (
         <AnimeGridSkeleton />
       ) : (

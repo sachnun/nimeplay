@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState, type ReactNode } from 'react'
 import { SpatialNavigation } from '@/components/ui/SpatialNavigation'
+import { clearAllCatalogAnchors } from '@/shared/catalog-scroll'
 import { resetEasterEgg } from '@/shared/easter-egg'
 
 const ProgressSync = dynamic(() => import('@/components/ui/ProgressSync').then(module => module.ProgressSync), {
@@ -19,6 +20,7 @@ export function Providers({ children }: { children: ReactNode }) {
         defaultOptions: {
           queries: {
             staleTime: 60_000,
+            gcTime: 30 * 60_000,
             refetchOnWindowFocus: false,
             retry: 1,
           },
@@ -29,6 +31,14 @@ export function Providers({ children }: { children: ReactNode }) {
   useEffect(() => {
     resetEasterEgg(pathname)
   }, [pathname])
+
+  useEffect(() => {
+    function handlePageShow(event: PageTransitionEvent) {
+      if (event.persisted) clearAllCatalogAnchors()
+    }
+    window.addEventListener('pageshow', handlePageShow)
+    return () => window.removeEventListener('pageshow', handlePageShow)
+  }, [])
 
   return (
     <QueryClientProvider client={queryClient}>

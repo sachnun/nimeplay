@@ -1,11 +1,13 @@
 'use client'
 
 import { animePath, episodePath } from '@/shared/navigation'
+import { usePathname } from 'next/navigation'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { fetchAnimePage } from '@/actions/catalog'
 import { useSeededProgress } from '@/shared/progress-map'
 import { hasNewEpisode, resumeTarget } from '@/shared/progress-resume'
 import type { AnimeCard, AnimeStatus, PageData } from '@/shared/types/player'
+import { useCatalogScrollRestore } from '@/hooks/use-catalog-scroll-restore'
 import { useInfiniteScroll } from '@/hooks/use-infinite-scroll'
 import { AnimeGridSkeleton } from '@/components/anime/AnimeGridSkeleton'
 import { AnimePosterCard } from '@/components/anime/AnimePosterCard'
@@ -31,6 +33,7 @@ export function AnimeGrid({
   nextShowDay = false,
 }: AnimeGridProps) {
   const { progress: progressMap } = useSeededProgress()
+  const pathname = usePathname()
 
   const primary = useInfiniteQuery({
     queryKey: ['anime', pageType],
@@ -67,7 +70,8 @@ export function AnimeGrid({
   }
 
   const canLoadNext = Boolean(nextPageType) && primaryEnd && Boolean(next.hasNextPage)
-  const canLoadMore = !loading && !hasError && (Boolean(primary.hasNextPage) || canLoadNext)
+  const hasMore = Boolean(primary.hasNextPage) || canLoadNext
+  const canLoadMore = !loading && !hasError && hasMore
 
   const sentinelRef = useInfiniteScroll(loadMore, canLoadMore)
 
@@ -104,8 +108,18 @@ export function AnimeGrid({
     }
   })
 
+  const { containerRef, onCardClickCapture } = useCatalogScrollRestore({
+    pathname,
+    cardCount: displayCards.length,
+    hasMore,
+    fetching: loading,
+    failed: hasError,
+    active: primary.data !== undefined,
+    loadMore,
+  })
+
   return (
-    <div>
+    <div ref={containerRef} onClickCapture={onCardClickCapture}>
       {showSkeleton ? (
         <AnimeGridSkeleton />
       ) : (

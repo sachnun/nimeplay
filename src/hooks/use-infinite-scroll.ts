@@ -39,9 +39,15 @@ export function useInfiniteScroll(onLoadMore: () => void, canLoadMore: boolean) 
 
   useEffect(() => {
     if (!sentinel) return
+    const request = () => requestIfVisible(sentinel)
+    window.addEventListener('scroll', request, { passive: true })
+    window.addEventListener('resize', request)
     if (!('IntersectionObserver' in window)) {
-      requestIfVisible(sentinel)
-      return
+      request()
+      return () => {
+        window.removeEventListener('scroll', request)
+        window.removeEventListener('resize', request)
+      }
     }
     const observer = new IntersectionObserver(
       entries => {
@@ -53,8 +59,11 @@ export function useInfiniteScroll(onLoadMore: () => void, canLoadMore: boolean) 
       { rootMargin: `${ROOT_MARGIN_PX}px 0px` },
     )
     observer.observe(sentinel)
+    request()
     return () => {
       observer.disconnect()
+      window.removeEventListener('scroll', request)
+      window.removeEventListener('resize', request)
       requestedRef.current = false
     }
   }, [requestIfVisible, sentinel])
@@ -62,7 +71,6 @@ export function useInfiniteScroll(onLoadMore: () => void, canLoadMore: boolean) 
   useEffect(() => {
     requestedRef.current = false
     if (!canLoadMore || !sentinel) return
-    if (!isWithinRootMargin(sentinel)) return
     requestIfVisible(sentinel)
   }, [canLoadMore, requestIfVisible, sentinel])
 

@@ -1,9 +1,9 @@
 'use client'
 
 import { animePath } from '@/shared/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useEffect, useMemo } from 'react'
 import { fetchRecommendations } from '@/actions/catalog'
 import { useSeededProgress } from '@/shared/progress-map'
@@ -13,6 +13,7 @@ import {
   type RecommendationHistoryItem,
 } from '@/shared/recommendations'
 import type { GenreAnimeCard, PageData } from '@/shared/types/player'
+import { useCatalogScrollRestore } from '@/hooks/use-catalog-scroll-restore'
 import { useInfiniteScroll } from '@/hooks/use-infinite-scroll'
 import { AnimeGridSkeleton } from '@/components/anime/AnimeGridSkeleton'
 import { AnimePosterCard } from '@/components/anime/AnimePosterCard'
@@ -24,6 +25,7 @@ function nextPageParam(last: PageData<GenreAnimeCard>, all: PageData<GenreAnimeC
 
 export function ForYouGrid() {
   const router = useRouter()
+  const pathname = usePathname()
   const { progress: progressMap, ready } = useSeededProgress()
 
   const history = useMemo<RecommendationHistoryItem[]>(
@@ -59,6 +61,15 @@ export function ForYouGrid() {
   const loadMore = () => void query.fetchNextPage({ cancelRefetch: false })
   const canLoadMore = Boolean(query.hasNextPage) && !query.isFetching && !query.isError
   const sentinelRef = useInfiniteScroll(loadMore, canLoadMore)
+  const { containerRef, onCardClickCapture } = useCatalogScrollRestore({
+    pathname,
+    cardCount: cards.length,
+    hasMore: Boolean(query.hasNextPage),
+    fetching: query.isFetching,
+    failed: query.isError,
+    active: ready && history.length > 0 && query.data !== undefined,
+    loadMore,
+  })
 
   if (!ready || history.length === 0 || query.isPending) return <AnimeGridSkeleton />
 
@@ -90,7 +101,7 @@ export function ForYouGrid() {
   }
 
   return (
-    <div>
+    <div ref={containerRef} onClickCapture={onCardClickCapture}>
       <div className="anime-grid">
         {cards.map((anime, index) => (
           <AnimePosterCard

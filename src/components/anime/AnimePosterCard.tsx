@@ -44,7 +44,7 @@ export function AnimePosterCard({
   }`
 
   return (
-    <div className={className}>
+    <div className={className} data-anime-card={malId}>
       <div className="relative aspect-[3/4] overflow-hidden rounded-[inherit] [content-visibility:auto]">
         <Link
           href={to}

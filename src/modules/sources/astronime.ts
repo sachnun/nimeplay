@@ -18,6 +18,14 @@ function seriesSlugFromHref(href: string): string {
   return safeDecodeURIComponent(href.match(/\/anime\/([^/]+)\/?$/)?.[1] ?? '')
 }
 
+function asciiSlug(slug: string): string {
+  const normalized = slug
+    .replace(/[^\x20-\x7e]/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  return normalized || slug
+}
+
 function episodeSlugFromHref(href: string): string {
   try {
     const parsed = new URL(href)
@@ -70,7 +78,13 @@ function scrapeListFresh(status: 'ongoing' | 'completed', page: number): SourceE
 function scrapeAnimeDetailFresh(slug: string): SourceEffect<ScrapedAnimeDetail | null> {
   return Effect.gen(function* () {
     const http = yield* Http
-    const html = yield* http.html(`${BASE_URL}/anime/${slug}/`, TIMEOUT_MS, PROXIED)
+    const fallback = asciiSlug(slug)
+    const html = yield* http.html(`${BASE_URL}/anime/${slug}/`, TIMEOUT_MS, PROXIED).pipe(
+      Effect.catchIf(
+        error => error.status === 404 && fallback !== slug,
+        () => http.html(`${BASE_URL}/anime/${fallback}/`, TIMEOUT_MS, PROXIED),
+      ),
+    )
     const $ = cheerio.load(html)
     const title = cleanTitle($('h1.entry-title').first().text())
     if (!title) return null

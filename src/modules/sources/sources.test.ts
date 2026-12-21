@@ -2,6 +2,8 @@ import { describe, expect, test } from 'vitest'
 import * as cheerio from 'cheerio/slim'
 import { Effect, Layer } from 'effect'
 import { Http } from '@/server/net/http'
+import { NetError } from '@/server/net/rate'
+import { astronime } from '@/modules/sources/astronime'
 import { parseStreams, ylnime } from '@/modules/sources/ylnime'
 import { otakudesu } from '@/modules/sources/otakudesu'
 import { animein } from '@/modules/sources/animein'
@@ -160,8 +162,51 @@ describe('source effect migration', () => {
     expect(detail?.episodes.map(episode => episode.slug)).toEqual(['naruto-episode-1', 'naruto-episode-2'])
   })
 
+  test('astronime retries a missing slug with its ascii form', async () => {
+    const html = `<html><body>
+      <h1 class="entry-title">BanG Dream! Yume∞Mita Sub Indo</h1>
+      <div class="alternati"><span>Ongoing</span><span></span><span>2025</span></div>
+      <div class="epsleft"><div class="lchx"><a href="https://astronime.com/bang-dream-yume∞mita-episode-13-end/">BanG Dream! Yume∞Mita Episode 13 End Sub Indo</a></div><span class="date">1 hari lalu</span></div>
+      </body></html>`
+    const requested: string[] = []
+    const http = Layer.succeed(
+      Http,
+      Http.of({
+        html: (url: string) => {
+          requested.push(url)
+          if (url.includes('/anime/') && url.includes('∞')) {
+            return Effect.fail(new NetError({ host: 'astronime.com', status: 404, message: 'HTTP 404', retryAfterMs: 0 }))
+          }
+          if (url.includes('episode-13-end')) {
+            return Effect.succeed(
+              '<html><body><h1 class="entry-title">BanG Dream! Yume∞Mita Episode 13 End Sub Indo</h1></body></html>',
+            )
+          }
+          return Effect.succeed(html)
+        },
+        form: () => Effect.succeed({}),
+        formText: () => Effect.succeed(''),
+        text: () => Effect.succeed(null),
+        binary: () => Effect.succeed(null),
+        probe: () => Effect.succeed(null),
+      }),
+    )
+    const detail = await Effect.runPromise(
+      astronime.detailFresh('bang-dream-yume∞mita').pipe(Effect.provide(http)),
+    )
+    expect(detail?.title).toBe('BanG Dream! Yume∞Mita')
+    expect(detail?.episodes.map(episode => episode.slug)).toEqual(['bang-dream-yume∞mita-episode-13-end'])
+    expect(requested.at(-1)).toBe('https://astronime.com/anime/bang-dream-yume-mita/')
+
+    const episode = await Effect.runPromise(
+      astronime.episodeFresh('bang-dream-yume∞mita-episode-13-end').pipe(Effect.provide(http)),
+    )
+    expect(episode?.title).toBe('BanG Dream! Yume∞Mita Episode 13 End')
+    expect(requested.at(-1)).toBe('https://astronime.com/bang-dream-yume∞mita-episode-13-end/')
+  })
+
   test('every source exposes the effect based contract', () => {
-    for (const source of [ylnime, otakudesu, animein, nakanime, sokuja]) {
+    for (const source of [ylnime, otakudesu, animein, nakanime, sokuja, astronime]) {
       expect(typeof source.detailFresh).toBe('function')
       expect(typeof source.episodeFresh).toBe('function')
       expect(typeof source.resolveMirror).toBe('function')

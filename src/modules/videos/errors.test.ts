@@ -1,7 +1,15 @@
 import { describe, expect, test } from 'vitest'
-import { sanitizeErrorMessage } from './errors'
+import { MissingVideoError, sanitizeErrorMessage } from './errors'
 
 describe('sanitizeErrorMessage', () => {
+  test('keeps missing video reasons intact', () => {
+    expect(sanitizeErrorMessage(new MissingVideoError('episode_missing', 'episode not found at source'))).toBe(
+      'episode not found at source',
+    )
+    expect(sanitizeErrorMessage(new MissingVideoError('mirrors_empty', 'source has no video mirrors'))).toBe(
+      'source has no video mirrors',
+    )
+  })
   test('removes urls and secret query values', () => {
     const message = sanitizeErrorMessage(
       new Error('Command failed: ffmpeg https://cdn.example/ep.mp4?token=secret&expire=123 cookie=abc'),

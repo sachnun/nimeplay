@@ -35,6 +35,10 @@ export function warn(message: string, fields?: Fields): void {
   emit('warn', message, fields)
 }
 
+export function error(message: string, fields?: Fields): void {
+  emit('error', message, fields)
+}
+
 const LEVELS: Record<string, Level> = {
   all: 'info',
   trace: 'info',

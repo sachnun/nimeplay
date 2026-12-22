@@ -1,10 +1,21 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { NetError } from '@/server/net/rate'
 import type { VideoCandidate } from './candidates'
 import type { VideoProbe } from './probe'
 
 const state = vi.hoisted(() => ({
   downloadVideo: vi.fn(),
   ffprobeFile: vi.fn(),
+  resolveVideoEpisodes: vi.fn(),
+  collectVideoCandidates: vi.fn(),
+  markVideoFailed: vi.fn(),
+  markVideoProcessing: vi.fn(),
+  markVideoReady: vi.fn(),
+  uploadVideoFile: vi.fn(),
+  log: vi.fn(),
+  ok: vi.fn(),
+  warn: vi.fn(),
+  error: vi.fn(),
 }))
 
 vi.mock('@/server/runtime', async () => {
@@ -13,6 +24,12 @@ vi.mock('@/server/runtime', async () => {
     runApp: (value: unknown) => effect.Effect.runPromise(value as never),
   }
 })
+vi.mock('@/server/logger', () => ({
+  log: state.log,
+  ok: state.ok,
+  warn: state.warn,
+  error: state.error,
+}))
 vi.mock('@/modules/media/prepare', async () => {
   const effect = await import('effect')
   return {
@@ -23,14 +40,18 @@ vi.mock('@/modules/media/prepare', async () => {
 vi.mock('./download', () => ({ downloadVideo: state.downloadVideo }))
 vi.mock('./ffprobe', () => ({ ffprobeFile: state.ffprobeFile }))
 vi.mock('./store', () => ({
-  markVideoFailed: vi.fn(),
-  markVideoProcessing: vi.fn(),
-  markVideoReady: vi.fn(),
+  markVideoFailed: state.markVideoFailed,
+  markVideoProcessing: state.markVideoProcessing,
+  markVideoReady: state.markVideoReady,
 }))
-vi.mock('./candidates', () => ({ collectVideoCandidates: vi.fn(), resolveVideoEpisodes: vi.fn() }))
-vi.mock('@/modules/gphoto/upload', () => ({ uploadVideoFile: vi.fn() }))
+vi.mock('./candidates', () => ({
+  collectVideoCandidates: state.collectVideoCandidates,
+  resolveVideoEpisodes: state.resolveVideoEpisodes,
+}))
+vi.mock('@/modules/gphoto/upload', () => ({ uploadVideoFile: state.uploadVideoFile }))
 
-const { pickBestCandidate } = await import('./ingest')
+const { pickBestCandidate, runVideoIngest } = await import('./ingest')
+const { MissingVideoError, sanitizeErrorMessage } = await import('./errors')
 
 function probe(height: number, durationMs = 1_200_000): VideoProbe {
   return {
@@ -139,5 +160,103 @@ describe('pickBestCandidate', () => {
     expect(result.best.candidate).toBe('MIRROR-1')
     expect(result.best.probe.height).toBe(480)
     expect(result.attempts).toBe(3)
+  })
+})
+
+describe('runVideoIngest', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    state.resolveVideoEpisodes.mockResolvedValue([{ id: 11, slug: 'animein:ep', source: 'animein' }])
+    state.markVideoProcessing.mockResolvedValue(undefined)
+    state.markVideoFailed.mockResolvedValue(undefined)
+    state.markVideoReady.mockResolvedValue(undefined)
+  })
+
+  test('marks missing episodes with a permanent missing video error', async () => {
+    state.collectVideoCandidates.mockResolvedValue({
+      candidates: [],
+      scrapeError: null,
+      episodeCount: 1,
+      scrapedCount: 0,
+      mirrorCount: 0,
+      sourceCount: 0,
+    })
+
+    await expect(runVideoIngest({ animeId: 7, episodeNumber: 1 })).rejects.toMatchObject({
+      name: 'MissingVideoError',
+      reason: 'episode_missing',
+      message: 'episode not found at source',
+    })
+    expect(state.markVideoFailed).toHaveBeenCalledWith(7, 1, 11, 'episode not found at source')
+  })
+
+  test('marks scraped episodes without mirrors as missing video', async () => {
+    state.collectVideoCandidates.mockResolvedValue({
+      candidates: [],
+      scrapeError: null,
+      episodeCount: 1,
+      scrapedCount: 1,
+      mirrorCount: 0,
+      sourceCount: 0,
+    })
+
+    await expect(runVideoIngest({ animeId: 7, episodeNumber: 1 })).rejects.toMatchObject({
+      name: 'MissingVideoError',
+      reason: 'mirrors_empty',
+      message: 'source has no video mirrors',
+    })
+    expect(state.markVideoFailed).toHaveBeenCalledWith(7, 1, 11, 'source has no video mirrors')
+  })
+
+  test('rethrows scrape errors and records the sanitized message', async () => {
+    const error = new NetError({
+      host: 'xyz-api.animein.net',
+      status: 403,
+      message: 'HTTP 403 https://hidden.example/path?token=secret',
+      retryAfterMs: 0,
+    })
+    state.collectVideoCandidates.mockResolvedValue({
+      candidates: [],
+      scrapeError: error,
+      episodeCount: 1,
+      scrapedCount: 0,
+      mirrorCount: 0,
+      sourceCount: 0,
+    })
+
+    await expect(runVideoIngest({ animeId: 7, episodeNumber: 1 })).rejects.toBe(error)
+    expect(state.markVideoFailed).toHaveBeenCalledWith(7, 1, 11, 'HTTP 403 [url]')
+  })
+
+  test('logs safe candidate metadata after selection', async () => {
+    const previousAuth = process.env.GPHOTO_AUTH_DATA
+    process.env.GPHOTO_AUTH_DATA = 'test-auth'
+    state.collectVideoCandidates.mockResolvedValue({
+      candidates: [candidate(0, '720p')],
+      scrapeError: null,
+      episodeCount: 1,
+      scrapedCount: 1,
+      mirrorCount: 1,
+      sourceCount: 1,
+    })
+    state.downloadVideo.mockImplementation(async (_source, _dir, index: number) => ({
+      path: `/tmp/candidate-${index}.mp4`,
+      extension: 'mp4',
+      kind: 'file',
+    }))
+    state.ffprobeFile.mockResolvedValue(probe(720))
+    state.uploadVideoFile.mockResolvedValue({ mediaKey: 'media-key', size: 600_000_000, skipped: false })
+
+    await runVideoIngest({ animeId: 7, episodeNumber: 1 })
+
+    const selectedLog = state.ok.mock.calls.find(([message]) => message === '[video] selected')
+    expect(selectedLog?.[1]).toMatchObject({
+      candidate: 'MIRROR-0',
+      quality: '720p',
+      attempts: 1,
+    })
+    expect(state.markVideoReady).toHaveBeenCalled()
+    if (previousAuth === undefined) delete process.env.GPHOTO_AUTH_DATA
+    else process.env.GPHOTO_AUTH_DATA = previousAuth
   })
 })

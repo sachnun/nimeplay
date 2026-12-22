@@ -2,7 +2,7 @@ import { eq, sql } from 'drizzle-orm'
 import { type JobRow, jobs } from '@/server/db/schema'
 import { db } from '@/server/db/client'
 import { resultRows } from '@/server/db/rows'
-import { sanitizeErrorMessage } from '@/modules/videos/errors'
+import { MissingVideoError, sanitizeErrorMessage } from '@/modules/videos/errors'
 import { NetError, isRetryableStatus } from '@/server/net/rate'
 import {
   JOB_PERMANENT_COOLDOWN_S,
@@ -70,6 +70,7 @@ export async function complete(id: number): Promise<void> {
 type FailureKind = 'transient' | 'permanent'
 
 export function classifyError(error: unknown): FailureKind {
+  if (error instanceof MissingVideoError) return 'permanent'
   if (error instanceof NetError) return error.retryable ? 'transient' : 'permanent'
   const status = Number(String(error).match(/Failed to fetch .*?: (\d{3})\b/)?.[1])
   if (!status) return 'transient'

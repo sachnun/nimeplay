@@ -5,7 +5,7 @@ import { setNodeDatabase } from '@/server/db/client'
 import { enableProxy } from '@/modules/media/proxy'
 import { NetStatsService } from '@/server/net/stats'
 import { AppLayer } from '@/server/runtime'
-import { ok, warn } from '@/server/logger'
+import { error as logError, ok, warn } from '@/server/logger'
 import {
   drainCatalogJobs,
   runCatalogBackfillSources,
@@ -17,7 +17,7 @@ import {
 import { classifyError, claim, complete, fail, heartbeat } from '@/jobs/queue'
 import { getSources } from '@/modules/sources/registry'
 import { runVideoIngest } from '@/modules/videos/ingest'
-import { sanitizeErrorMessage } from '@/modules/videos/errors'
+import { MissingVideoError, sanitizeErrorMessage } from '@/modules/videos/errors'
 import {
   enqueueBacklogVideoJobs,
   enqueueFreshVideoJobs,
@@ -95,20 +95,36 @@ async function processVideoJob(job: JobRow, worker: string): Promise<void> {
     await complete(job.id)
     ok(`[video] ready ${input.animeId}:${input.episodeNumber}`, {
       job: job.id,
+      attempts: result.attempts,
+      width: result.probe.width,
       height: result.probe.height,
       bitrateKbps: result.probe.bitrateKbps,
+      durationMs: result.probe.durationMs,
+      sizeBytes: result.probe.sizeBytes,
+      videoCodec: result.probe.videoCodec,
+      audioCodec: result.probe.audioCodec,
+      fps: result.probe.fps,
       skipped: result.skipped,
       ms: Date.now() - startedAt,
     })
-  } catch (error) {
-    const kind = classifyError(error)
-    warn(`[video] fail ${input.animeId}:${input.episodeNumber}`, {
+  } catch (cause) {
+    const kind = classifyError(cause)
+    const fields = {
       job: job.id,
+      animeId: input.animeId,
+      episodeNumber: input.episodeNumber,
+      attempts: job.attempts,
+      maxAttempts: job.maxAttempts,
       kind,
       ms: Date.now() - startedAt,
-      error: sanitizeErrorMessage(error),
-    })
-    await fail(job.id, error)
+      error: sanitizeErrorMessage(cause),
+    }
+    if (cause instanceof MissingVideoError) {
+      logError(`[video] missing ${input.animeId}:${input.episodeNumber} ${cause.reason}`, fields)
+    } else {
+      warn(`[video] fail ${input.animeId}:${input.episodeNumber}`, fields)
+    }
+    await fail(job.id, cause)
   } finally {
     clearInterval(timer)
   }

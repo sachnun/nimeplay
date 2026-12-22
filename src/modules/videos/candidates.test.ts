@@ -45,6 +45,10 @@ describe('collectVideoCandidates', () => {
 
     expect(result.scrapeError).toBeNull()
     expect(result.candidates).toHaveLength(1)
+    expect(result.episodeCount).toBe(1)
+    expect(result.scrapedCount).toBe(1)
+    expect(result.mirrorCount).toBe(1)
+    expect(result.sourceCount).toBe(1)
     expect(result.candidates[0]).toMatchObject({
       dataContent: 'sealed-source',
       quality: '720p',
@@ -67,6 +71,7 @@ describe('collectVideoCandidates', () => {
 
     expect(result.candidates).toEqual([])
     expect(result.scrapeError).toBe(error)
+    expect(result.scrapedCount).toBe(0)
   })
 
   test('keeps candidates from successful sources when another scrape fails', async () => {

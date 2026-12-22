@@ -4,7 +4,18 @@ const SECRET_PARAM_PATTERN = /\b(token|auth|key|signature|sig|expire|expires|pas
 const BEARER_PATTERN = /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi
 const AUTH_HEADER_PATTERN = /\b(authorization|cookie)\s*:\s*[^\n]+/gi
 
+export class MissingVideoError extends Error {
+  readonly reason: 'episode_missing' | 'mirrors_empty'
+
+  constructor(reason: 'episode_missing' | 'mirrors_empty', message: string) {
+    super(message)
+    this.name = 'MissingVideoError'
+    this.reason = reason
+  }
+}
+
 export function sanitizeErrorMessage(error: unknown): string {
+  if (error instanceof MissingVideoError) return error.message
   const raw = error instanceof Error ? error.message : String(error)
   const cleaned = raw
     .replace(URL_PATTERN, '[url]')

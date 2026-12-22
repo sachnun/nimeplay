@@ -56,13 +56,19 @@ function orderCandidates(candidates: VideoCandidate[], episodeOrder: Map<number,
 export interface CollectedVideoCandidates {
   candidates: VideoCandidate[]
   scrapeError: NetError | null
+  episodeCount: number
+  scrapedCount: number
+  mirrorCount: number
+  sourceCount: number
 }
 
 export async function collectVideoCandidates(
   episodeRefs: VideoEpisodeRef[],
   limit = candidateLimit(),
 ): Promise<CollectedVideoCandidates> {
-  if (episodeRefs.length === 0) return { candidates: [], scrapeError: null }
+  if (episodeRefs.length === 0) {
+    return { candidates: [], scrapeError: null, episodeCount: 0, scrapedCount: 0, mirrorCount: 0, sourceCount: 0 }
+  }
   const episodeOrder = new Map(episodeRefs.map((episodeRef, index) => [episodeRef.id, index]))
   const scraped = await runApp(
     Effect.forEach(
@@ -74,6 +80,9 @@ export async function collectVideoCandidates(
   const seen = new Set<string>()
   const candidates: VideoCandidate[] = []
   let scrapeError: NetError | null = null
+  let scrapedCount = 0
+  let mirrorCount = 0
+  let sourceCount = 0
   scraped.forEach((result, index) => {
     const episodeRef = episodeRefs[index]
     if (!episodeRef) return
@@ -83,8 +92,11 @@ export async function collectVideoCandidates(
     }
     const entry = result.success
     if (!entry) return
+    scrapedCount += 1
+    mirrorCount += entry.mirrors.length
     for (const mirror of entry.mirrors) {
       for (const source of mirror.sources) {
+        sourceCount += 1
         const key = `${episodeRef.id}:${source.name}:${source.dataContent}`
         if (seen.has(key)) continue
         seen.add(key)
@@ -99,5 +111,12 @@ export async function collectVideoCandidates(
       }
     }
   })
-  return { candidates: orderCandidates(candidates, episodeOrder).slice(0, limit), scrapeError }
+  return {
+    candidates: orderCandidates(candidates, episodeOrder).slice(0, limit),
+    scrapeError,
+    episodeCount: episodeRefs.length,
+    scrapedCount,
+    mirrorCount,
+    sourceCount,
+  }
 }

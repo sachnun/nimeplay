@@ -9,7 +9,8 @@ import { ffprobeFile } from './ffprobe'
 import { compareProbes, type VideoProbe } from './probe'
 import { markVideoFailed, markVideoProcessing, markVideoReady } from './store'
 import { uploadVideoFile } from '@/modules/gphoto/upload'
-import { sanitizeErrorMessage } from './errors'
+import { log, ok } from '@/server/logger'
+import { MissingVideoError, sanitizeErrorMessage } from './errors'
 
 export interface VideoIngestInput {
   animeId: number
@@ -94,15 +95,61 @@ export async function runVideoIngest(input: VideoIngestInput): Promise<VideoInge
   const episodes = await resolveVideoEpisodes(input.animeId, input.episodeNumber)
   const episodeId = episodes[0]?.id ?? input.episodeId ?? null
   await markVideoProcessing(input.animeId, input.episodeNumber, episodeId)
+  log('[video] start', {
+    animeId: input.animeId,
+    episodeNumber: input.episodeNumber,
+    episodes: episodes.length,
+    sources: episodes.map(episode => episode.source),
+  })
 
   const dir = await mkdtemp(join(tmpdir(), 'nimeplay-video-'))
   try {
-    const { candidates, scrapeError } = await collectVideoCandidates(episodes)
-    if (candidates.length === 0) throw scrapeError ?? new Error('no video candidates found')
+    const collected = await collectVideoCandidates(episodes)
+    const { candidates, scrapeError } = collected
+    log('[video] scraped', {
+      animeId: input.animeId,
+      episodeNumber: input.episodeNumber,
+      episodes: collected.episodeCount,
+      scraped: collected.scrapedCount,
+      mirrors: collected.mirrorCount,
+      sources: collected.sourceCount,
+      candidates: candidates.length,
+      scrapeError: scrapeError ? sanitizeErrorMessage(scrapeError) : null,
+    })
+    if (candidates.length === 0) {
+      if (scrapeError) throw scrapeError
+      if (collected.scrapedCount === 0) {
+        throw new MissingVideoError('episode_missing', 'episode not found at source')
+      }
+      throw new MissingVideoError('mirrors_empty', 'source has no video mirrors')
+    }
+    const pickStartedAt = Date.now()
     const { best, attempts } = await pickBestCandidate(candidates, dir)
+    ok('[video] selected', {
+      animeId: input.animeId,
+      episodeNumber: input.episodeNumber,
+      candidate: best.candidate,
+      quality: best.probe.qualityLabel,
+      width: best.probe.width,
+      height: best.probe.height,
+      bitrateKbps: best.probe.bitrateKbps,
+      durationMs: best.probe.durationMs,
+      sizeBytes: best.probe.sizeBytes,
+      fps: best.probe.fps,
+      attempts,
+      ms: Date.now() - pickStartedAt,
+    })
     const authData = uploadAuthData()
     const fileName = `anime-${input.animeId}-ep-${input.episodeNumber}.${best.file.extension}`
+    const uploadStartedAt = Date.now()
     const uploaded = await uploadVideoFile(best.file.path, { authData, fileName })
+    ok('[video] uploaded', {
+      animeId: input.animeId,
+      episodeNumber: input.episodeNumber,
+      bytes: uploaded.size,
+      skipped: uploaded.skipped,
+      ms: Date.now() - uploadStartedAt,
+    })
     await markVideoReady(input.animeId, input.episodeNumber, episodeId, uploaded.mediaKey, best.probe)
     return {
       mediaKey: uploaded.mediaKey,

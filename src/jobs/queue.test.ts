@@ -10,7 +10,15 @@ vi.mock('@/server/db/client', () => ({
   db: () => ({ execute: state.execute }),
 }))
 
-const { claim } = await import('./queue')
+const { claim, classifyError } = await import('./queue')
+const { MissingVideoError } = await import('@/modules/videos/errors')
+
+describe('classifyError', () => {
+  test('treats missing videos as permanent failures', () => {
+    expect(classifyError(new MissingVideoError('episode_missing', 'episode not found at source'))).toBe('permanent')
+    expect(classifyError(new MissingVideoError('mirrors_empty', 'source has no video mirrors'))).toBe('permanent')
+  })
+})
 
 describe('claim', () => {
   beforeEach(() => {

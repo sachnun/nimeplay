@@ -58,7 +58,6 @@ vi.mock('./candidates', () => ({
 vi.mock('@/modules/gphoto/upload', () => ({ uploadVideoFile: state.uploadVideoFile }))
 
 const { pickBestCandidate, runVideoIngest } = await import('./ingest')
-const { MissingVideoError, sanitizeErrorMessage } = await import('./errors')
 
 function probe(height: number, durationMs = 1_200_000): VideoProbe {
   return {

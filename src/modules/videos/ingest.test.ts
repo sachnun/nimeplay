@@ -34,10 +34,17 @@ vi.mock('@/modules/media/prepare', async () => {
   const effect = await import('effect')
   return {
     resolveDirectSource: (dataContent: string) =>
-      effect.Effect.succeed({ url: `https://cdn.example/${dataContent}`, kind: 'file', ok: true }),
+      effect.Effect.succeed(
+        dataContent === 'sokuja-source'
+          ? { url: 'https://storages.sokuja.uk/episode.mp4', kind: 'file', ok: false }
+          : { url: `https://cdn.example/${dataContent}`, kind: 'file', ok: true },
+      ),
   }
 })
-vi.mock('./download', () => ({ downloadVideo: state.downloadVideo }))
+vi.mock('./download', async importOriginal => {
+  const actual = await importOriginal<typeof import('./download')>()
+  return { ...actual, downloadVideo: state.downloadVideo }
+})
 vi.mock('./ffprobe', () => ({ ffprobeFile: state.ffprobeFile }))
 vi.mock('./store', () => ({
   markVideoFailed: state.markVideoFailed,
@@ -160,6 +167,17 @@ describe('pickBestCandidate', () => {
     expect(result.best.candidate).toBe('MIRROR-1')
     expect(result.best.probe.height).toBe(480)
     expect(result.attempts).toBe(3)
+  })
+
+  test('tries sokuja candidates even when the probe fails', async () => {
+    state.ffprobeFile.mockResolvedValue(probe(720))
+    const source = { ...candidate(0, '720p'), dataContent: 'sokuja-source' }
+
+    const result = await pickBestCandidate([source], '/tmp')
+
+    expect(state.downloadVideo).toHaveBeenCalledTimes(1)
+    expect(result.best.candidate).toBe('MIRROR-0')
+    expect(result.best.probe.height).toBe(720)
   })
 })
 

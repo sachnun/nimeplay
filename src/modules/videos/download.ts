@@ -82,11 +82,66 @@ async function fetchToFile(
   await writeBody(response.body, path, maxVideoBytes())
 }
 
+const CURL_FALLBACK_HOSTS = ['storages.sokuja.uk']
+
+export function needsCurlFallback(url: string): boolean {
+  try {
+    const host = new URL(url).hostname
+    return CURL_FALLBACK_HOSTS.some(suffix => host === suffix || host.endsWith(`.${suffix}`))
+  } catch {
+    return false
+  }
+}
+
+async function curlDirectToFile(
+  url: string,
+  headers: Record<string, string>,
+  path: string,
+  timeoutMs: number,
+): Promise<void> {
+  const limit = maxVideoBytes()
+  const args = [
+    '--fail',
+    '--location',
+    '--silent',
+    '--show-error',
+    '--retry',
+    '3',
+    '--retry-delay',
+    '2',
+    '--max-time',
+    String(Math.ceil(timeoutMs / 1000)),
+    '--max-filesize',
+    String(limit),
+    '--proto',
+    '=http,https',
+    '--proto-redir',
+    '=http,https',
+    '--output',
+    path,
+  ]
+  for (const [key, value] of Object.entries(headers)) args.push('--header', `${key}: ${value}`)
+  args.push(url)
+  try {
+    await run('curl', args, { timeout: timeoutMs, maxBuffer: 1024 * 1024 })
+    const info = await stat(path)
+    if (!info.isFile() || info.size <= 0) throw new Error('video download failed: empty file')
+    if (info.size > limit) throw new Error('video exceeds download size limit')
+  } catch (error) {
+    await rm(path, { force: true }).catch(() => {})
+    throw error
+  }
+}
+
 async function downloadDirect(source: DirectSource, path: string): Promise<void> {
   const url = source.url ?? ''
   const headers = mergedHeaders(url, source.headers)
   try {
-    await fetchToFile(url, headers, path, DOWNLOAD_TIMEOUT_MS)
+    if (needsCurlFallback(url)) {
+      await curlDirectToFile(url, headers, path, DOWNLOAD_TIMEOUT_MS)
+    } else {
+      await fetchToFile(url, headers, path, DOWNLOAD_TIMEOUT_MS)
+    }
   } catch (error) {
     await rm(path, { force: true }).catch(() => {})
     throw error

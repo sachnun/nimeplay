@@ -18,6 +18,7 @@ export async function claim(
   types?: string[],
   excludeSources?: string[],
   minPriority = 0,
+  animeId?: number,
 ): Promise<JobRow[]> {
   const typeFilter = types?.length
     ? sql` and type in (${sql.join(
@@ -31,6 +32,7 @@ export async function claim(
         sql`, `,
       )})`
     : sql``
+  const animeFilter = animeId === undefined ? sql`` : sql` and payload->>'animeId' = ${String(animeId)}`
   const result = await db().execute(sql`
     update jobs j
     set status = 'active', locked_at = now(), locked_by = ${worker}, attempts = j.attempts + 1, updated_at = now()
@@ -41,6 +43,7 @@ export async function claim(
         and priority >= ${minPriority}
         ${typeFilter}
         ${sourceFilter}
+        ${animeFilter}
       order by priority desc, run_at asc
       limit ${limit}
       for update skip locked

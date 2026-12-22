@@ -22,6 +22,7 @@ import {
   enqueueBacklogVideoJobs,
   enqueueFreshVideoJobs,
   FRESH_VIDEO_PRIORITY,
+  pickVideoFocusAnime,
 } from '@/modules/videos/queue'
 import type { JobRow } from '@/server/db/schema'
 
@@ -121,10 +122,18 @@ async function drainVideoJobs(options: {
 }): Promise<void> {
   const runWorker = async (index: number): Promise<void> => {
     const worker = `ingest:video:${process.pid}:${options.shardIndex}:${index}`
+    let focusAnimeId: number | null = null
     while (Date.now() < options.deadlineAt) {
-      const claimed = await claim(worker, 1, VIDEO_TYPES, undefined, options.minPriority)
+      if (focusAnimeId === null) {
+        focusAnimeId = await pickVideoFocusAnime(options.minPriority)
+        if (focusAnimeId === null) return
+      }
+      const claimed = await claim(worker, 1, VIDEO_TYPES, undefined, options.minPriority, focusAnimeId)
       const job = claimed[0]
-      if (!job) return
+      if (!job) {
+        focusAnimeId = null
+        continue
+      }
       await processVideoJob(job, worker)
     }
   }

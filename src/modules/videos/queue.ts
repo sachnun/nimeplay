@@ -1,5 +1,6 @@
 import { sql, type SQL } from 'drizzle-orm'
 import { db } from '@/server/db/client'
+import { resultRows } from '@/server/db/rows'
 
 export const FRESH_VIDEO_PRIORITY = 100
 export const BACKLOG_VIDEO_PRIORITY = 0
@@ -67,4 +68,33 @@ export async function enqueueFreshVideosForAnime(animeId: number): Promise<void>
 
 export async function enqueueBacklogVideoJobs(): Promise<void> {
   await insertVideoJobs(BACKLOG_VIDEO_PRIORITY, false)
+}
+
+export async function pickVideoFocusAnime(minPriority = 0): Promise<number | null> {
+  const result = await db().execute(sql`
+    with waiting as (
+      select
+        (payload->>'animeId')::int as anime_id,
+        max(priority) as max_priority,
+        count(*)::int as waiting
+      from jobs
+      where type = 'video.ingest'
+        and status = 'waiting'
+        and run_at <= now()
+        and priority >= ${minPriority}
+      group by 1
+    )
+    select
+      w.anime_id,
+      w.waiting,
+      exists (
+        select 1 from episode_videos v
+        where v.anime_id = w.anime_id and v.status = 'ready'
+      ) as has_ready
+    from waiting w
+    order by w.max_priority desc, has_ready desc, w.waiting asc, w.anime_id asc
+    limit 1
+  `)
+  const row = resultRows<{ anime_id: number }>(result)[0]
+  return row ? Number(row.anime_id) : null
 }

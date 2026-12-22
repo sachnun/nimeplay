@@ -18,7 +18,6 @@ const streamRequest = Schema.Struct({
   malId: positiveInt,
   episodeNumber,
   quality: Schema.optional(Schema.String),
-  fallback: Schema.optional(Schema.Boolean),
 })
 
 const skipRequest = Schema.Struct({
@@ -37,13 +36,10 @@ export async function fetchEpisodeStream(
   malId: number,
   episode: number,
   quality?: string,
-  fallback = false,
 ): Promise<EpisodeStream | null> {
-  const input = decodeInput(streamRequest, { malId, episodeNumber: episode, quality, fallback })
+  const input = decodeInput(streamRequest, { malId, episodeNumber: episode, quality })
   if (!input) throw new Error('Invalid stream request')
-  return getEpisodeStream(input.malId, input.episodeNumber, input.quality?.trim() ?? '', {
-    forceMirror: input.fallback === true,
-  })
+  return getEpisodeStream(input.malId, input.episodeNumber, input.quality?.trim() ?? '')
 }
 
 export async function fetchSkipTimes(malId: number, episode: number, episodeLength: number): Promise<SkipTime[]> {

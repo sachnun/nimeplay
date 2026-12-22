@@ -106,17 +106,4 @@ describe('EpisodeSourceResolver', () => {
 
     expect(messages).toContain('Mencoba sumber video lain...')
   })
-
-  it('uses the live fallback fetch before ordinary candidates when playback fails', async () => {
-    const { host, applied } = createHost(['720p'])
-    const mirror = streamOf('mirror')
-    host.fetchFallback = vi.fn(async () => mirror)
-    const resolution = new EpisodeSourceResolver(host)
-
-    await resolution.play('720p')
-    resolution.triggerFallback()
-
-    await vi.waitFor(() => expect(applied).toContainEqual(mirror))
-    expect(host.fetchFallback).toHaveBeenCalledWith('720p')
-  })
 })

@@ -1,6 +1,6 @@
 import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from 'react'
 import type { ControlsAutoHide } from '@/player/controls'
-import { getSwipeDirection, getZone, isInCenterHitbox, type SeekIndicator, type TapZone } from '@/player/interaction'
+import { getZone, isInCenterHitbox, type SeekIndicator, type TapZone } from '@/player/interaction'
 import {
   MOUSE_MOVE_THRESHOLD_PX,
   LONG_PRESS_MS,
@@ -22,8 +22,6 @@ export interface GestureHost {
   readonly seekTo: (time: number) => void
   readonly seekRelative: (delta: number) => void
   readonly toggleFullscreen: () => Promise<void>
-  readonly exitFullscreen: () => Promise<void>
-  readonly isFullscreen: () => boolean
 }
 
 export const SPEED_BOOST_RATE = 2
@@ -55,14 +53,7 @@ export class GestureController {
   private touchInCenterHitbox = false
   private touchStartX = 0
   private touchStartY = 0
-  private touchLastX = 0
-  private touchLastY = 0
   private touchMoved = false
-  private swipeTracking = false
-  private swipeStartX = 0
-  private swipeStartY = 0
-  private swipeLastX = 0
-  private swipeLastY = 0
   private mouseDown = false
   private mouseDownZone: TapZone = 'center'
   private mouseDownInCenterHitbox = false
@@ -147,8 +138,6 @@ export class GestureController {
     this.touchInCenterHitbox = el ? isInCenterHitbox(touch.clientX, touch.clientY, el) : false
     this.touchStartX = touch.clientX
     this.touchStartY = touch.clientY
-    this.touchLastX = touch.clientX
-    this.touchLastY = touch.clientY
     this.touchMoved = false
     this.touchTracking = true
     if (this.touchDownZone === 'right' && this.speedCanStart()) this.speedStartTimer()
@@ -158,8 +147,6 @@ export class GestureController {
     if (!this.touchTracking || event.touches.length !== 1) return
     const touch = event.touches[0]
     if (!touch) return
-    this.touchLastX = touch.clientX
-    this.touchLastY = touch.clientY
     if (Math.hypot(touch.clientX - this.touchStartX, touch.clientY - this.touchStartY) > TOUCH_MOVE_THRESHOLD_PX) {
       this.speedCancelTimer()
       this.touchMoved = true
@@ -179,52 +166,9 @@ export class GestureController {
       return
     }
     this.speedCancelTimer()
-    if (this.touchMoved) {
-      const touch = event.changedTouches[0]
-      const endX = touch ? touch.clientX : this.touchLastX
-      const endY = touch ? touch.clientY : this.touchLastY
-      if (this.handleVerticalSwipe(endX - this.touchStartX, endY - this.touchStartY) && event.cancelable)
-        event.preventDefault()
-      return
-    }
+    if (this.touchMoved) return
     if (event.cancelable) event.preventDefault()
     this.handleZoneTap(this.touchDownZone, this.touchInCenterHitbox)
-  }
-
-  handleFullscreenSwipeStart = (event: ReactTouchEvent<HTMLElement>): void => {
-    if (event.touches.length !== 1) {
-      this.swipeTracking = false
-      return
-    }
-    const touch = event.touches[0]
-    if (!touch) return
-    this.swipeStartX = touch.clientX
-    this.swipeStartY = touch.clientY
-    this.swipeLastX = touch.clientX
-    this.swipeLastY = touch.clientY
-    this.swipeTracking = true
-  }
-
-  handleFullscreenSwipeMove = (event: ReactTouchEvent<HTMLElement>): void => {
-    if (!this.swipeTracking || event.touches.length !== 1) return
-    const touch = event.touches[0]
-    if (!touch) return
-    this.swipeLastX = touch.clientX
-    this.swipeLastY = touch.clientY
-  }
-
-  handleFullscreenSwipeEnd = (event: ReactTouchEvent<HTMLElement>): void => {
-    if (!this.swipeTracking) return
-    this.swipeTracking = false
-    const touch = event.changedTouches[0]
-    const endX = touch ? touch.clientX : this.swipeLastX
-    const endY = touch ? touch.clientY : this.swipeLastY
-    if (this.handleVerticalSwipe(endX - this.swipeStartX, endY - this.swipeStartY) && event.cancelable)
-      event.preventDefault()
-  }
-
-  handleFullscreenSwipeCancel = (): void => {
-    this.swipeTracking = false
   }
 
   handleVideoTouchCancel = (): void => {
@@ -296,7 +240,6 @@ export class GestureController {
     this.clearPendingTap()
     this.touchTracking = false
     this.touchMoved = false
-    this.swipeTracking = false
     this.mouseDown = false
     this.mousePointerId = null
     this.speedClear()
@@ -366,19 +309,6 @@ export class GestureController {
     const delta = zone === 'left' ? -step : step
     this.host.seekRelative(delta)
     this.showSeekFeedback(zone, Math.abs(delta))
-  }
-
-  private handleVerticalSwipe(dx: number, dy: number): boolean {
-    const direction = getSwipeDirection(dx, dy)
-    if (direction === 'up') {
-      if (!this.host.isFullscreen()) void this.host.toggleFullscreen()
-      return true
-    }
-    if (direction === 'down') {
-      if (this.host.isFullscreen()) void this.host.exitFullscreen()
-      return true
-    }
-    return false
   }
 
   private speedCanStart(): boolean {

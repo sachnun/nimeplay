@@ -97,10 +97,8 @@ function setup() {
     seekTo: [] as number[],
     seekRelative: [] as number[],
     fullscreen: 0,
-    exitFullscreen: 0,
     buffers: [] as number[],
   }
-  const state = { isFullscreen: false }
   const host: GestureHost = {
     video: () => video as unknown as HTMLVideoElement,
     duration: () => 100,
@@ -126,15 +124,9 @@ function setup() {
     },
     toggleFullscreen: async () => {
       calls.fullscreen += 1
-      state.isFullscreen = true
     },
-    exitFullscreen: async () => {
-      calls.exitFullscreen += 1
-      state.isFullscreen = false
-    },
-    isFullscreen: () => state.isFullscreen,
   }
-  return { calls, controls, gestures: new GestureController(host), logical, state, video }
+  return { calls, controls, gestures: new GestureController(host), logical, video }
 }
 
 beforeEach(() => {
@@ -331,57 +323,17 @@ describe('GestureController taps and long press', () => {
     expect(gestures.speedBoost).toBe(false)
   })
 
-  test('enters fullscreen on an upward swipe', () => {
-    const { calls, gestures, state } = setup()
+  test('ignores vertical swipes instead of toggling fullscreen', () => {
+    const { calls, gestures } = setup()
 
     gestures.handleVideoTouchStart(touchStart(50, 80))
     gestures.handleVideoTouchMove(touchMove(52, 20))
     gestures.handleVideoTouchEnd(touchEnd(52, 20))
-
-    expect(calls.fullscreen).toBe(1)
-    expect(state.isFullscreen).toBe(true)
-  })
-
-  test('leaves fullscreen for portrait on a downward swipe', () => {
-    const { calls, gestures, state } = setup()
-    state.isFullscreen = true
-
     gestures.handleVideoTouchStart(touchStart(50, 20))
     gestures.handleVideoTouchMove(touchMove(50, 90))
     gestures.handleVideoTouchEnd(touchEnd(50, 90))
 
-    expect(calls.exitFullscreen).toBe(1)
-    expect(state.isFullscreen).toBe(false)
-  })
-
-  test('handles fullscreen swipes on the loading overlay', () => {
-    const { calls, gestures, state } = setup()
-
-    gestures.handleFullscreenSwipeStart(touchStart(50, 80))
-    gestures.handleFullscreenSwipeMove(touchMove(50, 20))
-    gestures.handleFullscreenSwipeEnd(touchEnd(50, 20))
-    expect(calls.fullscreen).toBe(1)
-    expect(state.isFullscreen).toBe(true)
-
-    gestures.handleFullscreenSwipeStart(touchStart(50, 20))
-    gestures.handleFullscreenSwipeMove(touchMove(50, 90))
-    gestures.handleFullscreenSwipeEnd(touchEnd(50, 90))
-    expect(calls.exitFullscreen).toBe(1)
-    expect(state.isFullscreen).toBe(false)
-  })
-
-  test('ignores horizontal and short swipes on the loading overlay', () => {
-    const { calls, gestures } = setup()
-
-    gestures.handleFullscreenSwipeStart(touchStart(20, 50))
-    gestures.handleFullscreenSwipeMove(touchMove(90, 55))
-    gestures.handleFullscreenSwipeEnd(touchEnd(90, 55))
-    gestures.handleFullscreenSwipeStart(touchStart(50, 50))
-    gestures.handleFullscreenSwipeMove(touchMove(50, 80))
-    gestures.handleFullscreenSwipeEnd(touchEnd(50, 80))
-
     expect(calls.fullscreen).toBe(0)
-    expect(calls.exitFullscreen).toBe(0)
   })
 
   test('ignores short drags and taps after a swipe', () => {

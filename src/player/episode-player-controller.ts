@@ -172,8 +172,6 @@ export class EpisodePlayerController {
       seekTo: time => this.seekTo(time),
       seekRelative: delta => this.seekRelative(delta),
       toggleFullscreen: () => this.toggleFullscreen(),
-      exitFullscreen: () => this.exitPlayerFullscreen(),
-      isFullscreen: () => this.isFullscreen || Boolean(document.fullscreenElement),
     })
     this.keys = createPlayerKeyHandler({
       togglePlay: () => this.togglePlay(),
@@ -653,22 +651,6 @@ export class EpisodePlayerController {
 
   handleVideoTouchCancel = (): void => {
     this.gestures.handleVideoTouchCancel()
-  }
-
-  handleLoadingTouchStart = (event: ReactTouchEvent<HTMLElement>): void => {
-    this.gestures.handleFullscreenSwipeStart(event)
-  }
-
-  handleLoadingTouchMove = (event: ReactTouchEvent<HTMLElement>): void => {
-    this.gestures.handleFullscreenSwipeMove(event)
-  }
-
-  handleLoadingTouchEnd = (event: ReactTouchEvent<HTMLElement>): void => {
-    this.gestures.handleFullscreenSwipeEnd(event)
-  }
-
-  handleLoadingTouchCancel = (): void => {
-    this.gestures.handleFullscreenSwipeCancel()
   }
 
   handleVideoPointerDown = (event: ReactPointerEvent<HTMLElement>): void => {

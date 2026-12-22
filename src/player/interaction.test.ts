@@ -5,7 +5,6 @@ import {
   attachNativeSource,
   clearAnyTimer,
   controlsIdleMs,
-  getSwipeDirection,
   getZone,
   isHiddenSeekBarActive,
   isInCenterHitbox,
@@ -130,21 +129,6 @@ describe('clearAnyTimer', () => {
     vi.advanceTimersByTime(1000)
     expect(fired).toBe(0)
     expect(() => clearAnyTimer(null)).not.toThrow()
-  })
-})
-
-describe('getSwipeDirection', () => {
-  test('detects the dominant axis past the threshold', () => {
-    expect(getSwipeDirection(10, -60)).toBe('up')
-    expect(getSwipeDirection(-10, 60)).toBe('down')
-    expect(getSwipeDirection(-70, 15)).toBe('left')
-    expect(getSwipeDirection(70, -15)).toBe('right')
-  })
-
-  test('ignores short or equally diagonal drags', () => {
-    expect(getSwipeDirection(20, -20)).toBeNull()
-    expect(getSwipeDirection(0, 40)).toBeNull()
-    expect(getSwipeDirection(0, 40, 20)).toBe('down')
   })
 })
 

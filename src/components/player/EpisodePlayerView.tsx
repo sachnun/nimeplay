@@ -69,10 +69,6 @@ export function EpisodePlayerView({ malId, episodeNumber, episode, episodes, ani
           className="absolute inset-0 z-10 touch-none select-none"
           role="button"
           tabIndex={-1}
-          onTouchStart={player.handleLoadingTouchStart}
-          onTouchMove={player.handleLoadingTouchMove}
-          onTouchEnd={player.handleLoadingTouchEnd}
-          onTouchCancel={player.handleLoadingTouchCancel}
           onDoubleClick={() => void player.toggleFullscreen()}
           onKeyDown={() => {}}
         >

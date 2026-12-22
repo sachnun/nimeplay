@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process'
 import { once } from 'node:events'
 import { createWriteStream } from 'node:fs'
 import { rm, stat } from 'node:fs/promises'
-import { join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { promisify } from 'node:util'
 import { upstreamHeadersFor } from '@/modules/extractors/hosts'
 import { streamMega } from '@/modules/media/mega'
@@ -12,6 +12,8 @@ const run = promisify(execFile)
 const DEFAULT_MAX_BYTES = 2 * 1024 * 1024 * 1024
 const DOWNLOAD_TIMEOUT_MS = 30 * 60 * 1000
 const HLS_TIMEOUT_MS = 45 * 60 * 1000
+const ARIA2_CONNECTIONS = 8
+const ARIA2_MIN_SPLIT = '1M'
 const EXTENSIONS = new Set(['mp4', 'mkv', 'webm', 'mov', 'm4v', 'ts', 'avi'])
 
 export interface DownloadedVideo {
@@ -59,41 +61,22 @@ async function writeBody(body: ReadableStream<Uint8Array>, path: string, maxByte
   }
 }
 
-async function fetchToFile(
-  url: string,
-  headers: Record<string, string>,
-  path: string,
-  timeoutMs: number,
-): Promise<void> {
-  const response = await fetch(url, {
-    headers,
-    redirect: 'follow',
-    signal: AbortSignal.timeout(timeoutMs),
-  })
-  if (!response.ok || !response.body) {
-    await response.body?.cancel().catch(() => {})
-    throw new Error(`video download failed: HTTP ${response.status}`)
-  }
-  const length = Number(response.headers.get('content-length'))
-  if (Number.isFinite(length) && length > maxVideoBytes()) {
-    await response.body.cancel().catch(() => {})
-    throw new Error('video exceeds download size limit')
-  }
-  await writeBody(response.body, path, maxVideoBytes())
-}
+const PROBE_SKIP_HOSTS = ['storages.sokuja.uk']
 
-const CURL_FALLBACK_HOSTS = ['storages.sokuja.uk']
-
-export function needsCurlFallback(url: string): boolean {
+export function shouldSkipProbe(url: string): boolean {
   try {
     const host = new URL(url).hostname
-    return CURL_FALLBACK_HOSTS.some(suffix => host === suffix || host.endsWith(`.${suffix}`))
+    return PROBE_SKIP_HOSTS.some(suffix => host === suffix || host.endsWith(`.${suffix}`))
   } catch {
     return false
   }
 }
 
-async function curlDirectToFile(
+async function removePartialDownload(path: string): Promise<void> {
+  await Promise.all([rm(path, { force: true }), rm(`${path}.aria2`, { force: true })]).catch(() => {})
+}
+
+async function aria2DirectToFile(
   url: string,
   headers: Record<string, string>,
   path: string,
@@ -101,34 +84,35 @@ async function curlDirectToFile(
 ): Promise<void> {
   const limit = maxVideoBytes()
   const args = [
-    '--fail',
-    '--location',
-    '--silent',
-    '--show-error',
-    '--retry',
-    '3',
-    '--retry-delay',
-    '2',
-    '--max-time',
-    String(Math.ceil(timeoutMs / 1000)),
-    '--max-filesize',
-    String(limit),
-    '--proto',
-    '=http,https',
-    '--proto-redir',
-    '=http,https',
-    '--output',
-    path,
+    '-x',
+    String(ARIA2_CONNECTIONS),
+    '-s',
+    String(ARIA2_CONNECTIONS),
+    '-k',
+    ARIA2_MIN_SPLIT,
+    '--file-allocation=none',
+    '--auto-file-renaming=false',
+    '--allow-overwrite=true',
+    '--max-tries=3',
+    '--retry-wait=2',
+    '--connect-timeout=30',
+    '--timeout=60',
+    '--summary-interval=0',
+    '--console-log-level=warn',
+    '--dir',
+    dirname(path),
+    '--out',
+    basename(path),
   ]
   for (const [key, value] of Object.entries(headers)) args.push('--header', `${key}: ${value}`)
   args.push(url)
   try {
-    await run('curl', args, { timeout: timeoutMs, maxBuffer: 1024 * 1024 })
+    await run('aria2c', args, { timeout: timeoutMs, maxBuffer: 1024 * 1024 })
     const info = await stat(path)
     if (!info.isFile() || info.size <= 0) throw new Error('video download failed: empty file')
     if (info.size > limit) throw new Error('video exceeds download size limit')
   } catch (error) {
-    await rm(path, { force: true }).catch(() => {})
+    await removePartialDownload(path)
     throw error
   }
 }
@@ -136,16 +120,7 @@ async function curlDirectToFile(
 async function downloadDirect(source: DirectSource, path: string): Promise<void> {
   const url = source.url ?? ''
   const headers = mergedHeaders(url, source.headers)
-  try {
-    if (needsCurlFallback(url)) {
-      await curlDirectToFile(url, headers, path, DOWNLOAD_TIMEOUT_MS)
-    } else {
-      await fetchToFile(url, headers, path, DOWNLOAD_TIMEOUT_MS)
-    }
-  } catch (error) {
-    await rm(path, { force: true }).catch(() => {})
-    throw error
-  }
+  await aria2DirectToFile(url, headers, path, DOWNLOAD_TIMEOUT_MS)
 }
 
 async function downloadMega(source: DirectSource, path: string): Promise<void> {

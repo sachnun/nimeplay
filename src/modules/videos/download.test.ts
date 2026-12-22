@@ -1,20 +1,29 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { downloadVideo, needsCurlFallback } from './download'
+import { downloadVideo, shouldSkipProbe } from './download'
 
 const state = vi.hoisted(() => ({ execFile: vi.fn() }))
 vi.mock('node:child_process', () => ({ execFile: state.execFile }))
 
 const SOURCE_URL = 'https://cdn.example/episode.mp4'
+const SOKUJA_URL = 'https://storages.sokuja.uk/2026-fall/dark-summoner/ep-1.mp4'
 
-function body(text: string): ReadableStream<Uint8Array> {
-  return new ReadableStream({
-    start(controller) {
-      controller.enqueue(new TextEncoder().encode(text))
-      controller.close()
-    },
+type ExecCallback = (error: Error | null, result: { stdout: string; stderr: string }) => void
+
+function outputPath(args: string[]): string {
+  const dir = args[args.indexOf('--dir') + 1] ?? ''
+  const out = args[args.indexOf('--out') + 1] ?? ''
+  return join(dir, out)
+}
+
+function mockAria2Success(text = 'video'): void {
+  state.execFile.mockImplementation((_command: string, args: string[], _options: unknown, callback: ExecCallback) => {
+    void writeFile(outputPath(args), text).then(
+      () => callback(null, { stdout: '', stderr: '' }),
+      error => callback(error as Error, { stdout: '', stderr: '' }),
+    )
   })
 }
 
@@ -31,71 +40,46 @@ describe('downloadVideo', () => {
     await rm(dir, { recursive: true, force: true })
   })
 
-  test('matches curl fallback hosts', () => {
-    expect(needsCurlFallback('https://storages.sokuja.uk/a.mp4')).toBe(true)
-    expect(needsCurlFallback('https://cdn.sokuja.uk/a.mp4')).toBe(false)
-    expect(needsCurlFallback('not a url')).toBe(false)
+  test('skips the probe for sokuja storage hosts', () => {
+    expect(shouldSkipProbe(SOKUJA_URL)).toBe(true)
+    expect(shouldSkipProbe('https://cdn.sokuja.uk/a.mp4')).toBe(false)
+    expect(shouldSkipProbe('not a url')).toBe(false)
   })
 
-  test('downloads directly from the mirror url', async () => {
-    const fetchMock = vi.fn<typeof fetch>(
-      async () =>
-        new Response(body('video'), {
-          status: 200,
-          headers: { 'content-length': '5' },
-        }),
-    )
-    vi.stubGlobal('fetch', fetchMock)
-
-    const file = await downloadVideo({ url: SOURCE_URL, kind: 'file', ok: true }, dir, 0)
-
-    expect(file).toMatchObject({ extension: 'mp4', kind: 'file' })
-    expect(await readFile(file.path, 'utf8')).toBe('video')
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(SOURCE_URL)
-  })
-
-  test('never proxies the mirror download when the direct download fails', async () => {
-    const fetchMock = vi.fn<typeof fetch>(async () => {
-      throw new TypeError('terminated')
-    })
-    vi.stubGlobal('fetch', fetchMock)
-
-    await expect(downloadVideo({ url: SOURCE_URL, kind: 'file', ok: true }, dir, 0)).rejects.toThrow('terminated')
-
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(SOURCE_URL)
-  })
-
-  test('downloads Cloudflare-blocked sokuja files with curl', async () => {
+  test('downloads direct files with aria2 and mirror headers', async () => {
     const fetchMock = vi.fn<typeof fetch>()
     vi.stubGlobal('fetch', fetchMock)
-    state.execFile.mockImplementation(
-      (
-        _command: string,
-        args: string[],
-        _options: unknown,
-        callback: (error: Error | null, result: { stdout: string; stderr: string }) => void,
-      ) => {
-        const outputPath = args[args.indexOf('--output') + 1] ?? ''
-        void writeFile(outputPath, 'video').then(
-          () => callback(null, { stdout: '', stderr: '' }),
-          error => callback(error as Error, { stdout: '', stderr: '' }),
-        )
-      },
-    )
-    const url = 'https://storages.sokuja.uk/2026-fall/dark-summoner/ep-1.mp4'
+    mockAria2Success()
 
-    const file = await downloadVideo({ url, kind: 'file', ok: true }, dir, 0)
+    const file = await downloadVideo({ url: SOKUJA_URL, kind: 'file', ok: true }, dir, 0)
 
+    expect(file).toMatchObject({ extension: 'mp4', kind: 'file' })
     expect(await readFile(file.path, 'utf8')).toBe('video')
     expect(fetchMock).not.toHaveBeenCalled()
     expect(state.execFile).toHaveBeenCalledTimes(1)
     const [command, args] = state.execFile.mock.calls[0] ?? []
-    expect(command).toBe('curl')
-    expect(args).toContain('--fail')
-    expect(args).toContain('--max-filesize')
-    expect(args).toContain('Referer: https://storages.sokuja.uk/')
-    expect(args.at(-1)).toBe(url)
+    expect(command).toBe('aria2c')
+    expect(args).toContain('-x')
+    expect(args).toContain('8')
+    expect(args).toContain('--file-allocation=none')
+    expect(args).toContain(`Referer: https://storages.sokuja.uk/`)
+    expect(args).toContain('User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36')
+    expect(args.at(-1)).toBe(SOKUJA_URL)
+  })
+
+  test('fails without falling back to fetch and cleans temporary files', async () => {
+    const fetchMock = vi.fn<typeof fetch>()
+    vi.stubGlobal('fetch', fetchMock)
+    state.execFile.mockImplementation((_command: string, args: string[], _options: unknown, callback: ExecCallback) => {
+      void writeFile(outputPath(args), 'partial').then(
+        () => callback(new Error('aria2 failed'), { stdout: '', stderr: '' }),
+        error => callback(error as Error, { stdout: '', stderr: '' }),
+      )
+    })
+
+    await expect(downloadVideo({ url: SOURCE_URL, kind: 'file', ok: true }, dir, 0)).rejects.toThrow('aria2 failed')
+
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(await readdir(dir)).toEqual([])
   })
 })

@@ -48,11 +48,11 @@ jobs:
         with:
           node-version: 26
           cache: npm
-      - name: Install ffmpeg
+      - name: Install ffmpeg and aria2
         run: |
-          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1 || ! command -v aria2c >/dev/null 2>&1; then
             sudo apt-get update
-            sudo apt-get install -y --no-install-recommends ffmpeg
+            sudo apt-get install -y --no-install-recommends ffmpeg aria2
           fi
       - run: npm ci
       - run: npm run ingest

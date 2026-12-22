@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { resolveDirectSource, type DirectSource } from '@/modules/media/prepare'
 import { runApp } from '@/server/runtime'
 import { collectVideoCandidates, resolveVideoEpisodes, type VideoCandidate } from './candidates'
-import { downloadVideo, needsCurlFallback, type DownloadedVideo } from './download'
+import { downloadVideo, shouldSkipProbe, type DownloadedVideo } from './download'
 import { ffprobeFile } from './ffprobe'
 import { compareProbes, type VideoProbe } from './probe'
 import { markVideoFailed, markVideoProcessing, markVideoReady } from './store'
@@ -45,7 +45,7 @@ async function resolveSource(dataContent: string): Promise<DirectSource | null> 
   try {
     const source = await runApp(resolveDirectSource(dataContent))
     if (!source.url || !source.kind) return null
-    if (!source.ok && !needsCurlFallback(source.url)) return null
+    if (!source.ok && !shouldSkipProbe(source.url)) return null
     return source
   } catch {
     return null

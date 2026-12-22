@@ -68,30 +68,48 @@ describe('streamGphotoResponse', () => {
     expect(headers.get('authorization')).toBe('Bearer ya29.token')
   })
 
-  test('redirects direct video requests to googlevideo without proxying the bytes', async () => {
+  test('proxies direct video requests in bounded upstream chunk ranges', async () => {
     const target = 'https://lh3.googleusercontent.com/p/media-key=m37'
-    const direct = 'https://rr1---sn.googlevideo.com/videoplayback?id=1'
+    const direct = 'https://rr1---sn.googlevideo.com/videoplayback?id=1&expire=9999999999'
+    const payload = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9])
     const fetchMock = vi.fn<typeof fetch>(async input => {
       const url = String(input)
       if (url === 'https://android.googleapis.com/auth') return authResponse('ya29.token')
       if (url === target) return new Response(null, { status: 302, headers: { location: direct } })
+      if (url === direct) {
+        return new Response(payload, {
+          status: 206,
+          headers: {
+            'content-type': 'video/mp4',
+            'content-range': 'bytes 0-8/9',
+            'content-length': '9',
+          },
+        })
+      }
       throw new Error(`unexpected request ${url}`)
     })
     vi.stubGlobal('fetch', fetchMock)
 
     const response = await streamGphotoResponse(
-      new Request('https://nimeplay.web.id/media/stream/token.mp4', { headers: { range: 'bytes=0-99' } }),
+      new Request('https://nimeplay.web.id/media/stream/token.mp4', { headers: { range: 'bytes=0-' } }),
       { url: target, gphoto: true },
     )
 
-    expect(response.status).toBe(302)
-    expect(response.headers.get('location')).toBe(direct)
+    expect(response.status).toBe(206)
+    expect(response.headers.get('location')).toBeNull()
+    expect(response.headers.get('content-range')).toBe('bytes 0-8/9')
+    expect(response.headers.get('content-length')).toBe('9')
+    expect(response.headers.get('content-type')).toBe('video/mp4')
+    expect(response.headers.get('accept-ranges')).toBe('bytes')
     expect(response.headers.get('cache-control')).toBe('no-store')
-    expect(response.headers.get('referrer-policy')).toBe('no-referrer')
-    expect(await response.text()).toBe('')
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(payload)
+
     const targetCall = fetchMock.mock.calls.find(call => String(call[0]) === target)
     expect(new Headers(targetCall?.[1]?.headers).get('authorization')).toBe('Bearer ya29.token')
-    expect(fetchMock.mock.calls.some(call => String(call[0]).includes('googlevideo.com'))).toBe(false)
+    const directCall = fetchMock.mock.calls.find(call => String(call[0]) === direct)
+    const directHeaders = new Headers(directCall?.[1]?.headers)
+    expect(directHeaders.get('range')).toBe('bytes=0-8388607')
+    expect(directHeaders.get('authorization')).toBeNull()
   })
 
   test('rejects direct video redirects to non-google hosts', async () => {

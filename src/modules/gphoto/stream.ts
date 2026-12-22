@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:workers'
+import { GphotoStreamError, streamGphotoFile } from '@/modules/gphoto/file-stream'
 import { isGphotoPlaybackUrl, needsGphotoBearer } from '@/modules/gphoto/hls'
 import { getGphotoAccessToken, refreshGphotoAccessToken } from '@/modules/gphoto/auth'
 import { finalize, isPlaylistResponse, isPlaylistUrl, mediaContentType } from '@/modules/media/media-response'
@@ -63,9 +64,30 @@ async function upstream(url: URL, request: Request): Promise<Response | null> {
   return response
 }
 
+function isGphotoFileRequest(request: Request, target: URL): boolean {
+  if (GPHOTO_HLS_PATH.test(target.pathname)) return false
+  try {
+    return new URL(request.url).pathname.toLowerCase().endsWith('.mp4')
+  } catch {
+    return false
+  }
+}
+
 export async function streamGphotoResponse(request: Request, link: GphotoStreamLink): Promise<Response> {
   if (!isGphotoPlaybackUrl(link.url)) return finalize(jsonError(400, 'Invalid gphoto stream URL'), 'no-store')
   const target = new URL(link.url)
+  if (isGphotoFileRequest(request, target)) {
+    try {
+      return await streamGphotoFile(request, link.url)
+    } catch (error) {
+      if (error instanceof GphotoStreamError) return finalize(jsonError(error.status, error.message), 'no-store')
+      console.error('gphoto file stream failed', {
+        host: target.hostname,
+        message: error instanceof Error ? error.message : String(error),
+      })
+      return finalize(jsonError(502, 'Failed to fetch gphoto stream'), 'no-store')
+    }
+  }
   const response = await upstream(target, request).catch(() => null)
   if (!response) return finalize(jsonError(502, 'Failed to fetch gphoto stream'), 'no-store')
   if (isRedirect(response.status)) {

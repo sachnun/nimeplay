@@ -91,4 +91,18 @@ describe('collectVideoCandidates', () => {
     expect(result.candidates[0]?.episodeId).toBe(1)
     expect(result.scrapeError).toBe(error)
   })
+
+  test('deduplicates identical candidate mirrors across episode sources', async () => {
+    state.loadScrapedEpisode.mockReturnValue(Effect.succeed(scraped))
+
+    const result = await collectVideoCandidates(refs)
+
+    expect(result.candidates).toHaveLength(1)
+    expect(result.candidates[0]).toMatchObject({
+      dataContent: 'sealed-source',
+      name: 'RAPSODI',
+      episodeId: 1,
+      source: 'animein',
+    })
+  })
 })

@@ -7,7 +7,7 @@ import { collectVideoCandidates, resolveVideoEpisodes, type VideoCandidate } fro
 import { downloadVideo, shouldSkipProbe, type DownloadedVideo } from './download'
 import { ffprobeFile } from './ffprobe'
 import { compareProbes, type VideoProbe } from './probe'
-import { markVideoFailed, markVideoProcessing, markVideoReady } from './store'
+import { markVideoReady } from './store'
 import { uploadVideoFile } from '@/modules/gphoto/upload'
 import { log, ok } from '@/server/logger'
 import { MissingVideoError, sanitizeErrorMessage } from './errors'
@@ -95,7 +95,6 @@ export async function pickBestCandidate(
 export async function runVideoIngest(input: VideoIngestInput): Promise<VideoIngestResult> {
   const episodes = await resolveVideoEpisodes(input.animeId, input.episodeNumber)
   const episodeId = episodes[0]?.id ?? input.episodeId ?? null
-  await markVideoProcessing(input.animeId, input.episodeNumber, episodeId)
   log('[video] start', {
     animeId: input.animeId,
     episodeNumber: input.episodeNumber,
@@ -158,9 +157,6 @@ export async function runVideoIngest(input: VideoIngestInput): Promise<VideoInge
       skipped: uploaded.skipped,
       attempts,
     }
-  } catch (error) {
-    await markVideoFailed(input.animeId, input.episodeNumber, episodeId, errorMessage(error)).catch(() => {})
-    throw error
   } finally {
     await rm(dir, { recursive: true, force: true }).catch(() => {})
   }

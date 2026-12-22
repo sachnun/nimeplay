@@ -97,7 +97,7 @@ export async function collectVideoCandidates(
     for (const mirror of entry.mirrors) {
       for (const source of mirror.sources) {
         sourceCount += 1
-        const key = `${episodeRef.id}:${source.name}:${source.dataContent}`
+        const key = `${source.name}:${source.dataContent}`
         if (seen.has(key)) continue
         seen.add(key)
         candidates.push({

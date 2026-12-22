@@ -8,7 +8,6 @@ export const VIDEO_JOB_MAX_ATTEMPTS = 3
 
 const FRESH_WINDOW = sql`now() - interval '48 hours'`
 const WATCH_WINDOW = sql`now() - interval '30 days'`
-const FAILED_RETRY_WINDOW = sql`now() - interval '7 days'`
 
 function freshCondition(): SQL {
   return sql`(
@@ -25,9 +24,20 @@ function freshCondition(): SQL {
 
 function dueCondition(): SQL {
   return sql`(
-    v.id is null
-    or (v.status = 'failed' and v.updated_at < ${FAILED_RETRY_WINDOW})
-    or (v.status = 'processing' and v.updated_at < now() - interval '24 hours')
+    not exists (
+      select 1 from episode_videos v
+      where v.anime_id = s.anime_id
+        and v.episode_number = e.number
+        and v.gphoto_media_key is not null
+    )
+    and not exists (
+      select 1 from jobs j
+      where j.dedupe_key = 'video.ingest:' || s.anime_id || ':' || e.number
+        and (
+          j.status in ('active', 'done')
+          or (j.status = 'dead' and j.run_at > now())
+        )
+    )
   )`
 }
 
@@ -45,7 +55,6 @@ async function insertVideoJobs(priority: number, freshOnly: boolean, animeId?: n
     from episodes e
     join anime_sources s on s.id = e.source_id
     join anime a on a.id = s.anime_id
-    left join episode_videos v on v.anime_id = s.anime_id and v.episode_number = e.number
     where s.anime_id is not null
       and e.number >= 0
       and ${dueCondition()}
@@ -89,7 +98,7 @@ export async function pickVideoFocusAnime(minPriority = 0): Promise<number | nul
       w.waiting,
       exists (
         select 1 from episode_videos v
-        where v.anime_id = w.anime_id and v.status = 'ready'
+        where v.anime_id = w.anime_id and v.gphoto_media_key is not null
       ) as has_ready
     from waiting w
     order by w.max_priority desc, has_ready desc, w.waiting asc, w.anime_id asc

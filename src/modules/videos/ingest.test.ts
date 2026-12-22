@@ -8,8 +8,6 @@ const state = vi.hoisted(() => ({
   ffprobeFile: vi.fn(),
   resolveVideoEpisodes: vi.fn(),
   collectVideoCandidates: vi.fn(),
-  markVideoFailed: vi.fn(),
-  markVideoProcessing: vi.fn(),
   markVideoReady: vi.fn(),
   uploadVideoFile: vi.fn(),
   log: vi.fn(),
@@ -47,8 +45,6 @@ vi.mock('./download', async importOriginal => {
 })
 vi.mock('./ffprobe', () => ({ ffprobeFile: state.ffprobeFile }))
 vi.mock('./store', () => ({
-  markVideoFailed: state.markVideoFailed,
-  markVideoProcessing: state.markVideoProcessing,
   markVideoReady: state.markVideoReady,
 }))
 vi.mock('./candidates', () => ({
@@ -184,8 +180,6 @@ describe('runVideoIngest', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     state.resolveVideoEpisodes.mockResolvedValue([{ id: 11, slug: 'animein:ep', source: 'animein' }])
-    state.markVideoProcessing.mockResolvedValue(undefined)
-    state.markVideoFailed.mockResolvedValue(undefined)
     state.markVideoReady.mockResolvedValue(undefined)
   })
 
@@ -204,7 +198,7 @@ describe('runVideoIngest', () => {
       reason: 'episode_missing',
       message: 'episode not found at source',
     })
-    expect(state.markVideoFailed).toHaveBeenCalledWith(7, 1, 11, 'episode not found at source')
+    expect(state.markVideoReady).not.toHaveBeenCalled()
   })
 
   test('marks scraped episodes without mirrors as missing video', async () => {
@@ -222,7 +216,7 @@ describe('runVideoIngest', () => {
       reason: 'mirrors_empty',
       message: 'source has no video mirrors',
     })
-    expect(state.markVideoFailed).toHaveBeenCalledWith(7, 1, 11, 'source has no video mirrors')
+    expect(state.markVideoReady).not.toHaveBeenCalled()
   })
 
   test('rethrows scrape errors and records the sanitized message', async () => {
@@ -242,7 +236,7 @@ describe('runVideoIngest', () => {
     })
 
     await expect(runVideoIngest({ animeId: 7, episodeNumber: 1 })).rejects.toBe(error)
-    expect(state.markVideoFailed).toHaveBeenCalledWith(7, 1, 11, 'HTTP 403 [url]')
+    expect(state.markVideoReady).not.toHaveBeenCalled()
   })
 
   test('logs safe candidate metadata after selection', async () => {

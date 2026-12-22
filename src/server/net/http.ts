@@ -178,7 +178,7 @@ interface HttpShape {
     referer: string,
     options?: PlainOptions,
   ) => Effect.Effect<string, NetError>
-  readonly text: (url: string, options?: PlainOptions) => Effect.Effect<PlainResponse | null>
+  readonly text: (url: string, options?: PlainOptions) => Effect.Effect<PlainResponse | null, NetError>
   readonly binary: (url: string, options?: PlainOptions) => Effect.Effect<PlainBinaryResponse | null>
   readonly probe: (url: string, options?: PlainOptions) => Effect.Effect<PlainProbeResponse | null>
 }
@@ -298,7 +298,7 @@ const httpShape: HttpShape = {
               : Effect.succeed(value),
           ),
         )
-      }).pipe(Effect.catchTag('NetError', () => Effect.succeed(null)))
+      })
     },
 
     binary: (url, options = {}) => {
@@ -330,7 +330,9 @@ const httpShape: HttpShape = {
 export const HttpLive = Layer.succeed(Http, Http.of(httpShape))
 
 export function fetchText(url: string, options: PlainOptions = {}): Promise<PlainResponse | null> {
-  return Effect.runPromise(httpShape.text(url, options))
+  return Effect.runPromise(
+    httpShape.text(url, options).pipe(Effect.catchTag('NetError', () => Effect.succeed(null))),
+  )
 }
 
 export function fetchBinary(url: string, options: PlainOptions = {}): Promise<PlainBinaryResponse | null> {

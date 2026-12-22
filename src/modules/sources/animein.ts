@@ -1,7 +1,6 @@
 import { Clock, Effect } from 'effect'
 import { encodeSourceRef } from '@/modules/sources/ref'
 import { fetchJson, resolveHttpMirror } from '@/modules/sources/shared'
-import type { Http } from '@/server/net/http'
 import type { AnimeSource, ScrapedEpisode, ScrapedListPage, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from '@/modules/sources/types'
 
 const ASSET_BASE = 'https://xyz-api.animein.net'
@@ -45,7 +44,7 @@ interface AnimeinServer {
   type?: string
 }
 
-function apiGet<T>(path: string): Effect.Effect<T | null, never, Http> {
+function apiGet<T>(path: string): SourceEffect<T | null> {
   return fetchJson<{ status?: number; error?: boolean; data?: T }>(`${API_BASE}${path}`, {
     timeoutMs: REQUEST_TIMEOUT_MS,
     proxy: true,
@@ -69,13 +68,13 @@ function episodeSlug(movieId: string, index: string, episodeId: string): string 
   return `${movieId}-episode-${index}-${episodeId}`
 }
 
-function fetchEpisodePage(movieId: string, page: number): Effect.Effect<AnimeinEpisode[], never, Http> {
+function fetchEpisodePage(movieId: string, page: number): SourceEffect<AnimeinEpisode[]> {
   return apiGet<{ episode?: AnimeinEpisode[] }>(
     `/3/2/movie/episode/${encodeURIComponent(movieId)}?page=${page}&search=`,
   ).pipe(Effect.map(data => data?.episode ?? []))
 }
 
-function collectEpisodes(movieId: string): Effect.Effect<AnimeinEpisode[], never, Http> {
+function collectEpisodes(movieId: string): SourceEffect<AnimeinEpisode[]> {
   return Effect.gen(function* () {
     const all: AnimeinEpisode[] = []
     const first = yield* fetchEpisodePage(movieId, 0)
@@ -105,7 +104,7 @@ interface LatestEpisode {
   date: string
 }
 
-function latestEpisode(movieId: string): Effect.Effect<LatestEpisode | null, never, Http> {
+function latestEpisode(movieId: string): SourceEffect<LatestEpisode | null> {
   return fetchEpisodePage(movieId, 0).pipe(
     Effect.map(list => {
       let best: AnimeinEpisode | null = null
@@ -178,7 +177,7 @@ function scrapeAnimeDetailFresh(slug: string): SourceEffect<ScrapedAnimeDetail |
 
 function scrapeEpisodeFresh(slug: string): SourceEffect<ScrapedEpisode | null> {
   return Effect.gen(function* () {
-    const match = slug.match(/^(\d+)-episode-(\d+)-(\d+)$/)
+    const match = slug.match(/^(\d+)-episode-(\d+(?:\.\d+)?)-(\d+)$/)
     if (!match) return null
     const movieId = match[1] ?? ''
     const index = match[2] ?? ''
@@ -187,10 +186,10 @@ function scrapeEpisodeFresh(slug: string): SourceEffect<ScrapedEpisode | null> {
     const data = yield* apiGet<{ episode?: AnimeinEpisode; server?: AnimeinServer[] }>(
       `/3/2/episode/streamnew/${encodeURIComponent(episodeId)}`,
     )
-    const episode = data?.episode
-    if (!episode) return null
-
-    const servers = (data?.server ?? []).filter(server => server.type === 'direct' && server.link)
+    if (!data) return null
+    const episode = data.episode
+    const servers = (data.server ?? []).filter(server => server.type === 'direct' && server.link)
+    if (!episode && servers.length === 0) return null
 
     const grouped = new Map<string, { name: string; dataContent: string }[]>()
     for (const server of servers) {
@@ -202,12 +201,12 @@ function scrapeEpisodeFresh(slug: string): SourceEffect<ScrapedEpisode | null> {
     }
 
     return {
-      title: episode.title || `Episode ${index}`,
+      title: episode?.title || `Episode ${index}`,
       animeSlug: movieId,
       animeTitle: '',
       mirrors: [...grouped.entries()].map(([quality, sources]) => ({ quality, sources })),
       episodeNav: [],
-      thumbnail: absoluteAsset(episode.image),
+      thumbnail: absoluteAsset(episode?.image),
     }
   })
 }

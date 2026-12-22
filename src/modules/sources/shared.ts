@@ -1,6 +1,7 @@
 import { Effect } from 'effect'
 import { normalizeTitleKey } from '@/shared/utils/title'
 import { Http, type PlainOptions } from '@/server/net/http'
+import { NetError, hostOf } from '@/server/net/rate'
 import type { SourceEffect } from '@/modules/sources/types'
 
 export type TitleCleanupRule = RegExp | [RegExp, string]
@@ -133,14 +134,20 @@ export function resolveHttpMirror(opaque: string): SourceEffect<string | null> {
   return Effect.succeed(opaque.startsWith('http') ? opaque : null)
 }
 
-export function fetchJson<T>(url: string, options: PlainOptions): Effect.Effect<T | null, never, Http> {
+export function fetchJson<T>(url: string, options: PlainOptions): Effect.Effect<T | null, NetError, Http> {
   return Effect.gen(function* () {
     const http = yield* Http
     const res = yield* http.text(url, options)
     if (!res || res.status !== 200 || !res.text.trim()) return null
     return yield* Effect.try({
       try: () => JSON.parse(res.text) as T,
-      catch: () => new Error('invalid json payload'),
-    }).pipe(Effect.catch(() => Effect.succeed(null)))
+      catch: () =>
+        new NetError({
+          host: hostOf(url),
+          status: null,
+          message: 'invalid json payload',
+          retryAfterMs: 0,
+        }),
+    })
   })
 }

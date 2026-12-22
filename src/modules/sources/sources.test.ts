@@ -2,6 +2,8 @@ import { describe, expect, test } from 'vitest'
 import * as cheerio from 'cheerio/slim'
 import { Effect, Layer } from 'effect'
 import { Http } from '@/server/net/http'
+import { NetError } from '@/server/net/rate'
+import { decodeSourceRef } from '@/modules/sources/ref'
 import { astronime } from '@/modules/sources/astronime'
 import { parseStreams, ylnime } from '@/modules/sources/ylnime'
 import { otakudesu } from '@/modules/sources/otakudesu'
@@ -126,6 +128,107 @@ describe('source effect migration', () => {
     )
     const list = await Effect.runPromise(animein.completedFresh(1).pipe(Effect.provide(http)))
     expect(list.anime.map(card => card.slug)).toEqual(['9'])
+  })
+
+  test('animein accepts direct servers without episode metadata', async () => {
+    const http = Layer.succeed(
+      Http,
+      Http.of({
+        html: () => Effect.succeed(''),
+        form: () => Effect.succeed({}),
+        formText: () => Effect.succeed(''),
+        text: () =>
+          Effect.succeed({
+            status: 200,
+            text: JSON.stringify({
+              status: 200,
+              data: {
+                episode: null,
+                server: [
+                  {
+                    id: '1',
+                    type: 'direct',
+                    quality: '720p',
+                    name: 'RAPSODI',
+                    link: 'https://storages.animein.net/episode-1.mp4',
+                  },
+                ],
+              },
+            }),
+            headers: {},
+          }),
+        binary: () => Effect.succeed(null),
+        probe: () => Effect.succeed(null),
+      }),
+    )
+    const episode = await Effect.runPromise(
+      animein.episodeFresh('5897-episode-1-305511').pipe(Effect.provide(http)),
+    )
+    expect(episode?.title).toBe('Episode 1')
+    expect(episode?.mirrors.map(mirror => mirror.quality)).toEqual(['720p'])
+    const sealed = episode?.mirrors[0]?.sources[0]?.dataContent ?? ''
+    expect(await decodeSourceRef(sealed)).toBe('animein:https://storages.animein.net/episode-1.mp4')
+  })
+
+  test('animein parses decimal episode indices', async () => {
+    const http = Layer.succeed(
+      Http,
+      Http.of({
+        html: () => Effect.succeed(''),
+        form: () => Effect.succeed({}),
+        formText: () => Effect.succeed(''),
+        text: () =>
+          Effect.succeed({
+            status: 200,
+            text: JSON.stringify({
+              status: 200,
+              data: {
+                episode: { id: '321290', index: '0.1', title: '' },
+                server: [
+                  {
+                    id: '2',
+                    type: 'direct',
+                    quality: '1080p',
+                    name: 'RAPSODI',
+                    link: 'https://storages.animein.net/episode-0.1.mp4',
+                  },
+                ],
+              },
+            }),
+            headers: {},
+          }),
+        binary: () => Effect.succeed(null),
+        probe: () => Effect.succeed(null),
+      }),
+    )
+    const episode = await Effect.runPromise(
+      animein.episodeFresh('6541-episode-0.1-321290').pipe(Effect.provide(http)),
+    )
+    expect(episode?.title).toBe('Episode 0.1')
+    expect(episode?.mirrors.map(mirror => mirror.quality)).toEqual(['1080p'])
+  })
+
+  test('nakanime surfaces upstream scrape failures', async () => {
+    const error = new NetError({
+      host: 'anime.nakanime.my.id',
+      status: 502,
+      message: 'HTTP 502',
+      retryAfterMs: 0,
+    })
+    const http = Layer.succeed(
+      Http,
+      Http.of({
+        html: () => Effect.succeed(''),
+        form: () => Effect.succeed({}),
+        formText: () => Effect.succeed(''),
+        text: () => Effect.fail(error),
+        binary: () => Effect.succeed(null),
+        probe: () => Effect.succeed(null),
+      }),
+    )
+    await expect(
+      Effect.runPromise(nakanime.episodeFresh('chainsaw-man-episode-1').pipe(Effect.provide(http))),
+    ).rejects.toBe(error)
   })
 
   test('nakanime detail keeps only series episodes', async () => {

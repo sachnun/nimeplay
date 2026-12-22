@@ -1,7 +1,6 @@
 import { Effect } from 'effect'
 import { encodeSourceRef } from '@/modules/sources/ref'
 import { DEFAULT_QUALITY } from '@/shared/utils/quality'
-import type { Http } from '@/server/net/http'
 import { fetchJson, keepSeriesEpisodes, resolveHttpMirror } from '@/modules/sources/shared'
 import type { AnimeSource, ScrapedEpisode, ScrapedListPage, ScrapedAnimeCard, ScrapedAnimeDetail, SourceEffect } from '@/modules/sources/types'
 
@@ -52,7 +51,7 @@ interface NakanimeStreamData {
   iframe_uri?: { title?: string; video_uri?: string }[]
 }
 
-function apiGet<T>(path: string): Effect.Effect<{ data: T | null; lastPage: number }, never, Http> {
+function apiGet<T>(path: string): SourceEffect<{ data: T | null; lastPage: number }> {
   return fetchJson<ApiEnvelope<T>>(`${API_BASE}${path}`, { timeoutMs: REQUEST_TIMEOUT_MS }).pipe(
     Effect.map(parsed => {
       if (!parsed || parsed.data === undefined || parsed.data === null) return { data: null, lastPage: 1 }

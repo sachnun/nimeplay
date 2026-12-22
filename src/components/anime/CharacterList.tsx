@@ -105,15 +105,15 @@ export function CharacterList({ characters }: { characters?: AnimeCharacter[] })
                     >
                       {char.name}
                     </span>
-                    {char.voiceActor ? (
-                      <span className="text-[11px] leading-snug text-zinc-500 truncate block">
-                        CV: <span className="select-text">{char.voiceActor.name}</span>
-                      </span>
-                    ) : (
-                      <span className={`text-[11px] leading-snug ${char.role === 'Main' ? 'text-white' : 'text-zinc-500'}`}>
-                        {char.role}
-                      </span>
-                    )}
+                    <span className="text-[11px] leading-snug text-zinc-500 truncate block">
+                      {char.voiceActor ? (
+                        <>
+                          CV: <span className="select-text">{char.voiceActor.name}</span>
+                        </>
+                      ) : (
+                        char.role
+                      )}
+                    </span>
                   </div>
                 </div>
               ))}

@@ -39,11 +39,15 @@ jobs:
       - run: npm ci --prefer-offline --no-audit --no-fund
       - name: Verify and build in parallel
         run: |
-          npm run lint & p1=$!
+          set +e
           npm run check & p2=$!
           npm test & p3=$!
           npm run build & p4=$!
-          wait "$p1" && wait "$p2" && wait "$p3" && wait "$p4"
+          status=0
+          wait "$p2" || status=1
+          wait "$p3" || status=1
+          wait "$p4" || status=1
+          exit "$status"
       - run: npm run deploy -- --skip-build
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

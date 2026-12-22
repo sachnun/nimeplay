@@ -17,6 +17,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx scripts/seed.ts",
     "postinstall": "patch-package",
+    "prepare": "tsx scripts/cli/install-hooks.ts",
     "check:boundaries": "tsx scripts/cli/boundaries.ts",
     "ingest": "tsx scripts/ingest.ts"
   },

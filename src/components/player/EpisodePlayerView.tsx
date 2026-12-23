@@ -13,16 +13,24 @@ import { LoadingShell } from '@/components/player/LoadingShell'
 import { SeekBar } from '@/components/player/SeekBar'
 import { TopBar } from '@/components/player/TopBar'
 
-export function EpisodePlayerView({ malId, episodeNumber, episode, episodes, animeTitle, animeThumbnail }: EpisodePlayerProps) {
+export function EpisodePlayerView({
+  malId,
+  episodeNumber,
+  episode,
+  episodes,
+  animeTitle,
+  animeThumbnail,
+  initialStream,
+}: EpisodePlayerProps) {
   const router = useRouter()
   const player = useMemo(
     () =>
       new EpisodePlayerController(
-        { malId, episodeNumber, episode, episodes, animeTitle, animeThumbnail },
+        { malId, episodeNumber, episode, episodes, animeTitle, animeThumbnail, initialStream },
         url => router.replace(url),
         url => window.history.replaceState(window.history.state, '', url),
       ),
-    [malId, episodeNumber, episode, episodes, animeTitle, animeThumbnail, router],
+    [malId, episodeNumber, episode, episodes, animeTitle, animeThumbnail, initialStream, router],
   )
   const state = useSyncExternalStore(player.subscribe, player.getSnapshot, player.getSnapshot)
   const [overlayDragging, setOverlayDragging] = useState(false)

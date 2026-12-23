@@ -5,6 +5,7 @@ import { parseRange } from '@/modules/media/media-range'
 import {
   GPHOTO_CHUNK_BYTES,
   GPHOTO_CHUNK_CONCURRENCY,
+  GPHOTO_FIRST_CHUNK_BYTES,
   GPHOTO_FREE_CHUNKS_PER_RESPONSE,
   GPHOTO_SUBREQUEST_BUDGET,
 } from '@/server/config'
@@ -27,6 +28,7 @@ export class GphotoStreamError extends Error {
 
 export interface GphotoFileStreamOptions {
   chunkBytes?: number
+  firstChunkBytes?: number
   chunkConcurrency?: number
   chunksPerResponse?: number
   subrequestBudget?: number
@@ -34,6 +36,7 @@ export interface GphotoFileStreamOptions {
 
 interface ResolvedOptions {
   chunkBytes: number
+  firstChunkBytes: number
   chunkConcurrency: number
   chunksPerResponse: number
   subrequestBudget: number
@@ -60,8 +63,10 @@ interface ChunkRange {
 type ChunkResult = { ok: true; data: Uint8Array } | { ok: false; error: unknown }
 
 function resolveOptions(options: GphotoFileStreamOptions): ResolvedOptions {
+  const chunkBytes = options.chunkBytes ?? GPHOTO_CHUNK_BYTES
   const resolved = {
-    chunkBytes: options.chunkBytes ?? GPHOTO_CHUNK_BYTES,
+    chunkBytes,
+    firstChunkBytes: options.firstChunkBytes ?? Math.min(GPHOTO_FIRST_CHUNK_BYTES, chunkBytes),
     chunkConcurrency: options.chunkConcurrency ?? GPHOTO_CHUNK_CONCURRENCY,
     chunksPerResponse: options.chunksPerResponse ?? GPHOTO_FREE_CHUNKS_PER_RESPONSE,
     subrequestBudget: options.subrequestBudget ?? GPHOTO_SUBREQUEST_BUDGET,
@@ -69,6 +74,9 @@ function resolveOptions(options: GphotoFileStreamOptions): ResolvedOptions {
   if (
     !Number.isSafeInteger(resolved.chunkBytes) ||
     resolved.chunkBytes <= 0 ||
+    !Number.isSafeInteger(resolved.firstChunkBytes) ||
+    resolved.firstChunkBytes <= 0 ||
+    resolved.firstChunkBytes > resolved.chunkBytes ||
     !Number.isSafeInteger(resolved.chunkConcurrency) ||
     resolved.chunkConcurrency <= 0 ||
     !Number.isSafeInteger(resolved.chunksPerResponse) ||
@@ -390,11 +398,12 @@ function buildPlan(
   if (responseEnd < start) throw new GphotoStreamError(416, 'Range not satisfiable')
   const specs: ChunkSpec[] = []
   for (let offset = start; offset <= responseEnd; ) {
-    const end = Math.min(offset + options.chunkBytes - 1, responseEnd)
+    const size = offset === start ? options.firstChunkBytes : options.chunkBytes
+    const end = Math.min(offset + size - 1, responseEnd)
     specs.push({ start: offset, end, length: end - offset + 1 })
     offset = end + 1
   }
-  if (specs.length === 0 || specs.length > options.chunksPerResponse) {
+  if (specs.length === 0 || specs.length > options.chunksPerResponse + 1) {
     throw new GphotoStreamError(502, 'Failed to fetch gphoto stream')
   }
   return { specs, total, responseEnd }
@@ -440,7 +449,9 @@ export async function streamGphotoFile(
     throw new GphotoStreamError(416, 'Range not satisfiable')
   }
   const firstEnd =
-    wantedEnd === null ? start + options.chunkBytes - 1 : Math.min(wantedEnd, start + options.chunkBytes - 1)
+    wantedEnd === null
+      ? start + options.firstChunkBytes - 1
+      : Math.min(wantedEnd, start + options.firstChunkBytes - 1)
   if (!Number.isSafeInteger(firstEnd)) throw new GphotoStreamError(416, 'Range not satisfiable')
 
   const abort = new AbortController()

@@ -1,6 +1,6 @@
 import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from 'react'
 import { fetchEpisodeInfo, fetchEpisodeStream } from '@/actions/player'
-import type { EpisodeInfo, EpisodeMeta, EpisodePlayerProps, SkipTime } from '@/shared/types/player'
+import type { EpisodeInfo, EpisodeMeta, EpisodePlayerProps, EpisodeStream, SkipTime } from '@/shared/types/player'
 import { fetchSkipTimes } from '@/player/skip'
 import { shouldSkipSegment, type SeekIndicator } from '@/player/interaction'
 import { findDefaultQuality, listQualityLevels } from '@/player/quality'
@@ -100,6 +100,7 @@ export class EpisodePlayerController {
   private autoPlayOnLoad = true
   private resetEpoch = 0
   private resetSettled: Promise<void> | null = null
+  private pendingInitialStream: EpisodeStream | null
   private skipFetched = false
   private mounted = false
   private attachedVideo: HTMLVideoElement | null = null
@@ -111,9 +112,15 @@ export class EpisodePlayerController {
     this.onReplaceUrl = onReplaceUrl
     this.episode = { ...props.episode, qualities: [...props.episode.qualities] }
     this.currentEpisodeNum = props.episodeNumber
+    this.pendingInitialStream = props.initialStream ?? null
     this.resolution = new EpisodeSourceResolver({
       qualities: () => this.episode.qualities,
-      fetchStream: quality => fetchEpisodeStream(this.props.malId, this.currentEpisodeNum, quality),
+      fetchStream: quality => {
+        const initial = this.pendingInitialStream
+        this.pendingInitialStream = null
+        if (initial?.quality === quality) return Promise.resolve(initial)
+        return fetchEpisodeStream(this.props.malId, this.currentEpisodeNum, quality)
+      },
       applyStream: stream => this.activateDirectUrl(stream?.playUrl, stream?.kind ?? null),
       showNative: () => this.showNative,
       videoCurrentTime: () => this.videoRef?.currentTime ?? 0,
@@ -142,7 +149,9 @@ export class EpisodePlayerController {
         this.videoLoading = loading
       },
       videoLoading: () => this.videoLoading,
-      onReady: video => this.resumeAndAutoplay(video),
+      onReady: video => {
+        void this.resumeAndAutoplay(video)
+      },
       emit: () => this.emit(),
     })
     this.controls = new ControlsAutoHide({
@@ -346,18 +355,24 @@ export class EpisodePlayerController {
     this.skipTimes = []
   }
 
-  private resumeAndAutoplay(video: HTMLVideoElement): void {
+  private async resumeAndAutoplay(video: HTMLVideoElement): Promise<void> {
+    const epoch = this.resetEpoch
+    const gate = this.resetSettled
+    if (gate) await gate.catch(() => {})
+    if (epoch !== this.resetEpoch || !this.mounted) return
     const resumeTime = this.progressTracker.consumeResumeTime()
     if (resumeTime > 0) video.currentTime = resumeTime
     if (!this.autoPlayOnLoad) return
     this.autoPlayOnLoad = false
     if (video.paused) {
-      void video.play().catch((error: unknown) => {
+      try {
+        await video.play()
+      } catch (error: unknown) {
         if (video.paused && error instanceof DOMException && error.name === 'NotAllowedError') {
           this.isPlaying = false
           this.emit()
         }
-      })
+      }
     }
   }
 
@@ -516,16 +531,7 @@ export class EpisodePlayerController {
       this.emit()
       return
     }
-    const gate = this.resetSettled
-    if (!gate) {
-      void this.resolution.play(def)
-      return
-    }
-    void gate
-      .catch(() => {})
-      .then(() => {
-        void this.resolution.play(def)
-      })
+    void this.resolution.play(def)
   }
 
   retry = (): void => {
@@ -544,6 +550,7 @@ export class EpisodePlayerController {
 
   private async loadEpisodeInPlace(epNum: number, shouldAutoPlay = false): Promise<void> {
     this.resolution.invalidate()
+    this.pendingInitialStream = null
     this.resetEpoch++
     this.resolving = true
     this.loadingMessage = LOADING_PREPARE_EPISODE
@@ -770,10 +777,9 @@ export class EpisodePlayerController {
     window.addEventListener('keydown', this.onKey)
     this.installMediaHandlers()
     this.updateMediaMetadata()
-    void this.resetForEpisode().then(() => {
-      if (this.episode.qualities.length > 0) this.loadEpisodeSource()
-      else void this.hydrateEpisodeSources()
-    })
+    void this.resetForEpisode()
+    if (this.episode.qualities.length > 0) this.loadEpisodeSource()
+    else void this.hydrateEpisodeSources()
   }
 
   private async hydrateEpisodeSources(): Promise<void> {

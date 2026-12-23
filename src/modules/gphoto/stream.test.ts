@@ -108,7 +108,7 @@ describe('streamGphotoResponse', () => {
     expect(new Headers(targetCall?.[1]?.headers).get('authorization')).toBe('Bearer ya29.token')
     const directCall = fetchMock.mock.calls.find(call => String(call[0]) === direct)
     const directHeaders = new Headers(directCall?.[1]?.headers)
-    expect(directHeaders.get('range')).toBe('bytes=0-8388607')
+    expect(directHeaders.get('range')).toBe('bytes=0-1048575')
     expect(directHeaders.get('authorization')).toBeNull()
   })
 

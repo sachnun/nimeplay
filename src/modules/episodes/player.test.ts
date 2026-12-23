@@ -20,7 +20,7 @@ vi.mock('@/server/runtime', async () => {
   }
 })
 
-const { getEpisodeInfo, getEpisodeStream } = await import('./player')
+const { getEpisodeInfo, getEpisodeStream, gphotoStreamForVideo } = await import('./player')
 
 const resolved = {
   animeId: 7,
@@ -68,5 +68,16 @@ describe('player episode resolution', () => {
     state.findReadyVideo.mockResolvedValue({ ...readyVideo, gphotoMediaKey: null })
     await expect(getEpisodeInfo(1, 1)).resolves.toBeNull()
     await expect(getEpisodeStream(1, 1, '1080p')).resolves.toBeNull()
+  })
+
+  test('builds a gphoto stream with a fallback quality label', async () => {
+    await expect(gphotoStreamForVideo({ ...readyVideo, qualityLabel: null, height: 720 } as never)).resolves.toEqual({
+      playUrl: '/media/stream/gphoto.mp4',
+      kind: 'file',
+      quality: '720p',
+    })
+    await expect(gphotoStreamForVideo({ ...readyVideo, gphotoMediaKey: null } as never)).resolves.toBeNull()
+    expect(state.gphotoPlayPath).toHaveBeenCalledWith('key-123', 3, 720)
+    expect(state.gphotoPlayPath).toHaveBeenCalledTimes(1)
   })
 })

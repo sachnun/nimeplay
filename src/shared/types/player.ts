@@ -74,4 +74,5 @@ export interface EpisodePlayerProps {
   episodes: number[]
   animeTitle: string
   animeThumbnail: string
+  initialStream?: EpisodeStream | null
 }

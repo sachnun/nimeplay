@@ -3,8 +3,9 @@ import { redirect } from 'next/navigation'
 import { EpisodePlayer } from '@/components/player/EpisodePlayer'
 import { JsonLd } from '@/components/ui/JsonLd'
 import { ProgressProvider } from '@/components/ui/ProgressProvider'
+import { gphotoStreamForVideo } from '@/modules/episodes/player'
 import { getSessionAnimeProgress } from '@/modules/progress/progress-session'
-import { readPlayableEpisodeNumbers, readResolvedEpisode } from '@/modules/read-model'
+import { readPlayableEpisodeNumbers, readReadyVideo, readResolvedEpisode } from '@/modules/read-model'
 import { preloadPoster } from '@/server/preload'
 import { breadcrumbJsonLd } from '@/modules/catalog/structured-data'
 import { buildPageMetadata } from '@/modules/catalog/metadata'
@@ -19,8 +20,13 @@ async function loadEpisodeHeader(rawMalId: string, rawEpisode: string) {
   if (malId <= 0) return { malId, episodeNumber, data: null }
   const resolved = await readResolvedEpisode(malId, episodeNumber)
   if (!resolved) return { malId, episodeNumber, data: null }
-  const episodes = await readPlayableEpisodeNumbers(resolved.animeId).catch((): number[] => [])
-  if (!episodes.includes(episodeNumber)) return { malId, episodeNumber, data: null }
+  const [episodes, video] = await Promise.all([
+    readPlayableEpisodeNumbers(resolved.animeId).catch((): number[] => []),
+    readReadyVideo(resolved.animeId, episodeNumber).catch(() => null),
+  ])
+  if (!episodes.includes(episodeNumber) || !video) return { malId, episodeNumber, data: null }
+  const stream = await gphotoStreamForVideo(video)
+  if (!stream) return { malId, episodeNumber, data: null }
   return {
     malId,
     episodeNumber,
@@ -29,9 +35,10 @@ async function loadEpisodeHeader(rawMalId: string, rawEpisode: string) {
       episodeNumber,
       episode: {
         title: episodeTitle(resolved.anime.title, episodeNumber),
-        qualities: [],
+        qualities: [stream.quality],
       },
       episodes: episodes.length > 0 ? episodes : [],
+      stream,
     },
   }
 }
@@ -83,6 +90,7 @@ export default async function EpisodePage({ params }: EpisodePageProps) {
           episodes={header.data.episodes}
           animeTitle={header.data.anime.title}
           animeThumbnail={header.data.anime.thumbnail}
+          initialStream={header.data.stream}
         />
       </ProgressProvider>
     </>

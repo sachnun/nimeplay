@@ -132,6 +132,42 @@ describe('streamGphotoFile', () => {
     expect(mock.fetchMock.mock.calls.length).toBe(5)
   })
 
+  test('uses a smaller first chunk while keeping full-sized following chunks', async () => {
+    const options = { chunkBytes: 8, firstChunkBytes: 3, chunkConcurrency: 2, chunksPerResponse: 3, subrequestBudget: 20 }
+    const mock = virtualFetch(30)
+    vi.stubGlobal('fetch', mock.fetchMock)
+
+    const response = await streamGphotoFile(streamRequest('bytes=0-'), SOURCE, options)
+
+    expect(response.status).toBe(206)
+    expect(response.headers.get('content-range')).toBe('bytes 0-23/30')
+    expect(response.headers.get('content-length')).toBe('24')
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(makeBytes(0, 24))
+    expect(mock.directCalls.map(call => [call.start, call.end])).toEqual([
+      [0, 2],
+      [3, 10],
+      [11, 18],
+      [19, 23],
+    ])
+  })
+
+  test('uses a smaller first chunk for seek ranges', async () => {
+    const options = { chunkBytes: 8, firstChunkBytes: 3, chunkConcurrency: 2, chunksPerResponse: 2, subrequestBudget: 20 }
+    const mock = virtualFetch(30)
+    vi.stubGlobal('fetch', mock.fetchMock)
+
+    const response = await streamGphotoFile(streamRequest('bytes=5-'), SOURCE, options)
+
+    expect(response.status).toBe(206)
+    expect(response.headers.get('content-range')).toBe('bytes 5-20/30')
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(makeBytes(5, 16))
+    expect(mock.directCalls.map(call => [call.start, call.end])).toEqual([
+      [5, 7],
+      [8, 15],
+      [16, 20],
+    ])
+  })
+
   test('continues a capped file with a follow-up range request', async () => {
     const mock = virtualFetch(20)
     vi.stubGlobal('fetch', mock.fetchMock)

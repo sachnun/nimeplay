@@ -2,6 +2,7 @@ import { Effect } from 'effect'
 import { getPlayableEpisodeNumbers, resolveEpisode } from '@/modules/episodes/queries'
 import { gphotoPlayPath } from '@/modules/gphoto/playback'
 import { findReadyVideo } from '@/modules/videos/store'
+import type { EpisodeVideoRow } from '@/server/db/schema'
 import { runApp } from '@/server/runtime'
 import type { EpisodeInfo, EpisodeStream } from '@/shared/types/player'
 
@@ -11,6 +12,20 @@ interface ResolvedEpisode {
   episodes: number[]
   qualities: string[]
   stream: EpisodeStream | null
+}
+
+export function episodeQualityLabel(video: Pick<EpisodeVideoRow, 'height' | 'qualityLabel'>): string {
+  return video.qualityLabel || (video.height ? `${video.height}p` : 'auto')
+}
+
+export async function gphotoStreamForVideo(video: EpisodeVideoRow): Promise<EpisodeStream | null> {
+  if (!video.gphotoMediaKey) return null
+  const quality = episodeQualityLabel(video)
+  return {
+    playUrl: await gphotoPlayPath(video.gphotoMediaKey, video.gphotoContentVersion, video.height),
+    kind: 'file',
+    quality,
+  }
 }
 
 async function loadResolvedEpisode(
@@ -25,14 +40,8 @@ async function loadResolvedEpisode(
   if (!video?.gphotoMediaKey) return null
 
   const episodes = await runApp(Effect.promise(() => getPlayableEpisodeNumbers(resolved.animeId)))
-  const label = video.qualityLabel || (video.height ? `${video.height}p` : 'auto')
-  const stream = resolveStream
-    ? {
-        playUrl: await gphotoPlayPath(video.gphotoMediaKey, video.gphotoContentVersion, video.height),
-        kind: 'file' as const,
-        quality: label,
-      }
-    : null
+  const label = episodeQualityLabel(video)
+  const stream = resolveStream ? await gphotoStreamForVideo(video) : null
 
   return {
     anime: resolved.anime,

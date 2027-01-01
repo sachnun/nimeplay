@@ -26,6 +26,22 @@ async function ingestOne(ref: MediaRef): Promise<string | null> {
   }
 }
 
+async function fallbackKey(ref: MediaRef): Promise<string | null> {
+  try {
+    await db()
+      .insert(media)
+      .values({ key: ref.sourceUrl, sourceUrl: `fallback:${ref.sourceUrl}` })
+      .onConflictDoNothing()
+    return ref.sourceUrl
+  } catch (error) {
+    warn('[ingest] fallback failed', {
+      url: ref.sourceUrl,
+      error: error instanceof Error ? error.message : String(error),
+    })
+    return null
+  }
+}
+
 export async function ingestMedia(refs: MediaRef[]): Promise<Map<string, string>> {
   const unique = [...new Map(refs.map(ref => [ref.sourceUrl, ref])).values()]
   const keys = new Map<string, string>()
@@ -48,7 +64,7 @@ export async function ingestMedia(refs: MediaRef[]): Promise<Map<string, string>
       missing,
       ref =>
         Effect.promise(async () => {
-          const key = await ingestOne(ref)
+          const key = (await ingestOne(ref)) ?? (await fallbackKey(ref))
           if (key) keys.set(ref.sourceUrl, key)
         }),
       { concurrency: 4, discard: true },

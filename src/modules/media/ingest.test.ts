@@ -27,10 +27,11 @@ function mockExisting(rows: { sourceUrl: string; key: string }[]) {
 
 function mockInsertReturning(rows: { key: string }[]) {
   const returning = vi.fn(async () => rows)
+  const onConflictDoNothing = vi.fn(async () => undefined)
   const onConflictDoUpdate = vi.fn(() => ({ returning }))
-  const values = vi.fn(() => ({ onConflictDoUpdate }))
+  const values = vi.fn(() => ({ onConflictDoUpdate, onConflictDoNothing }))
   state.insert.mockReturnValue({ values })
-  return { values, onConflictDoUpdate, returning }
+  return { values, onConflictDoUpdate, onConflictDoNothing, returning }
 }
 
 describe('ingestMedia', () => {
@@ -64,20 +65,27 @@ describe('ingestMedia', () => {
     expect(state.warn).not.toHaveBeenCalled()
   })
 
-  test('skips the key when the media insert fails', async () => {
+  test('falls back to the remote url when the media insert fails', async () => {
     mockExisting([])
     const returning = vi.fn(async () => [])
-    state.insert.mockReturnValue({
-      values: () => ({
-        onConflictDoUpdate: () => ({ returning }),
-      }),
-    })
+    const fallbackValues = vi.fn(() => ({ onConflictDoNothing: async () => undefined }))
+    state.insert
+      .mockReturnValueOnce({
+        values: () => ({
+          onConflictDoUpdate: () => ({ returning }),
+        }),
+      })
+      .mockReturnValueOnce({ values: fallbackValues })
 
     const keys = await ingestMedia([{ key: 'posters/failed.webp', sourceUrl: 'https://cdn.example/poster.jpg' }])
 
-    expect(keys.get('https://cdn.example/poster.jpg')).toBeUndefined()
+    expect(keys.get('https://cdn.example/poster.jpg')).toBe('https://cdn.example/poster.jpg')
     expect(state.warn).toHaveBeenCalledWith('[ingest] failed posters/failed.webp', {
       error: 'media upsert returned no row',
+    })
+    expect(fallbackValues).toHaveBeenCalledWith({
+      key: 'https://cdn.example/poster.jpg',
+      sourceUrl: 'fallback:https://cdn.example/poster.jpg',
     })
   })
 })

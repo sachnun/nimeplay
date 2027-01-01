@@ -22,6 +22,17 @@ async function signedUploadClient(): Promise<SupabaseClient> {
     throw error
   }
 
+  if ('secretKey' in config) {
+    uploadClient ??= createClient(SUPABASE_URL, config.secretKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+      },
+    })
+    return uploadClient
+  }
+
   uploadClient ??= createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     auth: {
       persistSession: false,

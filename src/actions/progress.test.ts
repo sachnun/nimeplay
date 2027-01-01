@@ -12,7 +12,6 @@ const state = vi.hoisted(() => ({
 
 vi.mock('@/server/auth/server', () => ({
   authSession: async () => state.session,
-  neonAuth: () => ({}),
 }))
 
 vi.mock('@/modules/progress/store', () => ({

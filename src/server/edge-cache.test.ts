@@ -50,7 +50,6 @@ describe('hasSessionCookie', () => {
         htmlRequest('https://nimeplay.web.id/', { cookie: 'sb-ryhtyjdtutsdwypyiysw-auth-token-code-verifier=x' }),
       ),
     ).toBe(false)
-    expect(hasSessionCookie(htmlRequest('https://nimeplay.web.id/', { cookie: 'neon-auth.session_token=x' }))).toBe(false)
   })
 })
 

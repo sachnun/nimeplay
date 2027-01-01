@@ -8,7 +8,8 @@ export default defineConfig({
     ...workersCache,
     name: 'nimeplay',
     entrypoint: 'src/worker.ts',
-    triggers: [triggers.scheduled({ schedule: '0 3,8,13,15,17,20 * * *' })],
+    // 10:00 and 22:00 WIB (UTC+7)
+    triggers: [triggers.scheduled({ schedule: '0 3,15 * * *' })],
     compatibilityDate: '2026-12-12',
     compatibilityFlags: ['global_fetch_strictly_public', 'nodejs_compat'],
     placement: { mode: 'targeted', region: 'gcp:asia-southeast2' },

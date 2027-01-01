@@ -264,6 +264,7 @@ function formatBonus(format: string | null | undefined, siteTitle: string): numb
 
 export function rankMalAnimeMatches(siteTitle: string, entries: MalSearchEntry[]): MalSearchEntry[] {
   const scored = entries.flatMap(entry => {
+    if (entry.status === 'NOT_YET_RELEASED') return []
     if (entry.format === 'MOVIE' && !isMovieTitle(siteTitle) && isSeasonTitle(siteTitle)) return []
     const titles = entry.titles?.length ? entry.titles : [entry.title]
     const matched = titles.filter(title => titlesMatch(siteTitle, title))

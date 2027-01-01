@@ -169,6 +169,30 @@ export async function linkSource(sourceRowId: number, animeId: number): Promise<
     .where(eq(animeSources.id, sourceRowId))
 }
 
+export async function getAnimeSyncState(
+  animeId: number,
+): Promise<{ status: string | null; metadataSyncedAt: Date | null } | null> {
+  const [row] = await db()
+    .select({ status: anime.status, metadataSyncedAt: anime.metadataSyncedAt })
+    .from(anime)
+    .where(eq(anime.id, animeId))
+    .limit(1)
+  return row ?? null
+}
+
+export async function unlinkSource(sourceRowId: number): Promise<void> {
+  await db()
+    .update(animeSources)
+    .set({
+      animeId: null,
+      metadataState: 'unresolved',
+      metadataSyncedAt: null,
+      metadataCheckedAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .where(eq(animeSources.id, sourceRowId))
+}
+
 export async function refreshCanonicalMetadata(animeId: number): Promise<boolean> {
   const [row] = await db().select({ malId: anime.malId }).from(anime).where(eq(anime.id, animeId)).limit(1)
   if (!row) return false

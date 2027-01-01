@@ -72,7 +72,7 @@ function linkBestCandidate(
     let yearFallback: { mal: MalAnime; diff: number } | null = null
     for (const candidate of candidates.slice(0, 3)) {
       const mal = yield* fetchMalAnimeEffect(candidate.id, candidate.title)
-      if (!mal) continue
+      if (!mal || mal.status === 'UPCOMING') continue
       const diff = seasonMismatch(title, candidate.title, detailYear, mal.year)
       if (diff !== null) {
         if (!yearFallback || diff < yearFallback.diff) yearFallback = { mal, diff }

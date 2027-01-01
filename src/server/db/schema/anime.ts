@@ -38,7 +38,7 @@ export const anime = pgTable(
     index('anime_status_mal_id_idx').on(table.status, table.malId),
     index('anime_title_trgm_idx').using('gin', sql`${table.title} gin_trgm_ops`),
     index('anime_search_doc_idx').using('gin', table.searchDoc),
-    check('anime_status_check', sql`${table.status} in ('ONGOING', 'COMPLETED')`),
+    check('anime_status_check', sql`${table.status} in ('ONGOING', 'COMPLETED', 'UPCOMING')`),
     check('anime_type_check', sql`${table.type} in ('TV', 'ONA', 'MOVIE', 'OVA', 'TV_SHORT', 'SPECIAL', 'MUSIC')`),
     check('anime_season_check', sql`${table.season} in ('winter', 'spring', 'summer', 'fall')`),
     check('anime_day_check', sql`${table.day} between 0 and 6`),

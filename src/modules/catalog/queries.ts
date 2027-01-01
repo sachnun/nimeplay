@@ -233,7 +233,7 @@ export async function getAnimeDetail(malId: number): Promise<AnimeDetail | null>
     score: row.rating != null ? String(row.rating) : '',
     producer: '',
     type: row.type ?? '',
-    status: row.status === 'COMPLETED' ? 'Completed' : 'Ongoing',
+    status: row.status === 'COMPLETED' ? 'Completed' : row.status === 'UPCOMING' ? 'Not yet aired' : 'Ongoing',
     totalEpisode: String(playableEpisodeRows.length),
     duration: '',
     releaseDate: '',

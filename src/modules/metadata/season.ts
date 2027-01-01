@@ -40,7 +40,7 @@ const JP_SEASONS: Record<string, number> = {
 }
 
 export function seasonNumber(title: string): number | null {
-  const lower = title.toLowerCase()
+  const lower = title.normalize('NFKD').toLowerCase()
   const digit = /(?:(\d+)\s*(?:st|nd|rd|th)?\s*season)|(?:season\s*(\d+))|(?:\bpart\s*(\d+))|(?:\bs\s*(\d+)\b)/.exec(
     lower,
   )
@@ -51,6 +51,8 @@ export function seasonNumber(title: string): number | null {
   }
   const localized = /(?:temporada|saison|staffel|stagione|seizoen|sezona|sezon|сезон)\s*(\d+)/i.exec(lower)
   if (localized?.[1]) return Number(localized[1])
+  const bareColon = /\b[a-z]+\s+(\d{1,2})\s*:/.exec(lower)
+  if (bareColon?.[1] && Number(bareColon[1]) >= 2) return Number(bareColon[1])
   const ordinal = /\b(\d+)(?:st|nd|rd|th)\b/.exec(lower)
   if (ordinal) return Number(ordinal[1])
   const trailingNumber = /\s(\d{1,2})$/.exec(lower.trim())

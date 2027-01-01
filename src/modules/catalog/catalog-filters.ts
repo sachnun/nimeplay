@@ -19,6 +19,7 @@ export function notBlockedGenre(id: SQL): SQL {
 
 export function catalogReady(table: SQL): SQL {
   return sql`${table}.mal_id is not null
+    and ${table}.status is distinct from 'UPCOMING'
     and ${playableEpisodeExists(sql`${table}.id`)}
     and ${notBlockedGenre(sql`${table}.id`)}
     and (${table}.status is distinct from 'COMPLETED'

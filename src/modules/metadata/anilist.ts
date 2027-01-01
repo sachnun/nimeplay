@@ -22,6 +22,7 @@ export interface TitleNames {
 interface AniListSearchMedia {
   id: number
   idMal: number | null
+  status?: string | null
   format?: string | null
   averageScore?: number | null
   popularity?: number | null
@@ -171,7 +172,7 @@ const ALIAS_MEDIA_FIELDS = `
     }
   }`
 
-const SEARCH_FIELDS = `id idMal format averageScore popularity season seasonYear startDate { year } genres synonyms coverImage { extraLarge large } title { romaji english native }`
+const SEARCH_FIELDS = `id idMal status format averageScore popularity season seasonYear startDate { year } genres synonyms coverImage { extraLarge large } title { romaji english native }`
 
 export function aliasSearchQuery(count: number): string {
   const fields = Array.from(

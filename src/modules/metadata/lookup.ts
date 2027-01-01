@@ -13,10 +13,11 @@ const RELATION_PRIORITY: Record<MalAnimeRelation['relation'], number> = {
   recommendation: 3,
 }
 
-function catalogStatus(raw: string | null | undefined): 'ONGOING' | 'COMPLETED' | null {
+export function catalogStatus(raw: string | null | undefined): 'ONGOING' | 'COMPLETED' | 'UPCOMING' | null {
   if (!raw) return null
   if (raw === 'FINISHED' || raw === 'CANCELLED') return 'COMPLETED'
-  if (raw === 'RELEASING' || raw === 'NOT_YET_RELEASED' || raw === 'HIATUS') return 'ONGOING'
+  if (raw === 'NOT_YET_RELEASED') return 'UPCOMING'
+  if (raw === 'RELEASING' || raw === 'HIATUS') return 'ONGOING'
   return null
 }
 
@@ -56,6 +57,7 @@ export function searchMalAnimeEntriesEffect(query: string): Effect.Effect<MalSea
           ),
         ],
         format: item.format ?? null,
+        status: item.status ?? null,
         poster: item.coverImage?.extraLarge ?? item.coverImage?.large ?? null,
         score: item.averageScore != null ? Math.round(item.averageScore) / 10 : null,
         popularity: item.popularity ?? null,

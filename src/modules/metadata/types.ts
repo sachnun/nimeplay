@@ -11,6 +11,7 @@ export interface MalSearchEntry {
   title: string
   titles: string[]
   format?: string | null
+  status?: string | null
   poster?: string | null
   score?: number | null
   popularity?: number | null
@@ -34,7 +35,7 @@ export interface MalAnime {
   score: number | null
   rank: number | null
   popularity: number | null
-  status: 'ONGOING' | 'COMPLETED' | null
+  status: 'ONGOING' | 'COMPLETED' | 'UPCOMING' | null
   season: string | null
   year: number | null
   trailerId: string | null

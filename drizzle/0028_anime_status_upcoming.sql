@@ -1,0 +1,2 @@
+ALTER TABLE "anime" DROP CONSTRAINT "anime_status_check";--> statement-breakpoint
+ALTER TABLE "anime" ADD CONSTRAINT "anime_status_check" CHECK ("anime"."status" in ('ONGOING', 'COMPLETED', 'UPCOMING'));

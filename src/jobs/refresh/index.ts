@@ -12,7 +12,7 @@ import type { AnimeSource, ScrapedAnimeDetail } from '@/modules/sources/types'
 import { backfillCompleted, syncOngoingCatalog, type BackfillOptions } from './catalog'
 export { backfillMissingRelations } from './relations'
 export type { BackfillOptions } from './catalog'
-import { getSourceRow, refreshCanonicalMetadata } from './anime-persistence'
+import { getAnimeSyncState, getSourceRow, refreshCanonicalMetadata, unlinkSource } from './anime-persistence'
 import { syncAnimeAggregate, upsertEpisodes } from './episode-persistence'
 import { enqueueFreshVideosForAnime } from '@/modules/videos/queue'
 import { animeRelationsSynced, refreshCanonicalRelations } from './relation-persistence'
@@ -87,6 +87,8 @@ async function markNewEpisode(animeId: number, maxInDetail: number): Promise<voi
   }
 }
 
+const METADATA_REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000
+
 function syncLinked(
   source: AnimeSource,
   sourceRow: AnimeSourceRow,
@@ -103,11 +105,25 @@ function syncLinked(
       }
       return
     }
-    if (!sourceRow.metadataSyncedAt) {
+    const syncState = yield* Effect.promise(() => getAnimeSyncState(linkedAnimeId))
+    const metadataStale =
+      !syncState?.metadataSyncedAt || Date.now() - syncState.metadataSyncedAt.getTime() > METADATA_REFRESH_TTL_MS
+    if (!sourceRow.metadataSyncedAt || metadataStale) {
       yield* Effect.promise(() => refreshCanonicalMetadata(linkedAnimeId))
       yield* Effect.promise(() =>
         db().update(animeSources).set({ metadataSyncedAt: new Date() }).where(eq(animeSources.id, sourceRow.id)),
       )
+      const refreshed = yield* Effect.promise(() => getAnimeSyncState(linkedAnimeId))
+      if (refreshed?.status === 'UPCOMING' && detail && detail.episodes.length > 0) {
+        yield* Effect.promise(() => unlinkSource(sourceRow.id))
+        const animeId = yield* resolveSourceMetadata(sourceRow, source, detail)
+        yield* Effect.promise(() => syncAnimeAggregate(linkedAnimeId))
+        if (animeId) {
+          yield* Effect.promise(() => syncAnimeAggregate(animeId))
+          yield* Effect.promise(() => enqueueFreshVideosForAnime(animeId))
+        }
+        return
+      }
     } else if (!(yield* Effect.promise(() => animeRelationsSynced(linkedAnimeId)))) {
       yield* Effect.promise(() => refreshCanonicalRelations(linkedAnimeId))
     }

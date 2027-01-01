@@ -1,24 +1,56 @@
-import { createNeonAuth } from '@neondatabase/auth/next/server'
-import { requireEnv } from '@/server/env'
+import { cookies } from 'next/headers'
+import { createServerClient } from '@supabase/ssr'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import {
+  SUPABASE_AUTH_COOKIE_NAME,
+  SUPABASE_PUBLISHABLE_KEY,
+  SUPABASE_URL,
+} from '@/shared/supabase'
 
-const SESSION_DATA_TTL_SECONDS = 300
-
-type NeonAuth = ReturnType<typeof createNeonAuth>
-
-let instance: NeonAuth | undefined
-
-export function neonAuth(): NeonAuth {
-  instance ??= createNeonAuth({
-    baseUrl: requireEnv('NEON_AUTH_BASE_URL'),
+export function createSupabaseServerClient(): SupabaseClient {
+  return createServerClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    cookieOptions: { name: SUPABASE_AUTH_COOKIE_NAME },
     cookies: {
-      secret: requireEnv('NEON_AUTH_COOKIE_SECRET'),
-      sessionDataTtl: SESSION_DATA_TTL_SECONDS,
+      getAll: async () => {
+        try {
+          return (await cookies()).getAll()
+        } catch {
+          return []
+        }
+      },
+      setAll: async cookiesToSet => {
+        try {
+          const store = await cookies()
+          for (const { name, value, options } of cookiesToSet) {
+            if (value) store.set(name, value, options)
+            else store.delete(name)
+          }
+        } catch {
+          // Server Components cannot write cookies; the proxy refreshes tokens before rendering.
+        }
+      },
     },
   })
-  return instance
 }
 
 export async function authSession() {
-  const { data } = await neonAuth().getSession()
-  return data
+  const supabase = createSupabaseServerClient()
+  const { data, error } = await supabase.auth.getClaims()
+  if (error || !data?.claims) return null
+  const claims = data.claims
+  const metadata = (claims.user_metadata ?? {}) as Record<string, unknown>
+  const email = typeof claims.email === 'string' ? claims.email : undefined
+  const name =
+    typeof metadata.name === 'string'
+      ? metadata.name
+      : typeof metadata.full_name === 'string'
+        ? metadata.full_name
+        : undefined
+  return {
+    user: {
+      id: String(claims.sub),
+      email,
+      name,
+    },
+  }
 }

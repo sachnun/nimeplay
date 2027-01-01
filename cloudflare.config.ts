@@ -10,7 +10,7 @@ export default defineConfig({
     entrypoint: 'src/worker.ts',
     triggers: [triggers.scheduled({ schedule: '0 3,8,13,15,17,20 * * *' })],
     compatibilityDate: '2026-12-12',
-    compatibilityFlags: ['global_fetch_strictly_public'],
+    compatibilityFlags: ['global_fetch_strictly_public', 'nodejs_compat'],
     placement: { mode: 'targeted', region: 'gcp:asia-southeast2' },
     domains: ['nimeplay.web.id'],
     observability: {
@@ -25,13 +25,7 @@ export default defineConfig({
     env: {
       ...workersCache.env,
       ASSETS: bindings.assets(),
-      DATABASE_URL: bindings.secret(),
-      NEON_AUTH_BASE_URL: bindings.secret(),
-      NEON_AUTH_COOKIE_SECRET: bindings.secret(),
-      AWS_ACCESS_KEY_ID: bindings.secret(),
-      AWS_SECRET_ACCESS_KEY: bindings.secret(),
-      AWS_ENDPOINT_URL_S3: bindings.secret(),
-      AWS_REGION: bindings.secret(),
+      HYPERDRIVE: bindings.hyperdrive({ id: '1d56f0bd0c1e40378f1fbbd52682901f' }),
       STREAM_TOKEN_SECRET: bindings.secret(),
       GPHOTO_AUTH_DATA: bindings.secret(),
       GITHUB_CRON_TOKEN: bindings.secret(),

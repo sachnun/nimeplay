@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, test, vi } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import { mediaRef, isValidMediaKey, posterSrc } from '@/modules/media/object-storage'
+import { MEDIA_PUBLIC_URL } from '@/modules/media/object-store-config'
 
 describe('isValidMediaKey', () => {
   test('accepts known media folders', () => {
@@ -18,8 +19,6 @@ describe('isValidMediaKey', () => {
 })
 
 describe('posterSrc', () => {
-  afterEach(() => vi.unstubAllEnvs())
-
   test('returns an empty string for missing values', () => {
     expect(posterSrc(null)).toBe('')
     expect(posterSrc(undefined)).toBe('')
@@ -31,32 +30,13 @@ describe('posterSrc', () => {
     expect(posterSrc('/api/image?id=1')).toBe('/api/image?id=1')
   })
 
-  test('maps media keys and legacy media paths to the direct bucket url', () => {
-    vi.stubEnv('AWS_ENDPOINT_URL_S3', 'https://br-test.storage.c-4.ap-southeast-1.aws.neon.tech')
-    expect(posterSrc('posters/abcd.webp')).toBe(
-      'https://br-test.storage.c-4.ap-southeast-1.aws.neon.tech/nimeplay/posters/abcd.webp',
-    )
-    expect(posterSrc('/media/posters/abcd.webp')).toBe(
-      'https://br-test.storage.c-4.ap-southeast-1.aws.neon.tech/nimeplay/posters/abcd.webp',
-    )
+  test('maps media keys and legacy media paths to the public bucket url', () => {
+    expect(posterSrc('posters/abcd.webp')).toBe(`${MEDIA_PUBLIC_URL}/posters/abcd.webp`)
+    expect(posterSrc('/media/posters/abcd.webp')).toBe(`${MEDIA_PUBLIC_URL}/posters/abcd.webp`)
   })
 
   test('keeps an already direct bucket url unchanged', () => {
-    vi.stubEnv('AWS_ENDPOINT_URL_S3', 'https://br-test.storage.c-4.ap-southeast-1.aws.neon.tech/')
-    expect(posterSrc('https://br-test.storage.c-4.ap-southeast-1.aws.neon.tech/nimeplay/posters/abcd.webp')).toBe(
-      'https://br-test.storage.c-4.ap-southeast-1.aws.neon.tech/nimeplay/posters/abcd.webp',
-    )
-  })
-
-  test('uses static placeholders for a local storage endpoint', () => {
-    vi.stubEnv('AWS_ENDPOINT_URL_S3', 'http://localhost:9000')
-    expect(posterSrc('posters/abcd.webp')).toBe('/placeholder/poster.webp')
-    expect(posterSrc('/media/posters/abcd.webp')).toBe('/placeholder/poster.webp')
-    expect(posterSrc('characters/abcd.webp')).toBe('/placeholder/square.webp')
-  })
-
-  test('does not emit a local media path when no storage endpoint is configured', () => {
-    expect(posterSrc('posters/abcd.webp')).toBe('')
+    expect(posterSrc(`${MEDIA_PUBLIC_URL}/posters/abcd.webp`)).toBe(`${MEDIA_PUBLIC_URL}/posters/abcd.webp`)
   })
 })
 

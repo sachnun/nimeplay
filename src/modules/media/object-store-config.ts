@@ -1,21 +1,19 @@
 import { requireEnv } from '@/server/env'
+import { SUPABASE_URL } from '@/shared/supabase'
 
 export const MEDIA_BUCKET = 'nimeplay'
+export const MEDIA_PUBLIC_URL = `${SUPABASE_URL}/storage/v1/object/public/${MEDIA_BUCKET}`
 
-interface MediaConfig {
-  accessKeyId: string
-  secretAccessKey: string
-  endpoint: string
-  region: string
+interface MediaUploadConfig {
+  email: string
+  password: string
   bucket: string
 }
 
-export function getObjectStoreConfig(): MediaConfig {
+export function getMediaUploadConfig(): MediaUploadConfig {
   return {
-    accessKeyId: requireEnv('AWS_ACCESS_KEY_ID'),
-    secretAccessKey: requireEnv('AWS_SECRET_ACCESS_KEY'),
-    endpoint: requireEnv('AWS_ENDPOINT_URL_S3'),
-    region: requireEnv('AWS_REGION'),
+    email: requireEnv('SUPABASE_UPLOAD_EMAIL'),
+    password: requireEnv('SUPABASE_UPLOAD_PASSWORD'),
     bucket: MEDIA_BUCKET,
   }
 }

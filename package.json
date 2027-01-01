@@ -28,12 +28,11 @@
   "dependencies": {
     "@bbc/tv-lrud-spatial": "^0.0.18",
     "@floating-ui/react": "^0.27.20",
-    "@neondatabase/auth": "0.7.0-beta",
-    "@neondatabase/serverless": "^1.2.2",
     "@radix-ui/react-slider": "^1.6.4",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.121.0",
     "@tanstack/react-query": "^5.108.4",
     "@vinext/cloudflare": "^1.5.1",
-    "aws4fetch": "^1.0.20",
     "cheerio": "^1.2.0",
     "drizzle-orm": "^0.45.4",
     "effect": "^4.2.1",
@@ -42,6 +41,7 @@
     "hls.js": "^1.7.4",
     "idb": "^8.0.4",
     "lucide-react": "^1.87.0",
+    "pg": "^8.23.1",
     "picocolors": "1.1.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -57,9 +57,9 @@
     "@effect/platform-node": "^4.2.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "26.6.12",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
-    "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitejs/plugin-rsc": "^0.5.41",
     "cf": "^1.1.0",
@@ -71,8 +71,7 @@
     "tsx": "^4.23.16",
     "typescript": "7.0.2",
     "vite": "8.4.2",
-    "vitest": "^5.1.2",
-    "ws": "^8.23.2"
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=22.23"

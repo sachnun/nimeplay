@@ -27,15 +27,30 @@ function htmlRequest(url = 'https://nimeplay.web.id/anime/21', headers: Record<s
 
 describe('hasSessionCookie', () => {
   test('detects every session cookie name', () => {
-    expect(hasSessionCookie(htmlRequest('https://nimeplay.web.id/', { cookie: 'neon-auth.local.session_data=x' }))).toBe(true)
     expect(
-      hasSessionCookie(htmlRequest('https://nimeplay.web.id/', { cookie: '__Secure-neon-auth.session_token=x' })),
+      hasSessionCookie(htmlRequest('https://nimeplay.web.id/', { cookie: 'sb-ryhtyjdtutsdwypyiysw-auth-token=x' })),
+    ).toBe(true)
+    expect(
+      hasSessionCookie(
+        htmlRequest('https://nimeplay.web.id/', { cookie: 'sb-ryhtyjdtutsdwypyiysw-auth-token.0=x' }),
+      ),
+    ).toBe(true)
+    expect(
+      hasSessionCookie(
+        htmlRequest('https://nimeplay.web.id/', { cookie: '__Secure-sb-ryhtyjdtutsdwypyiysw-auth-token=x' }),
+      ),
     ).toBe(true)
   })
 
   test('ignores requests without a session cookie', () => {
     expect(hasSessionCookie(htmlRequest())).toBe(false)
     expect(hasSessionCookie(htmlRequest('https://nimeplay.web.id/', { cookie: 'theme=dark' }))).toBe(false)
+    expect(
+      hasSessionCookie(
+        htmlRequest('https://nimeplay.web.id/', { cookie: 'sb-ryhtyjdtutsdwypyiysw-auth-token-code-verifier=x' }),
+      ),
+    ).toBe(false)
+    expect(hasSessionCookie(htmlRequest('https://nimeplay.web.id/', { cookie: 'neon-auth.session_token=x' }))).toBe(false)
   })
 })
 
@@ -62,7 +77,7 @@ describe('withEdgeCache', () => {
     const render = vi.fn(() => new Response('<html>private</html>', { headers: { 'cache-control': 'private, no-store' } }))
 
     const response = await withEdgeCache(
-      htmlRequest('https://nimeplay.web.id/anime/21', { cookie: 'neon-auth.session_token=x' }),
+      htmlRequest('https://nimeplay.web.id/anime/21', { cookie: 'sb-ryhtyjdtutsdwypyiysw-auth-token=x' }),
       context,
       render,
       cache,

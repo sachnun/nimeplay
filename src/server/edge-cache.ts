@@ -1,9 +1,4 @@
-const SESSION_COOKIE_NAMES = [
-  '__Secure-neon-auth.session_token',
-  'neon-auth.session_token',
-  '__Secure-neon-auth.local.session_data',
-  'neon-auth.local.session_data',
-]
+const SESSION_COOKIE_PATTERN = /(?:^|;\s*)(?:__Secure-)?sb-[^=;\s]+-auth-token(?:\.\d+)?=/
 
 const EDGE_CACHE_SECONDS = 120
 const EDGE_CACHE_CONTROL = `public, s-maxage=${EDGE_CACHE_SECONDS}`
@@ -14,7 +9,7 @@ interface EdgeCacheContext {
 
 export function hasSessionCookie(request: Request): boolean {
   const cookie = request.headers.get('cookie')
-  return cookie !== null && SESSION_COOKIE_NAMES.some(name => cookie.includes(name))
+  return cookie !== null && SESSION_COOKIE_PATTERN.test(cookie)
 }
 
 export function isCacheableRequest(request: Request): boolean {

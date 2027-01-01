@@ -17,7 +17,7 @@ import {
   useState,
 } from 'react'
 import type { Genre } from '@/shared/types'
-import { authClient } from '@/shared/auth'
+import { signInWithGoogle, signOut, useSession } from '@/shared/auth'
 import { useSeededProgress } from '@/shared/progress-map'
 import { setProgressUser } from '@/shared/progress-sync'
 
@@ -45,11 +45,8 @@ function chipClass(active: boolean): string {
     : 'gloss bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100'
 }
 
-async function signInWithGoogle(): Promise<void> {
-  await authClient.signIn.social({
-    provider: 'google',
-    callbackURL: window.location.pathname + window.location.search,
-  })
+async function handleSignIn(): Promise<void> {
+  await signInWithGoogle(window.location.pathname + window.location.search)
 }
 
 function GenreScrollRow({ ref, ...props }: ComponentProps<'div'>) {
@@ -58,7 +55,10 @@ function GenreScrollRow({ ref, ...props }: ComponentProps<'div'>) {
 
 export function GenreFilter({ genres, selectedGenre, forYou, onSearch }: GenreFilterProps) {
   const router = useRouter()
-  const { data: session } = authClient.useSession()
+  const { data: session } = useSession()
+  const user = session?.user
+  const metadataName = user?.user_metadata?.name ?? user?.user_metadata?.full_name
+  const displayName = typeof metadataName === 'string' && metadataName.length > 0 ? metadataName : user?.email
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [hasMoreLeft, setHasMoreLeft] = useState(false)
@@ -79,7 +79,7 @@ export function GenreFilter({ genres, selectedGenre, forYou, onSearch }: GenreFi
   const toggleMenu = useCallback(() => setMenuOpen(open => !open), [])
 
   async function handleSignOut(): Promise<void> {
-    await authClient.signOut()
+    await signOut()
     await setProgressUser(null)
     router.refresh()
   }
@@ -259,14 +259,14 @@ export function GenreFilter({ genres, selectedGenre, forYou, onSearch }: GenreFi
               Sign Out
             </button>
           ) : (
-            <button type="button" className="menu-item cursor-pointer" onClick={() => void signInWithGoogle()}>
+            <button type="button" className="menu-item cursor-pointer" onClick={() => void handleSignIn()}>
               <User className="w-4 h-4" />
               Sign In
             </button>
           )}
           {session?.user ? (
             <div className="mt-1 truncate border-t border-zinc-800 px-3 pt-2 pb-1 text-xs text-zinc-500">
-              {session.user.name || session.user.email}
+              {displayName}
             </div>
           ) : null}
         </div>

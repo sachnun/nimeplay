@@ -26,6 +26,7 @@ jobs:
         env:
           INGEST_ROLE: prepare
           INGEST_PREPARE_DEADLINE_SECONDS: "1200"
+          INGEST_DB_POOL_MAX: "4"
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           STREAM_TOKEN_SECRET: ${{ secrets.STREAM_TOKEN_SECRET }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
@@ -64,6 +65,7 @@ jobs:
           INGEST_CATALOG_PHASE_SECONDS: "1800"
           INGEST_CANDIDATE_LIMIT: "4"
           INGEST_MAX_VIDEO_BYTES: "2147483648"
+          INGEST_DB_POOL_MAX: "4"
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           STREAM_TOKEN_SECRET: ${{ secrets.STREAM_TOKEN_SECRET }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}

@@ -26,7 +26,8 @@ import {
 } from '@/modules/videos/queue'
 import type { JobRow } from '@/server/db/schema'
 
-const POOL_MAX = 16
+// Keep 3 parallel shards within Supabase's 15-client session pooler limit.
+const DEFAULT_POOL_MAX = 4
 const DEFAULT_OVERALL_DEADLINE_SECONDS = 5.5 * 60 * 60
 const DEFAULT_PREPARE_DEADLINE_SECONDS = 20 * 60
 const DEFAULT_CATALOG_PHASE_SECONDS = 30 * 60
@@ -215,7 +216,8 @@ function runShard(config: IngestConfig, startedAt: number) {
 const databaseUrl = process.env.DATABASE_URL
 if (!databaseUrl) throw new Error('DATABASE_URL is not set')
 
-const database = createNodeDatabase(databaseUrl, POOL_MAX)
+const poolMax = Math.max(1, integer(process.env.INGEST_DB_POOL_MAX, DEFAULT_POOL_MAX))
+const database = createNodeDatabase(databaseUrl, poolMax)
 setNodeDatabase(database.db)
 enableProxy()
 

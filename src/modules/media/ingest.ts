@@ -1,5 +1,5 @@
 import { Effect } from 'effect'
-import { inArray } from 'drizzle-orm'
+import { inArray, sql } from 'drizzle-orm'
 import { media } from '@/server/db/schema'
 import { db } from '@/server/db/client'
 import { warn } from '@/server/logger'
@@ -10,8 +10,16 @@ async function ingestOne(ref: MediaRef): Promise<string | null> {
   try {
     const { contentType, bytes } = await fetchRemoteMedia(ref.sourceUrl)
     await storeMedia(ref.key, bytes, contentType)
-    await db().insert(media).values({ key: ref.key, sourceUrl: ref.sourceUrl }).onConflictDoNothing()
-    return ref.key
+    const [row] = await db()
+      .insert(media)
+      .values({ key: ref.key, sourceUrl: ref.sourceUrl })
+      .onConflictDoUpdate({
+        target: media.sourceUrl,
+        set: { sourceUrl: sql`excluded.source_url` },
+      })
+      .returning({ key: media.key })
+    if (!row) throw new Error('media upsert returned no row')
+    return row.key
   } catch (error) {
     warn(`[ingest] failed ${ref.key}`, { error: error instanceof Error ? error.message : String(error) })
     return null

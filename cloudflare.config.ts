@@ -15,9 +15,10 @@ export default defineConfig({
     placement: { mode: 'targeted', region: 'gcp:asia-southeast2' },
     domains: ['nimeplay.web.id'],
     observability: {
-      enabled: true,
-      logs: { enabled: true, invocationLogs: true, persist: true },
-      traces: { enabled: true, persist: true },
+      enabled: false,
+      logs: { enabled: false, invocationLogs: false, persist: false },
+      traces: { enabled: false, persist: false },
+      issues: { enabled: true },
     },
     assets: {
       htmlHandling: 'none',

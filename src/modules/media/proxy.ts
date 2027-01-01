@@ -1,4 +1,4 @@
-const PROXY_BASE = 'https://unroxy.koyeb.app'
+const PROXY_BASE = 'https://bebas.eu.cc'
 const DEFAULT_POOL = 'sg'
 const POOL_OVERRIDES: [string, string][] = [
   ['sokuja.net', 'pl'],

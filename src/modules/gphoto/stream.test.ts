@@ -63,7 +63,7 @@ describe('streamGphotoResponse', () => {
 
     const streamCall = fetchMock.mock.calls.find(call => String(call[0]) === target)
     expect(streamCall).toBeDefined()
-    expect(String(streamCall?.[0])).not.toContain('unroxy')
+    expect(String(streamCall?.[0])).not.toContain('bebas.eu.cc')
     const headers = new Headers(streamCall?.[1]?.headers)
     expect(headers.get('authorization')).toBe('Bearer ya29.token')
   })

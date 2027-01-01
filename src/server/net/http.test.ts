@@ -38,7 +38,7 @@ describe('probeUrl', () => {
 })
 
 describe('cloudflare proxy fallback', () => {
-  test('retries a blocked scrape request through unroxy', async () => {
+  test('retries a blocked scrape request through the proxy', async () => {
     const calls: string[] = []
     vi.spyOn(globalThis, 'fetch').mockImplementation(async input => {
       const url = String(input)
@@ -55,7 +55,7 @@ describe('cloudflare proxy fallback', () => {
     expect(result?.text).toBe('{"ok":true}')
     expect(calls).toEqual([
       'https://blocked-text.example/api',
-      'https://unroxy.koyeb.app/sg/https://blocked-text.example/api',
+      'https://bebas.eu.cc/sg/https://blocked-text.example/api',
     ])
   })
 
@@ -77,10 +77,10 @@ describe('cloudflare proxy fallback', () => {
 
     expect(result?.text).toBe('{"ok":true}')
     expect(calls).toHaveLength(2)
-    expect(calls[1]).toBe('https://unroxy.koyeb.app/sg/https://challenge-text.example/api')
+    expect(calls[1]).toBe('https://bebas.eu.cc/sg/https://challenge-text.example/api')
   })
 
-  test('retries blocked html fetches through unroxy', async () => {
+  test('retries blocked html fetches through the proxy', async () => {
     const calls: string[] = []
     vi.spyOn(globalThis, 'fetch').mockImplementation(async input => {
       const url = String(input)
@@ -101,11 +101,11 @@ describe('cloudflare proxy fallback', () => {
     expect(html).toBe('<html>ok</html>')
     expect(calls).toEqual([
       'https://blocked-html.example/anime',
-      'https://unroxy.koyeb.app/sg/https://blocked-html.example/anime',
+      'https://bebas.eu.cc/sg/https://blocked-html.example/anime',
     ])
   })
 
-  test('keeps forced proxy requests on unroxy only', async () => {
+  test('keeps forced proxy requests on the proxy only', async () => {
     const calls: string[] = []
     vi.spyOn(globalThis, 'fetch').mockImplementation(async input => {
       calls.push(String(input))
@@ -115,7 +115,7 @@ describe('cloudflare proxy fallback', () => {
     const result = await fetchText('https://forced-proxy.example/api', { timeoutMs: 1000, proxy: true })
 
     expect(result?.status).toBe(200)
-    expect(calls).toEqual(['https://unroxy.koyeb.app/sg/https://forced-proxy.example/api'])
+    expect(calls).toEqual(['https://bebas.eu.cc/sg/https://forced-proxy.example/api'])
   })
 
   test('uses crawler headers when requested', async () => {
@@ -163,13 +163,13 @@ describe('cloudflare proxy fallback', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async input => {
       const url = String(input)
       calls.push(url)
-      if (url === 'https://unroxy.koyeb.app/sg/https://otakudesu.blog/ongoing-anime/') {
+      if (url === 'https://bebas.eu.cc/sg/https://otakudesu.blog/ongoing-anime/') {
         return new Response(null, {
           status: 301,
           headers: { location: 'https://otakudesu.show/ongoing-anime/' },
         })
       }
-      if (url === 'https://unroxy.koyeb.app/sg/https://otakudesu.show/ongoing-anime/') {
+      if (url === 'https://bebas.eu.cc/sg/https://otakudesu.show/ongoing-anime/') {
         return new Response('<html>ok</html>', { status: 200 })
       }
       return new Response('blocked', { status: 403 })
@@ -180,12 +180,12 @@ describe('cloudflare proxy fallback', () => {
     expect(result?.status).toBe(200)
     expect(result?.text).toBe('<html>ok</html>')
     expect(calls).toEqual([
-      'https://unroxy.koyeb.app/sg/https://otakudesu.blog/ongoing-anime/',
-      'https://unroxy.koyeb.app/sg/https://otakudesu.show/ongoing-anime/',
+      'https://bebas.eu.cc/sg/https://otakudesu.blog/ongoing-anime/',
+      'https://bebas.eu.cc/sg/https://otakudesu.show/ongoing-anime/',
     ])
   })
 
-  test('follows redirects through unroxy after a blocked direct scrape', async () => {
+  test('follows redirects through the proxy after a blocked direct scrape', async () => {
     const calls: string[] = []
     vi.spyOn(globalThis, 'fetch').mockImplementation(async input => {
       const url = String(input)
@@ -193,13 +193,13 @@ describe('cloudflare proxy fallback', () => {
       if (url === 'https://otakudesu.blog/ongoing-anime/') {
         return new Response('Attention Required! | Cloudflare', { status: 403 })
       }
-      if (url === 'https://unroxy.koyeb.app/sg/https://otakudesu.blog/ongoing-anime/') {
+      if (url === 'https://bebas.eu.cc/sg/https://otakudesu.blog/ongoing-anime/') {
         return new Response(null, {
           status: 301,
           headers: { location: 'https://otakudesu.show/ongoing-anime/' },
         })
       }
-      if (url === 'https://unroxy.koyeb.app/sg/https://otakudesu.show/ongoing-anime/') {
+      if (url === 'https://bebas.eu.cc/sg/https://otakudesu.show/ongoing-anime/') {
         return new Response('<html>ok</html>', { status: 200 })
       }
       return new Response('blocked', { status: 403 })
@@ -210,8 +210,8 @@ describe('cloudflare proxy fallback', () => {
     expect(result?.text).toBe('<html>ok</html>')
     expect(calls).toEqual([
       'https://otakudesu.blog/ongoing-anime/',
-      'https://unroxy.koyeb.app/sg/https://otakudesu.blog/ongoing-anime/',
-      'https://unroxy.koyeb.app/sg/https://otakudesu.show/ongoing-anime/',
+      'https://bebas.eu.cc/sg/https://otakudesu.blog/ongoing-anime/',
+      'https://bebas.eu.cc/sg/https://otakudesu.show/ongoing-anime/',
     ])
   })
 })

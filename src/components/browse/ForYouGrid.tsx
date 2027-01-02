@@ -112,7 +112,7 @@ export function ForYouGrid() {
             title={anime.title}
             badge={anime.episodes}
             subtitle={anime.date}
-            priority={index < 10}
+            priority={index === 0}
           />
         ))}
       </div>

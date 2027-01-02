@@ -102,6 +102,7 @@ export function AnimeDetailView({
                   width={300}
                   height={400}
                   loading="eager"
+                  fetchPriority="high"
                   className="w-full aspect-[3/4] object-cover rounded-lg shadow-2xl shadow-black/50 [filter:brightness(0.9)]"
                 />
                 <div aria-hidden="true" className="poster-shine" />

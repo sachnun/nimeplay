@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
 import { JsonLd } from '@/components/ui/JsonLd'
 import { websiteJsonLd } from '@/modules/catalog/structured-data'
+import { preconnectMedia } from '@/server/preload'
 import { fontVariables } from '@/shared/fonts'
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/shared/site'
 import { Providers } from './providers'
@@ -37,6 +38,7 @@ export const viewport: Viewport = {
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
+  preconnectMedia()
   return (
     <html
       lang="id"
@@ -54,12 +56,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Providers>
           <main>{children}</main>
         </Providers>
-        <script
-          dangerouslySetInnerHTML={{
-            __html:
-              "(()=>{try{var el=document.querySelector('[data-genre-scroll]');if(!el)return;var active=el.querySelector('[data-active=\"true\"]');if(!active)return;var r=el.getBoundingClientRect(),a=active.getBoundingClientRect();var left=el.scrollLeft+(a.left-r.left)-(el.clientWidth-a.width)/2;el.scrollLeft=Math.max(0,Math.min(el.scrollWidth-el.clientWidth,left));if(el.scrollLeft>1){var s=el.parentElement.querySelector('[data-genre-left-shadow]');if(s){s.classList.remove('opacity-0');s.classList.add('opacity-100')}}}catch{}})()",
-          }}
-        />
       </body>
     </html>
   )

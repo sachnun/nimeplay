@@ -21,7 +21,7 @@ export function RelatedAnime({ relations }: { relations: AnimeRelation[] }) {
     <section className="@container [content-visibility:auto] [contain-intrinsic-size:auto_320px]">
       <h2 className="section-heading mb-3">Related Anime</h2>
       <div className="anime-grid">
-        {relations.map((relation, index) => {
+        {relations.map(relation => {
           const progress = progressMap.get(relation.malId)
           const resume = progress
             ? resumeTarget(progress, { status: relation.status, latestEpisode: relation.episodeCount })
@@ -44,7 +44,6 @@ export function RelatedAnime({ relations }: { relations: AnimeRelation[] }) {
               subtitle={resume ? resume.label : relation.season}
               resumeTo={resume ? episodePath(relation.malId, resume.episodeNumber) : undefined}
               progressPct={resume ? resume.progressPct : undefined}
-              priority={index < 6}
             />
           )
         })}

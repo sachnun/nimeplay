@@ -59,6 +59,7 @@ export function AnimePosterCard({
           width={300}
           height={400}
           loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : undefined}
           decoding="async"
           className="object-cover w-full h-full"
         />

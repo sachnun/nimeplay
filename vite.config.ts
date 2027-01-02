@@ -15,6 +15,7 @@ const securityHeaders = [
 const streamHeaders = [{ key: 'referrer-policy', value: 'no-referrer' }]
 const pageHeaders = [{ key: 'cache-control', value: 'public, s-maxage=300, stale-while-revalidate=86400' }]
 const privateHeaders = [{ key: 'cache-control', value: 'private, no-store' }]
+const pagePaths = ['/', '/anime/:path*', '/for-you', '/:genreSlug']
 const sessionCookies = [
   SUPABASE_AUTH_COOKIE_NAME,
   ...Array.from({ length: 4 }, (_, index) => `${SUPABASE_AUTH_COOKIE_NAME}.${index}`),
@@ -22,17 +23,16 @@ const sessionCookies = [
 
 const nextConfig = {
   images: { unoptimized: true },
+  htmlLimitedBots: /.*/,
   serverExternalPackages: ['cheerio', 'google-translate-api-x'],
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
       { source: '/media/stream/:path*', headers: streamHeaders },
-      { source: '/', headers: pageHeaders },
-      { source: '/anime/:path*', headers: pageHeaders },
-      ...sessionCookies.flatMap(key => [
-        { source: '/', has: [{ type: 'cookie' as const, key }], headers: privateHeaders },
-        { source: '/anime/:path*', has: [{ type: 'cookie' as const, key }], headers: privateHeaders },
-      ]),
+      ...pagePaths.map(source => ({ source, headers: pageHeaders })),
+      ...sessionCookies.flatMap(key =>
+        pagePaths.map(source => ({ source, has: [{ type: 'cookie' as const, key }], headers: privateHeaders })),
+      ),
       { source: '/history', headers: privateHeaders },
       { source: '/auth/:path*', headers: privateHeaders },
     ]

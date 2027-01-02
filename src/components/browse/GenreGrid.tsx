@@ -86,7 +86,7 @@ export function GenreGrid({ genreSlug, initialData }: { genreSlug: string; initi
               subtitle={card.subtitle}
               resumeTo={card.resumeTo}
               progressPct={card.progressPct}
-              priority={index < 10}
+              priority={index === 0}
             />
           ))}
         </div>

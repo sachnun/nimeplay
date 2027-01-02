@@ -136,7 +136,7 @@ export function AnimeGrid({
               subtitle={card.subtitle}
               resumeTo={card.resumeTo}
               progressPct={card.progressPct}
-              priority={index < 6}
+              priority={index === 0}
             />
           ))}
         </div>

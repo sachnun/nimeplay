@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers'
 import { streamGphotoResponse } from '@/modules/gphoto/stream'
 import { openStreamRequest } from '@/modules/media/stream'
+import { allowsStreamRequest } from '@/modules/media/stream-guard'
 import { jsonError } from '@/server/http/responses'
 import { RANGEABLE_MEDIA } from '@/shared/utils/media'
 import { MEDIA_WINDOW_BYTES, MEGA_WINDOW_BYTES } from '@/server/config'
@@ -32,6 +33,7 @@ async function isRateLimited(request: Request): Promise<boolean> {
 
 export async function streamResponse(request: Request, token: string): Promise<Response> {
   if (!token) return finalize(jsonError(400, 'Missing stream token'), 'no-store')
+  if (!allowsStreamRequest(request)) return finalize(jsonError(403, 'Stream request is not allowed'), 'no-store')
   if (await isRateLimited(request)) {
     const limited = jsonError(429, 'Too many requests')
     limited.headers.set('retry-after', '60')

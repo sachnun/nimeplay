@@ -47,6 +47,51 @@ describe('normalizeRange', () => {
   })
 })
 
+describe('stream request guard', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  test('rejects a stream opened directly in a new tab or address bar', async () => {
+    const token = await createStreamToken('https://cdn.example.com/video.mp4', UPSTREAM_HEADERS)
+    const response = await streamResponse(
+      new Request('https://nimeplay.web.id/media/stream/token.mp4', {
+        headers: {
+          'sec-fetch-site': 'none',
+          'sec-fetch-mode': 'navigate',
+          'sec-fetch-dest': 'document',
+        },
+      }),
+      token,
+    )
+
+    expect(response.status).toBe(403)
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  test('rejects cross-site stream requests', async () => {
+    const token = await createStreamToken('https://cdn.example.com/video.mp4', UPSTREAM_HEADERS)
+    const response = await streamResponse(
+      new Request('https://nimeplay.web.id/media/stream/token.mp4', {
+        headers: {
+          'sec-fetch-site': 'cross-site',
+          'sec-fetch-mode': 'no-cors',
+          'sec-fetch-dest': 'video',
+        },
+      }),
+      token,
+    )
+
+    expect(response.status).toBe(403)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+})
+
 describe('streamResponse headers', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn())

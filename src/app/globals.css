@@ -183,20 +183,36 @@ body {
   }
 }
 
+.gloss:not([aria-haspopup]),
+.gloss-light:not([aria-haspopup]),
+.episode-cell,
+:is(button, a):not([aria-haspopup]) .gloss,
+:is(button, a):not([aria-haspopup]) .gloss-light {
+  animation: buttonPulse 0s ease-out;
+}
+
+.gloss:not([aria-haspopup]):hover,
+.gloss-light:not([aria-haspopup]):hover,
+.episode-cell:hover,
+:is(button, a):not([aria-haspopup]):hover .gloss,
+:is(button, a):not([aria-haspopup]):hover .gloss-light {
+  animation-duration: 260ms;
+}
+
 .gloss:not([aria-haspopup]):active,
 .gloss-light:not([aria-haspopup]):active,
 .episode-cell:active,
 :is(button, a):not([aria-haspopup]):active .gloss,
 :is(button, a):not([aria-haspopup]):active .gloss-light {
-  animation: buttonPulse 260ms ease-out;
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gloss:not([aria-haspopup]):active,
-  .gloss-light:not([aria-haspopup]):active,
-  .episode-cell:active,
-  :is(button, a):not([aria-haspopup]):active .gloss,
-  :is(button, a):not([aria-haspopup]):active .gloss-light {
+  .gloss:not([aria-haspopup]),
+  .gloss-light:not([aria-haspopup]),
+  .episode-cell,
+  :is(button, a):not([aria-haspopup]) .gloss,
+  :is(button, a):not([aria-haspopup]) .gloss-light {
     animation: none;
   }
 }
